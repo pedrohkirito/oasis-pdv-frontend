@@ -41,6 +41,7 @@ import DemoNotasFiscais from "./pages/demo/DemoNotasFiscais";
 import Caixa from "./pages/Caixa";
 import HistoricoCaixa from "./pages/HistoricoCaixa";
 import ConfigTaxas from "./pages/ConfigTaxas";
+import ConfigAsaas from "./pages/ConfigAsaas";
 import PedidosCompra from "./pages/PedidosCompra";
 import Orcamentos from "./pages/Orcamentos";
 import Metas from "./pages/Metas";
@@ -287,6 +288,14 @@ const App = () => {
                   element={
                     <ProtectedRoute requiredPermission="canManageUsers">
                       <ConfigNotificacoes />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/configuracoes/asaas"
+                  element={
+                    <ProtectedRoute requiredPermission="canManageUsers">
+                      <ConfigAsaas />
                     </ProtectedRoute>
                   }
                 />

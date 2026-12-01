@@ -40,16 +40,16 @@ export function useContasReceber() {
       .lt('due_on', hoje);
   }, [companyId]);
 
-  const buscarContas = useCallback(async () => {
+  const buscarContas = useCallback(async (silencioso = false) => {
     if (!companyId) return;
-    setLoading(true);
+    if (!silencioso) setLoading(true);
     const { data } = await (api as any)
       .from('receivable')
       .select('*, clientes(name, telefone)')
       .eq('company_id', companyId)
       .order('due_on', { ascending: true });
     setContas((data as ContaReceber[]) || []);
-    setLoading(false);
+    if (!silencioso) setLoading(false);
   }, [companyId]);
 
   const criarConta = async (conta: Partial<ContaReceber>) => {

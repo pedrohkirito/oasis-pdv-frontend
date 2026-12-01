@@ -18,6 +18,7 @@ import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { useContasReceber, type ContaReceber } from '@/hooks/useContasReceber';
 import { api } from '@/lib/api';
+import CobrancaAsaasDialog, { podeGerarCobranca } from '@/components/asaas/CobrancaAsaasDialog';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { parseMaskedValue, formatMaskedValue } from '@/utils/currencyMask';
 
@@ -123,12 +124,19 @@ export default function ContasReceber() {
   const { companyId } = useEmpresa();
   const { contas, loading, criarConta, editarConta, receberConta, cancelarConta, excluirConta, buscarContas } = useContasReceber();
 
-  const [clientes, setClientes] = useState<{ id: string; name: string }[]>([]);
+  const [clientes, setClientes] = useState<{ id: string; name: string; tax_id?: string | null }[]>([]);
+  // A baixa via webhook do Asaas acontece no backend: refaz o fetch periodicamente (sem websocket).
+  useEffect(() => {
+    const id = setInterval(() => { if (document.visibilityState === 'visible') buscarContas(true); }, 30000);
+    return () => clearInterval(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [cobrancaConta, setCobrancaConta] = useState<ContaReceber | null>(null);
   useEffect(() => {
     if (!companyId) return;
     api
       .from('customer')
-      .select('id, name')
+      .select('id, name, tax_id')
       .eq('company_id', companyId)
       .order('name')
       .then(({ data }) => setClientes(data || []));
@@ -201,7 +209,7 @@ export default function ContasReceber() {
   const totalRecebidoMes = useMemo(() =>
     contas.filter(c => c.status === 'recebido' && c.received_on &&
       isWithinInterval(parseDate(c.received_on), { start: startOfDay(inicioMes), end: endOfDay(fimMes) }))
-      .reduce((s, c) => s + Number(c.received_amount || c.valor), 0),
+      .reduce((s, c) => s + Number(c.received_amount ?? c.valor), 0),
   [contas, inicioMes, fimMes]);
 
   const totalEmAberto = useMemo(() =>
@@ -786,6 +794,12 @@ export default function ContasReceber() {
                               Recebido: {formatCurrency(Number(conta.received_amount))} — Saldo: {formatCurrency(saldo)}
                             </span>
                           )}
+                          {/* Conta recebida com valor líquido menor: houve estorno parcial no Asaas. */}
+                          {conta.status === 'recebido' && conta.received_amount != null && saldo > 0.001 && (
+                            <span style={{ fontSize: '0.75rem', color: '#3B82F6', fontWeight: 600, fontFamily: 'Gilroy' }}>
+                              Recebido: {formatCurrency(Number(conta.received_amount))} — Estornado: {formatCurrency(saldo)}
+                            </span>
+                          )}
                         </div>
                         {isParcial && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
@@ -802,6 +816,20 @@ export default function ContasReceber() {
                         display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
                         opacity: isHovered ? 1 : 0, transition: 'opacity 0.2s',
                       }}>
+                        {/* Em conta recebida, o diálogo serve para ver a cobrança paga e os estornos. */}
+                        {(podeGerarCobranca(conta) || conta.status === 'recebido') && (
+                          <button
+                            onClick={() => setCobrancaConta(conta)}
+                            title="Cobrança Asaas"
+                            style={{
+                              background: 'rgba(142,95,207,0.08)', border: '1px solid rgba(142,95,207,0.15)',
+                              color: '#8E5FCF', borderRadius: 8, padding: '5px 12px',
+                              fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer',
+                            }}
+                          >
+                            Cobrança
+                          </button>
+                        )}
                         {canReceber && (
                           <button
                             onClick={() => openReceber(conta)}
@@ -1188,6 +1216,17 @@ export default function ContasReceber() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <CobrancaAsaasDialog
+        conta={cobrancaConta}
+        clienteTemDocumento={
+          cobrancaConta?.customer_id
+            ? !!clientes.find(c => c.id === cobrancaConta.customer_id)?.tax_id?.trim()
+            : null
+        }
+        onOpenChange={open => { if (!open) setCobrancaConta(null); }}
+        onChanged={() => buscarContas(true)}
+      />
 
       {/* ── AlertDialog: Excluir ── */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

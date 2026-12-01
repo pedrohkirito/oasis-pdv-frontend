@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LayoutDashboard, Receipt, Users, FileBarChart, ShoppingCart, Package, FileText, ClipboardList, DollarSign, Lock, Settings2, ChevronDown, Tag, Bell, CreditCard, TrendingUp, ScrollText, Wrench } from "lucide-react";
+import { LayoutDashboard, Receipt, Users, FileBarChart, ShoppingCart, Package, FileText, ClipboardList, DollarSign, Lock, Settings2, ChevronDown, Tag, Bell, CreditCard, TrendingUp, ScrollText, Wrench, Plug } from "lucide-react";
 import { useLocation, Link } from "react-router-dom";
 import lafioreLogo from '@/assets/lafiore-logo.jpg';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -166,6 +166,18 @@ export function AppSidebar() {
                       >
                         <CreditCard size={15} strokeWidth={1.5} />
                         Taxas Maquininha
+                      </Link>
+
+                      <Link
+                        to="/configuracoes/asaas"
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150 ${
+                          isActive('/configuracoes/asaas')
+                            ? 'text-primary font-semibold bg-primary/5'
+                            : 'text-muted-foreground hover:text-primary hover:bg-primary/5'
+                        }`}
+                      >
+                        <Plug size={15} strokeWidth={1.5} />
+                        Integração Asaas
                       </Link>
 
                       {permissions.canManageUsers && (

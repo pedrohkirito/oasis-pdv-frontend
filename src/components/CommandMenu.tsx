@@ -14,19 +14,20 @@ import {
   Users, BarChart3, Settings, Shield, LogOut, Building2, User, Wrench,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
 
 const sections = [
-  { label: 'Dashboard', icon: LayoutDashboard, to: '/', keywords: ['inicio', 'home', 'painel'] },
-  { label: 'Vendas', icon: ShoppingCart, to: '/vendas', keywords: ['venda', 'pedido', 'faturamento'] },
-  { label: 'Produtos', icon: Package, to: '/produtos', keywords: ['produto', 'estoque', 'item', 'mercadoria'] },
-  { label: 'Serviços', icon: Wrench, to: '/servicos', keywords: ['servico', 'serviço', 'montagem', 'manutencao', 'recorrente'] },
-  { label: 'Clientes', icon: UserCircle, to: '/clientes', keywords: ['cliente', 'consumidor', 'cpf'] },
-  { label: 'Contas a Pagar', icon: FileText, to: '/contas-a-pagar', keywords: ['conta', 'despesa', 'pagamento', 'boleto'] },
-  { label: 'Fornecedores', icon: Users, to: '/fornecedores', keywords: ['fornecedor', 'tax_id', 'compra'] },
-  { label: 'Notas Fiscais', icon: FileText, to: '/notas-fiscais', keywords: ['nota', 'nfce', 'fiscal', 'cupom'] },
-  { label: 'Relatórios', icon: BarChart3, to: '/relatorios', keywords: ['relatorio', 'grafico', 'analise'] },
-  { label: 'Config. Fiscais', icon: Settings, to: '/configuracoes-fiscais', keywords: ['configuracao', 'fiscal', 'certificado'] },
-  { label: 'Usuários', icon: Shield, to: '/usuarios', keywords: ['usuario', 'permissao', 'acesso'] },
+  { label: 'Dashboard', icon: LayoutDashboard, to: '/', permission: 'canViewDashboard' as const, keywords: ['inicio', 'home', 'painel'] },
+  { label: 'Vendas', icon: ShoppingCart, to: '/vendas', permission: 'canViewVendas' as const, keywords: ['venda', 'pedido', 'faturamento'] },
+  { label: 'Produtos', icon: Package, to: '/produtos', permission: 'canViewProdutos' as const, keywords: ['produto', 'estoque', 'item', 'mercadoria'] },
+  { label: 'Serviços', icon: Wrench, to: '/servicos', permission: 'canViewServicos' as const, keywords: ['servico', 'serviço', 'montagem', 'manutencao', 'recorrente'] },
+  { label: 'Clientes', icon: UserCircle, to: '/clientes', permission: 'canViewClientes' as const, keywords: ['cliente', 'consumidor', 'cpf'] },
+  { label: 'Contas a Pagar', icon: FileText, to: '/contas-a-pagar', permission: 'canViewContasPagar' as const, keywords: ['conta', 'despesa', 'pagamento', 'boleto'] },
+  { label: 'Fornecedores', icon: Users, to: '/fornecedores', permission: 'canViewFornecedores' as const, keywords: ['fornecedor', 'cnpj', 'tax_id', 'compra'] },
+  { label: 'Notas Fiscais', icon: FileText, to: '/notas-fiscais', permission: 'canViewVendas' as const, keywords: ['nota', 'nfce', 'fiscal', 'cupom'] },
+  { label: 'Relatórios', icon: BarChart3, to: '/relatorios', permission: 'canViewRelatorios' as const, keywords: ['relatorio', 'grafico', 'analise'] },
+  { label: 'Config. Fiscais', icon: Settings, to: '/configuracoes-fiscais', permission: 'canManageUsers' as const, keywords: ['configuracao', 'fiscal', 'certificado'] },
+  { label: 'Usuários', icon: Shield, to: '/usuarios', permission: 'canManageUsers' as const, keywords: ['usuario', 'permissao', 'acesso'] },
 ];
 
 const quickActions = [
@@ -42,6 +43,9 @@ interface CommandMenuProps {
 export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   const navigate = useNavigate();
   const { signOut } = useAuth();
+  const { hasPermission } = useUserRole();
+  // Mesmo critério da sidebar: só lista módulos que o usuário pode ver.
+  const visibleSections = sections.filter((item) => hasPermission(item.permission));
 
   const runCommand = (callback: () => void) => {
     onOpenChange(false);
@@ -54,7 +58,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
       <CommandList>
         <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
         <CommandGroup heading="Navegação">
-          {sections.map((item) => (
+          {visibleSections.map((item) => (
             <CommandItem
               key={item.to}
               value={`${item.label} ${item.keywords.join(' ')}`}

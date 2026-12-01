@@ -22,6 +22,7 @@ import {
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { CommandMenu } from '@/components/CommandMenu';
+import { NotificationsMenu } from '@/components/layout/NotificationsMenu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -628,14 +629,7 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
             {actions}
 
             {/* Notificações */}
-            <div className="relative">
-              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl relative" aria-label="Notificações">
-                <Bell className="h-4.5 w-4.5" />
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white leading-none">
-                  3
-                </span>
-              </Button>
-            </div>
+            <NotificationsMenu />
 
             {/* Avatar dropdown (header) */}
             <DropdownMenu>

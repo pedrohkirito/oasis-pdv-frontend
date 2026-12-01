@@ -119,8 +119,15 @@ function mapCustomToLegacy(custom: CustomPermission[]): RolePermissions {
   // Níveis criados antes do módulo de serviços não têm a linha 'servicos':
   // nesse caso herdam a permissão de produtos.
   const servicos = find('servicos') ?? find('produtos');
+  // O backend agrupa o financeiro no módulo 'financeiro': níveis sem os módulos
+  // granulares (dashboard, contas_pagar, fornecedores, relatorios) herdam dele.
+  const financeiro = find('financeiro');
+  const dashboard = find('dashboard') ?? financeiro;
+  const contasPagar = find('contas_pagar') ?? financeiro;
+  const fornecedores = find('fornecedores') ?? financeiro;
+  const relatorios = find('relatorios') ?? financeiro;
   return {
-    canViewDashboard: find('dashboard')?.can_view ?? false,
+    canViewDashboard: dashboard?.can_view ?? false,
     canViewVendas: find('vendas')?.can_view ?? false,
     canCreateVendas: find('vendas')?.can_create ?? false,
     canEditVendas: find('vendas')?.can_edit ?? false,
@@ -131,11 +138,11 @@ function mapCustomToLegacy(custom: CustomPermission[]): RolePermissions {
     canManageServicos: servicos?.can_edit ?? false,
     canViewClientes: find('clientes')?.can_view ?? false,
     canManageClientes: find('clientes')?.can_edit ?? false,
-    canViewFornecedores: find('fornecedores')?.can_view ?? false,
-    canManageFornecedores: find('fornecedores')?.can_edit ?? false,
-    canViewContasPagar: find('contas_pagar')?.can_view ?? false,
-    canManageContasPagar: find('contas_pagar')?.can_edit ?? false,
-    canViewRelatorios: find('relatorios')?.can_view ?? false,
+    canViewFornecedores: fornecedores?.can_view ?? false,
+    canManageFornecedores: fornecedores?.can_edit ?? false,
+    canViewContasPagar: contasPagar?.can_view ?? false,
+    canManageContasPagar: contasPagar?.can_edit ?? false,
+    canViewRelatorios: relatorios?.can_view ?? false,
     canManageUsers: find('usuarios')?.can_edit ?? false,
   };
 }

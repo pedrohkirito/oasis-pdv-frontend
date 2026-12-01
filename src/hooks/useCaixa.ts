@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useEmpresa } from './useEmpresa';
 import { useAuth } from './useAuth';
+import { registrarErro } from '@/lib/logSeguro';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ export function useCaixa() {
       .limit(1);
 
     if (error) {
-      console.error('[useCaixa] erro ao buscar sessão ativa:', error);
+      registrarErro('[useCaixa] erro ao buscar sessão ativa:', error);
       setSessaoAtiva(null);
     } else {
       setSessaoAtiva(((data?.[0] as SessaoCaixa) ?? null));

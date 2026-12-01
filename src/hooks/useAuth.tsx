@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext, useRef } from 'react';
 import { api, type AuthChangeEvent, type Session, type User } from '@/lib/api';
+import { registrarErro } from '@/lib/logSeguro';
 
 interface AuthContextType {
   user: User | null;
@@ -74,7 +75,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     api.auth.getSession().then(({ data: { session } }) => {
       applyAuthState(session, 'INITIAL_SESSION');
     }).catch((error) => {
-      console.error('Error getting session:', error);
+      registrarErro('Error getting session:', error);
       if (isMounted) setLoading(false);
     });
 
@@ -82,7 +83,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     // Se a API não responder em 8s, libera a tela de login.
     const safetyTimeout = setTimeout(() => {
       if (isMounted) {
-        console.warn('[Auth] Safety timeout reached — forcing loading=false');
+        registrarErro('[Auth] Safety timeout reached — forcing loading=false');
         setLoading(false);
       }
     }, 8000);

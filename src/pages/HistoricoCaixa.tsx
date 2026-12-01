@@ -22,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format, startOfMonth, endOfMonth, parse } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { registrarErro } from '@/lib/logSeguro';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -238,7 +239,7 @@ export default function HistoricoCaixa() {
 
     if (error) {
       toast.error('Erro ao salvar alterações');
-      console.error(error);
+      registrarErro('Erro ao carregar histórico de caixa:', error);
       return;
     }
 

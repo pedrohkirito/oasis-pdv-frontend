@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext, useCallback } from 'react';
 import { api, syncEmpresaNaSessao } from '@/lib/api';
 import { useAuth } from './useAuth';
+import { registrarErro } from '@/lib/logSeguro';
 
 interface Empresa {
   id: string;
@@ -52,7 +53,7 @@ export const EmpresaProvider = ({ children }: { children: React.ReactNode }) => 
     try {
       const { data, error } = await api.companies();
       if (error) {
-        console.error('Error fetching empresas:', error);
+        registrarErro('Error fetching empresas:', error);
       }
 
       const daApi = (data || []).filter((empresa) => empresa.active !== false);
@@ -75,7 +76,7 @@ export const EmpresaProvider = ({ children }: { children: React.ReactNode }) => 
         setEmpresaSelecionada(false);
       }
     } catch (error) {
-      console.error('Error fetching empresas:', error);
+      registrarErro('Error fetching empresas:', error);
       const daSessao = api.sessionCompanies();
       setEmpresas(daSessao);
       if (daSessao.length === 1) {

@@ -2,6 +2,7 @@ import { useState, useEffect, createContext, useContext, useCallback } from 'rea
 import { api } from '@/lib/api';
 import { useAuth } from './useAuth';
 import { useEmpresa } from './useEmpresa';
+import { registrarErro } from '@/lib/logSeguro';
 
 export type AppRole = 'admin' | 'manager' | 'seller' | 'viewer';
 
@@ -251,14 +252,14 @@ export const UserRoleProvider = ({ children }: { children: React.ReactNode }) =>
         .single();
 
       if (error) {
-        console.error('Error fetching user role:', error);
+        registrarErro('Error fetching user role:', error);
         setRole(null);
       } else {
         setRole(data?.role as AppRole || null);
       }
       setCustomPermissions(null);
     } catch (error) {
-      console.error('Error fetching user role:', error);
+      registrarErro('Error fetching user role:', error);
       setRole(null);
       setCustomPermissions(null);
     } finally {

@@ -37,10 +37,12 @@ import { diaCalendario } from '@/lib/dia';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserRole } from '@/hooks/useUserRole';
-import { api } from '@/lib/api';
+import { api, mensagemParaUsuario } from '@/lib/api';
 import { resolveClienteId } from '@/lib/clienteResolver';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useImpressora } from '@/hooks/useImpressora';
+import { abrirUrlExterna } from '@/lib/abrirUrl';
+import { registrarErro } from '@/lib/logSeguro';
 import { KANBAN_COLUMNS, KanbanStatus } from '@/hooks/useOperacoes';
 import { Switch } from '@/components/ui/switch';
 import { ChevronDown, Wrench, Repeat } from 'lucide-react';
@@ -298,7 +300,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         setVendedores(lista);
       }
     } catch (err) {
-      console.error('Erro ao buscar vendedores:', err);
+      registrarErro('Erro ao buscar vendedores:', err);
     }
   };
 
@@ -399,7 +401,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       .single();
 
     if (opError) {
-      toast({ title: 'Erro ao criar operação', description: opError.message, variant: 'destructive' });
+      toast({ title: 'Erro ao criar operação', description: mensagemParaUsuario(opError, 'Não foi possível criar a operação.'), variant: 'destructive' });
       setCriandoOperacao(false);
       return;
     }
@@ -441,7 +443,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     }
 
     // Abre o link do PDF diretamente da Becoming
-    window.open(nfce.pdf_url, '_blank');
+    if (!abrirUrlExterna(nfce.pdf_url)) {
+      toast({ title: "Erro", description: "Link do PDF inválido.", variant: "destructive" });
+      return;
+    }
     toast({
       title: "Download iniciado",
       description: "O PDF da NFC-e foi aberto em uma nova aba.",
@@ -460,7 +465,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     }
 
     // Abre o link do XML diretamente da Becoming
-    window.open(nfce.xml_url, '_blank');
+    if (!abrirUrlExterna(nfce.xml_url)) {
+      toast({ title: "Erro", description: "Link do XML inválido.", variant: "destructive" });
+      return;
+    }
     toast({
       title: "Download iniciado",
       description: "O XML da NFC-e foi aberto em uma nova aba.",
@@ -498,8 +506,6 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       .limit(1)
       .maybeSingle();
 
-    console.log('Cancelamento - nota do banco:', JSON.stringify(notaAtual), 'erro:', notaErr);
-
     if (!notaAtual?.cloud_fiscal_id) {
       toast({
         title: "Erro",
@@ -535,10 +541,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         throw new Error(data?.error || 'Erro ao cancelar NFC-e');
       }
     } catch (error: any) {
-      console.error('Erro ao cancelar NFC-e:', error);
+      registrarErro('Erro ao cancelar NFC-e:', error);
       toast({
         title: "Erro ao cancelar NFC-e",
-        description: error.message || "Não foi possível cancelar a NFC-e.",
+        description: mensagemParaUsuario(error, "Não foi possível cancelar a NFC-e."),
         variant: "destructive",
       });
     } finally {
@@ -1093,7 +1099,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       .eq('sale_id', editingVenda.id);
 
     if (deleteError) {
-      console.error('Erro ao deletar itens antigos:', deleteError);
+      registrarErro('Erro ao deletar itens antigos:', deleteError);
       toast({
         title: "Aviso",
         description: "Venda atualizada, mas houve erro ao sincronizar os itens",
@@ -1135,7 +1141,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       }
 
       if (insertError) {
-        console.error('Erro ao reinserir itens:', insertError);
+        registrarErro('Erro ao reinserir itens:', insertError);
         toast({
           title: "Aviso",
           description: "Venda atualizada, mas houve erro ao reinserir os itens",
@@ -1256,7 +1262,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         description: "Venda excluída com sucesso"
       });
     } catch (err) {
-      console.error('Erro ao excluir venda:', err);
+      registrarErro('Erro ao excluir venda:', err);
       toast({
         title: "Erro",
         description: "Erro ao excluir venda. Verifique se não há registros vinculados.",
@@ -1455,18 +1461,6 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           : 0;
       }
 
-      console.log('Conferência NFC-e:', {
-        valorFinalVenda,
-        somaItens: somaFinalConferencia,
-        diferencaAjustada: diferenca,
-        itens: itens.map(i => ({
-          name: i.name,
-          bruto: i.quantidade * i.unit_price,
-          final: i.valor_final_item,
-          descPct: i.desconto_percentual
-        }))
-      });
-
       // Buscar dados do cliente se não for consumidor final
       let cliente = null;
       if (venda.customer_name !== 'Consumidor') {
@@ -1519,8 +1513,6 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         itens: itensNota,
         cliente,
       };
-
-      console.log('Payload enviado à becoming-nfce:', JSON.stringify(payloadEmissao, null, 2));
 
       // Chamar Edge Function para emitir NFC-e
       const { data, error } = await api.functions.invoke('becoming-nfce', {
@@ -1588,10 +1580,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       fetchNotasFiscais();
 
     } catch (error: any) {
-      console.error('Erro ao emitir NFC-e:', error);
+      registrarErro('Erro ao emitir NFC-e:', error);
       toast({
         title: "Erro ao emitir NFC-e",
-        description: error.message || 'Erro desconhecido',
+        description: mensagemParaUsuario(error, 'Erro desconhecido'),
         variant: "destructive"
       });
     } finally {
@@ -1610,8 +1602,6 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-
-    console.log('Transmitir - nota do banco:', JSON.stringify(notaAtual), 'erro:', notaErr);
 
     if (!notaAtual?.cloud_fiscal_id) {
       toast({
@@ -1652,17 +1642,17 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
 
       toast({
         title: data.status === 'autorizada' ? "NFC-e Autorizada!" : "Transmissão enviada",
-        description: data.message || `Status: ${data.status}`,
+        description: mensagemParaUsuario(data, `Status: ${data.status}`),
         variant: data.status === 'autorizada' ? 'default' : 'destructive',
       });
 
       // Atualizar lista de notas fiscais
       fetchNotasFiscais();
     } catch (error: any) {
-      console.error('Erro ao transmitir NFC-e:', error);
+      registrarErro('Erro ao transmitir NFC-e:', error);
       toast({
         title: "Erro ao transmitir NFC-e",
-        description: error.message || 'Erro desconhecido',
+        description: mensagemParaUsuario(error, 'Erro desconhecido'),
         variant: "destructive",
       });
     } finally {

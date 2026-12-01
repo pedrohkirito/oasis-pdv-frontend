@@ -21,6 +21,7 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { registrarErro } from '@/lib/logSeguro';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -203,7 +204,7 @@ const Usuarios = () => {
       }));
       setUsers(usersWithRoles);
     } catch (error: any) {
-      console.error('Error fetching users:', error);
+      registrarErro('Error fetching users:', error);
       toast.error(error.message || 'Erro ao carregar usuários');
     } finally { setLoading(false); }
   };
@@ -279,7 +280,7 @@ const Usuarios = () => {
       if (newUserId && companyId) { await api.from('company_user').insert({ user_id: newUserId, company_id: companyId, role: newUserRole }); }
       toast.success('Usuário criado e vinculado à empresa com sucesso!');
       setCreateDialogOpen(false); resetCreateForm(); fetchUsers(); fetchUserEmpresaLinks();
-    } catch (error: any) { console.error('Error creating user:', error); toast.error(error.message || 'Erro ao criar usuário'); } finally { setCreating(false); }
+    } catch (error: any) { registrarErro('Error creating user:', error); toast.error(error.message || 'Erro ao criar usuário'); } finally { setCreating(false); }
   };
 
   const handleLinkFromCreate = async () => {
@@ -317,7 +318,7 @@ const Usuarios = () => {
       if (editingNome !== (userToEdit.name || '')) { await api.functions.invoke('update-user', { body: { userId: userToEdit.id, name: editingNome, company_id: companyId } }); }
       setUsers(prev => prev.map(u => u.id === userToEdit.id ? { ...u, role: editingEmpresaRole, name: editingNome || null } : u));
       toast.success('Usuário atualizado com sucesso!'); setEditDialogOpen(false); setUserToEdit(null); fetchUserEmpresaLinks();
-    } catch (error: any) { console.error('Error updating user:', error); toast.error(error.message || 'Erro ao atualizar usuário'); } finally { setUpdating(false); }
+    } catch (error: any) { registrarErro('Error updating user:', error); toast.error(error.message || 'Erro ao atualizar usuário'); } finally { setUpdating(false); }
   };
 
   // === ATIVAR / DESATIVAR ===

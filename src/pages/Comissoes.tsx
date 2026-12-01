@@ -22,6 +22,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { useToast } from '@/hooks/use-toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { escapeHtml } from '@/utils/htmlSanitize';
+import { registrarErro } from '@/lib/logSeguro';
 
 // --- Types ---
 interface ComissaoComVenda {
@@ -424,7 +425,7 @@ const Comissoes = () => {
         }))
       );
     } catch (e) {
-      console.error('Error fetching vendedores:', e);
+      registrarErro('Error fetching vendedores:', e);
     }
   };
 

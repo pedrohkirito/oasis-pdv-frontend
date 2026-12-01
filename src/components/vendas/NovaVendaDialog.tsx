@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { KANBAN_COLUMNS } from '@/hooks/useOperacoes';
+import { registrarErro } from '@/lib/logSeguro';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -213,7 +214,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
         setVendedores(lista);
       }
     } catch (err) {
-      console.error('Erro ao buscar vendedores:', err);
+      registrarErro('Erro ao buscar vendedores:', err);
     }
   }, [companyId]);
 
@@ -474,7 +475,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     } as any);
 
     if (vendaError) {
-      console.error('[NovaVenda] Erro ao criar venda:', vendaError);
+      registrarErro('[NovaVenda] Erro ao criar venda:', vendaError);
       toast({ title: 'Erro', description: vendaError.message || 'Erro ao cadastrar venda', variant: 'destructive' });
       setSaving(false);
       return;

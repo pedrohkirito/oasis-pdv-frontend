@@ -14,6 +14,7 @@ import { useEmpresa } from '@/hooks/useEmpresa';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { escapeHtml } from '@/utils/htmlSanitize';
+import { registrarErro } from '@/lib/logSeguro';
 
 interface FechamentoRow {
   reference_month: string;
@@ -82,7 +83,7 @@ const FechamentoComissoes = () => {
           name: u.name || u.email?.split('@')[0] || 'Sem name',
         })));
       }
-    } catch (e) { console.error(e); }
+    } catch (e) { registrarErro('Erro ao carregar fechamento de comissões:', e); }
   };
 
   const getVendedorNome = (id: string) => vendedores.find(v => v.id === id)?.name || id.substring(0, 8);

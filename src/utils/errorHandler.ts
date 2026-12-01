@@ -1,3 +1,4 @@
+import { registrarErro } from '@/lib/logSeguro';
 import { toast } from "sonner";
 
 interface ApiError {
@@ -59,7 +60,7 @@ export function handleApiError(
 
   // Fallback — show generic message (do not leak raw DB error details)
   if (error.message) {
-    console.error('[API error]', error);
+    registrarErro('[API error]', error);
   }
   toast.error(fallbackMessage, {
     duration: 5000,

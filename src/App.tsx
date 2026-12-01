@@ -1,3 +1,4 @@
+import { registrarErro } from '@/lib/logSeguro';
 import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -65,7 +66,7 @@ const queryClient = new QueryClient({
 const App = () => {
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      console.error("Erro não capturado:", event.reason);
+      registrarErro("Erro não capturado:", event.reason);
       const reason = event.reason;
       // Check if it's a API/RLS error
       if (reason && typeof reason === 'object' && (reason.code || reason.message)) {
@@ -79,7 +80,7 @@ const App = () => {
     };
 
     const handleError = (event: ErrorEvent) => {
-      console.error("Erro global:", event.error);
+      registrarErro("Erro global:", event.error);
       sonnerToast.error("Ocorreu um erro inesperado. Tente novamente.");
     };
 

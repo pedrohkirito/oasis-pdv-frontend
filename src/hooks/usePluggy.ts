@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '@/lib/api'
+import { registrarErro } from '@/lib/logSeguro';
 
 /**
  * Hook Pluggy — TODO o tráfego com a API Pluggy é proxied via Edge Functions.
@@ -17,7 +18,7 @@ export function usePluggy() {
       if (error) throw error
       return (data?.connectToken as string) ?? null
     } catch (err) {
-      console.error('Erro ao obter connect token Pluggy:', err)
+      registrarErro('Erro ao obter connect token Pluggy:', err)
       return null
     } finally {
       setLoading(false)
@@ -52,7 +53,7 @@ export function usePluggy() {
         error: data?.error,
       }
     } catch (err) {
-      console.error('Erro ao importar transações Pluggy:', err)
+      registrarErro('Erro ao importar transações Pluggy:', err)
       return { importadas: 0, saldo: null, error: (err as Error).message }
     } finally {
       setImportando(false)

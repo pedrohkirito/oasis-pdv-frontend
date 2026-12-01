@@ -3,6 +3,7 @@ import { usePluggy } from '@/hooks/usePluggy'
 import { Button } from '@/components/ui/button'
 import { Link2, Loader2, Building2, ShieldCheck } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { registrarErro } from '@/lib/logSeguro';
 
 interface Props {
   onSuccess: (itemId: string) => void
@@ -70,7 +71,7 @@ export function PluggyConnect({ onSuccess, onError }: Props) {
             }, 2000)
           }
         } catch (err) {
-          console.error('Erro ao renderizar Pluggy Connect:', err)
+          registrarErro('Erro ao renderizar Pluggy Connect:', err)
           setConectando(false)
           setDialogOpen(false)
           setWidgetLoaded(false)
@@ -78,7 +79,7 @@ export function PluggyConnect({ onSuccess, onError }: Props) {
         }
       }, 300)
     } catch (err) {
-      console.error('Erro ao abrir Pluggy Connect:', err)
+      registrarErro('Erro ao abrir Pluggy Connect:', err)
       setConectando(false)
       onError?.(err)
     }

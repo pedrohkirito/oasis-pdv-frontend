@@ -65,18 +65,18 @@ export default function Perfil() {
       const filePath = `${user?.id}/${Math.random()}.${fileExt}`;
 
       // Upload the file
-      const { error: uploadError } = await api.storage
+      const { data: enviado, error: uploadError } = await api.storage
         .from('avatars')
         .upload(filePath, file, { upsert: true });
 
-      if (uploadError) {
-        throw uploadError;
+      if (uploadError || !enviado) {
+        throw uploadError ?? new Error('Falha no upload');
       }
 
-      // Get the public URL
+      // A extensão final segue o tipo real da imagem, não o nome do arquivo.
       const { data: { publicUrl } } = api.storage
         .from('avatars')
-        .getPublicUrl(filePath);
+        .getPublicUrl(enviado.path);
 
       // Update user metadata
       const { error: updateError } = await api.auth.updateUser({
@@ -220,7 +220,7 @@ export default function Perfil() {
                     <input
                       id="avatar-upload"
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/webp"
                       onChange={handleAvatarUpload}
                       disabled={uploading}
                       className="sr-only"

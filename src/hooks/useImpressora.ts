@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import {
   gerarTesteESCPOS,
   gerarCupomSimplesESCPOS,
@@ -8,12 +8,7 @@ import {
   DadosVenda,
   DadosNFCe,
 } from '../utils/escpos';
-
-declare global {
-  interface Window {
-    qz: any;
-  }
-}
+import { obterQz } from '@/lib/qz';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -55,22 +50,9 @@ export function useImpressora() {
   const [status, setStatus]               = useState<StatusImpressora>('desconectado');
   const [impressoras, setImpressoras]     = useState<string[]>([]);
   const [erro, setErro]                   = useState<string | null>(null);
-  const [qzDisponivel, setQzDisponivel]   = useState(false);
+  // A biblioteca vem no build; se o programa QZ Tray está aberto, só a conexão diz.
+  const qzDisponivel = true;
   const [config, setConfigState]          = useState<ConfigImpressoraState>(loadConfig);
-
-  // ── Detectar QZ Tray ────────────────────────────────────────────────────────
-
-  useEffect(() => {
-    const check = () => {
-      if (typeof window.qz !== 'undefined') {
-        setQzDisponivel(true);
-      }
-    };
-    check();
-    // QZ Tray pode carregar um pouco depois
-    const timer = setTimeout(check, 2000);
-    return () => clearTimeout(timer);
-  }, []);
 
   // ── Persistir config ─────────────────────────────────────────────────────────
 
@@ -98,33 +80,23 @@ export function useImpressora() {
   // ── Conectar ─────────────────────────────────────────────────────────────────
 
   const conectar = useCallback(async (): Promise<boolean> => {
-    if (!window.qz) {
-      setErro('QZ Tray não está aberto. Abra o QZ Tray e tente novamente.');
-      setStatus('erro');
-      return false;
-    }
+    const qz = obterQz();
 
     try {
       setStatus('conectando');
       setErro(null);
 
-      if (!window.qz.websocket.isActive()) {
-        // Configuração para desenvolvimento/localhost (sem certificado)
-        window.qz.security.setCertificatePromise((resolve: (v: string) => void) => resolve(''));
-        window.qz.security.setSignatureAlgorithm('SHA512');
-        window.qz.security.setSignaturePromise(
-          (_toSign: string) => (resolve: (v: string) => void) => resolve('')
-        );
-
+      if (!qz.websocket.isActive()) {
+        // Certificado e assinatura são configurados em obterQz() (lib/qz.ts).
         await Promise.race([
-          window.qz.websocket.connect(),
+          obterQz().websocket.connect(),
           new Promise<never>((_, reject) =>
             setTimeout(() => reject(new Error('Timeout')), 5000)
           ),
         ]);
       }
 
-      const lista: string[] = await window.qz.printers.find();
+      const lista: string[] = await obterQz().printers.find();
       setImpressoras(lista);
       setStatus('conectado');
       return true;
@@ -139,8 +111,8 @@ export function useImpressora() {
 
   const desconectar = useCallback(async () => {
     try {
-      if (window.qz?.websocket?.isActive()) {
-        await window.qz.websocket.disconnect();
+      if (obterQz().websocket?.isActive()) {
+        await obterQz().websocket.disconnect();
       }
     } catch {}
     setStatus('desconectado');
@@ -156,12 +128,11 @@ export function useImpressora() {
   // ── Enviar dados para impressora ──────────────────────────────────────────────
 
   const imprimir = useCallback(async (dados: string): Promise<void> => {
-    if (!window.qz) throw new Error('QZ Tray não disponível');
     if (!config.impressoraNome) throw new Error('Nenhuma impressora selecionada');
 
-    const printer = window.qz.configs.create(config.impressoraNome);
+    const printer = obterQz().configs.create(config.impressoraNome);
     const printData = [{ type: 'raw', format: 'plain', data: dados }];
-    await window.qz.print(printer, printData);
+    await obterQz().print(printer, printData);
   }, [config.impressoraNome]);
 
   // ── Testar impressora ─────────────────────────────────────────────────────────

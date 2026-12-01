@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { abrirUrlExterna } from '@/lib/abrirUrl';
+import { registrarErro } from '@/lib/logSeguro';
 import { motion } from 'framer-motion';
 import {
   Search, FileText, Download, XCircle, Eye, Loader2,
@@ -11,7 +13,7 @@ import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { api } from '@/lib/api';
+import { api, mensagemParaUsuario } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { isServico } from '@/lib/servicos';
 
@@ -358,7 +360,7 @@ const NotasFiscais = () => {
       setNumeroInicial(''); setNumeroFinal(''); setJustificativaInut('');
       fetchInutilizacoes();
     } catch (error: any) {
-      toast({ title: "Erro ao inutilizar", description: error.message || 'Erro desconhecido', variant: "destructive" });
+      toast({ title: "Erro ao inutilizar", description: mensagemParaUsuario(error, 'Erro desconhecido'), variant: "destructive" });
     } finally {
       setInutilizando(false);
     }
@@ -376,7 +378,7 @@ const NotasFiscais = () => {
         setItensVenda(itens || []);
       }
     } catch (error) {
-      console.error('Erro ao carregar dados da venda:', error);
+      registrarErro('Erro ao carregar dados da venda:', error);
     } finally {
       setLoadingVenda(false);
     }
@@ -429,7 +431,7 @@ const NotasFiscais = () => {
       setNotaParaReemitir(null); setVendaOriginal(null); setItensVenda([]);
       fetchNotas(); fetchEmpresaFiscal();
     } catch (error: any) {
-      toast({ title: "Erro ao reemitir", description: error.message || 'Erro desconhecido', variant: "destructive" });
+      toast({ title: "Erro ao reemitir", description: mensagemParaUsuario(error, 'Erro desconhecido'), variant: "destructive" });
     } finally {
       setReemitindo(false);
     }
@@ -498,7 +500,7 @@ const NotasFiscais = () => {
       setCancelarDialogOpen(false);
       fetchNotas();
     } catch (error: any) {
-      toast({ title: "Erro ao cancelar", description: error.message || 'Erro desconhecido', variant: "destructive" });
+      toast({ title: "Erro ao cancelar", description: mensagemParaUsuario(error, 'Erro desconhecido'), variant: "destructive" });
     } finally {
       setCancelando(false);
     }
@@ -513,7 +515,7 @@ const NotasFiscais = () => {
       if (error) throw new Error(error.message);
       if (!data.success) throw new Error(data.error || `Erro ao baixar ${kind.toUpperCase()}`);
       if (data.url) {
-        window.open(data.url, '_blank');
+        if (!abrirUrlExterna(data.url)) throw new Error('Link do documento inválido.');
       } else if (data.content) {
         const blob = new Blob([Uint8Array.from(atob(data.content), c => c.charCodeAt(0))], { type: kind === 'pdf' ? 'application/pdf' : 'application/xml' });
         const url = URL.createObjectURL(blob);
@@ -523,7 +525,7 @@ const NotasFiscais = () => {
         URL.revokeObjectURL(url);
       }
     } catch (error: any) {
-      toast({ title: `Erro ao baixar ${kind.toUpperCase()}`, description: error.message || 'Erro desconhecido', variant: "destructive" });
+      toast({ title: `Erro ao baixar ${kind.toUpperCase()}`, description: mensagemParaUsuario(error, 'Erro desconhecido'), variant: "destructive" });
     } finally {
       setBaixando(null);
     }

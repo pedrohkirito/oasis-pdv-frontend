@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useEmpresa } from './useEmpresa';
 import { toast } from 'sonner';
+import { registrarErro } from '@/lib/logSeguro';
 
 // All available modules in the system
 export const MODULOS_SISTEMA = [
@@ -118,7 +119,7 @@ export function useNiveisAcesso() {
 
       setNiveis(niveisComPermissoes);
     } catch (error: any) {
-      console.error('Error fetching niveis_acesso:', error);
+      registrarErro('Error fetching niveis_acesso:', error);
       toast.error('Erro ao carregar níveis de acesso');
     } finally {
       setLoading(false);

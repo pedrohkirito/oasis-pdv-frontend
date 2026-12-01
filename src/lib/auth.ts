@@ -160,6 +160,7 @@ export async function tenantFields(): Promise<{ company_id: string; user_id: str
  * Use apenas em desenvolvimento para depuração.
  */
 export async function debugJwtClaims(): Promise<void> {
+  if (!import.meta.env.DEV) return;
   const { data } = await api.auth.getSession();
   const meta = data.session?.user?.app_metadata;
 

@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/accordion'
 import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
+import { registrarErro } from '@/lib/logSeguro';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -241,7 +242,7 @@ function ContaCard({
           <div style={{ marginTop: '12px' }}>
             <PluggyConnect
               onSuccess={onConectarPluggy}
-              onError={err => console.error('Pluggy error:', err)}
+              onError={err => registrarErro('Pluggy error:', err)}
             />
           </div>
         )}

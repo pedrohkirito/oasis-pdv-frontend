@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { registrarErro } from '@/lib/logSeguro';
 
 interface MetodoPagamento {
   id: string;
@@ -48,7 +49,7 @@ export default function GerenciarMetodosPagamento({ onMetodosChange }: { onMetod
       .order('created_at', { ascending: true });
 
     if (error) {
-      console.error('Erro ao buscar métodos:', error);
+      registrarErro('Erro ao buscar métodos:', error);
       setMetodos([]);
     } else {
       setMetodos((data as MetodoPagamento[]) || []);

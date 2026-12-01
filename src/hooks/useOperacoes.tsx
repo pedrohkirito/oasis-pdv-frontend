@@ -3,6 +3,7 @@ import { api } from '@/lib/api';
 import { useEmpresa } from './useEmpresa';
 import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
+import { registrarErro } from '@/lib/logSeguro';
 
 export const KANBAN_COLUMNS = [
   { id: 'venda_confirmada',     label: 'Venda Confirmada',      color: 'bg-blue-500'   },
@@ -89,7 +90,7 @@ export function useOperacoes() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching operacoes:', error);
+      registrarErro('Error fetching operacoes:', error);
     } else {
       const enriched = (data || []).map((op: any) => ({
         ...op,

@@ -122,6 +122,31 @@ export function syncEmpresaNaSessao(companyId: string) {
 
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const MSG_ARQUIVO_GRANDE = 'Arquivo muito grande. Envie uma imagem de até 8 MB.';
+const MSG_FORMATO_IMAGEM = 'Envie uma imagem estática em PNG, JPEG ou WebP.';
+
+/** Reconhece PNG, JPEG e WebP pela assinatura dos primeiros bytes. */
+export function detectarImagem(b: Uint8Array): { mime: string; ext: string } | null {
+  const ini = (...sig: number[]) => sig.every((v, i) => b[i] === v);
+  const ascii = (de: number, ate: number) => String.fromCharCode(...b.subarray(de, ate));
+  if (ini(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) {
+    // APNG: chunk acTL antes do primeiro IDAT. Mesmo critério do backend (só imagem estática).
+    for (let i = 8; i + 8 <= b.length; ) {
+      const tam = ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+      const tipo = ascii(i + 4, i + 8);
+      if (tipo === 'acTL') return null;
+      if (tipo === 'IDAT' || tipo === 'IEND') break;
+      i += 12 + tam;
+    }
+    return { mime: 'image/png', ext: 'png' };
+  }
+  if (ini(0xff, 0xd8, 0xff)) return { mime: 'image/jpeg', ext: 'jpg' };
+  if (b.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') {
+    // WebP animado: cabeçalho VP8X com o bit de animação (0x02).
+    if (ascii(12, 16) === 'VP8X' && (b[20] & 0x02)) return null;
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return null;
+}
 
 async function request(path: string, init?: RequestInit) {
   const headers = new Headers(init?.headers);
@@ -141,7 +166,41 @@ async function request(path: string, init?: RequestInit) {
     try { body = JSON.parse(text); } catch { body = null; } // ex.: 413 de proxy com corpo não-JSON
   }
   if (response.status === 413 && !body?.error) body = { error: { code: 'ARQUIVO_GRANDE', message: MSG_ARQUIVO_GRANDE } };
+  if (!response.ok) body = sanitizarErro(response.status, body);
   return { ok: response.ok, status: response.status, body };
+}
+
+const MSG_ERRO_SERVIDOR = 'Não foi possível concluir a operação. Tente novamente em instantes.';
+
+/** Texto seguro para a interface: a mensagem do erro só aparece se não tiver cara de detalhe interno. */
+export function mensagemParaUsuario(erro: unknown, padrao: string): string {
+  const msg = erro instanceof Error ? erro.message : (erro as { message?: unknown } | null)?.message;
+  return typeof msg === 'string' && msg.trim() && !pareceTecnica(msg) ? msg : padrao;
+}
+
+/** Mensagem que parece detalhe interno (stack, SQL, JSON, rede) em vez de texto para o usuário. */
+function pareceTecnica(msg: string) {
+  return (
+    msg.length > 300 ||
+    /\n\s*at\s|\bat\s+\S+\s+\(|Error:|Exception|stack|prisma|SELECT\s|INSERT\s|UPDATE\s|DELETE\s|ECONN|ETIMEDOUT|ENOTFOUND|https?:\/\/|[{}[\]]/i.test(msg)
+  );
+}
+
+/**
+ * Toda resposta de erro passa por aqui antes de chegar à interface: 5xx ou mensagem com
+ * cara de detalhe interno vira texto genérico; o código (`code`) é mantido para a lógica.
+ */
+function sanitizarErro(status: number, body: any) {
+  const bruto = body?.error?.message ?? body?.message ?? (typeof body?.error === 'string' ? body.error : undefined);
+  const code = body?.error?.code;
+  const message = status >= 500 || typeof bruto !== 'string' || pareceTecnica(bruto) ? MSG_ERRO_SERVIDOR : bruto;
+  // Só campos conhecidos e inofensivos seguem adiante; stack, details etc. do corpo original são descartados.
+  const seguro: { success?: boolean; message: string; error: { code?: string; message: string } } = {
+    message,
+    error: { code: typeof code === 'string' ? code.slice(0, 60) : undefined, message },
+  };
+  if (typeof body?.success === 'boolean') seguro.success = body.success;
+  return seguro;
 }
 
 /**
@@ -351,7 +410,7 @@ class Query {
         count: body?.count ?? null,
       };
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Falha de rede';
+      const message = 'Falha de conexão com o servidor.';
       return { data: null, error: { message }, count: null };
     }
   }
@@ -371,7 +430,7 @@ async function invoke(name: string, options?: { body?: unknown; method?: string 
     }
     return { data: body, error: null };
   } catch (error) {
-    return { data: null, error: { message: error instanceof Error ? error.message : 'Falha de rede' } };
+    return { data: null, error: { message: 'Falha de conexão com o servidor.' } };
   }
 }
 
@@ -436,13 +495,17 @@ export const api = {
           if (file.size > MAX_UPLOAD_BYTES) return { data: null, error: { message: MSG_ARQUIVO_GRANDE } };
           const buffer = await file.arrayBuffer();
           const bytes = new Uint8Array(buffer);
+          // O tipo vem do conteúdo, não do nome nem do MIME declarado: SVG/HTML nunca sobem.
+          const imagem = detectarImagem(bytes);
+          if (!imagem) return { data: null, error: { message: MSG_FORMATO_IMAGEM } };
+          path = path.replace(/\.[^./]*$/, '') + `.${imagem.ext}`;
           let binary = '';
           for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i] ?? 0);
           const { ok, body } = await request(`/storage/${bucket}`, {
             method: 'POST',
             body: JSON.stringify({
               path,
-              contentType: file.type || 'application/octet-stream',
+              contentType: imagem.mime,
               data: btoa(binary),
             }),
           });

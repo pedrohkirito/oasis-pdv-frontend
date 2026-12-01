@@ -93,6 +93,7 @@ export default function Perfil() {
       toast.error(error.message || 'Erro ao fazer upload da foto.');
     } finally {
       setUploading(false);
+      event.target.value = ''; // permite escolher outro arquivo depois de um erro
     }
   };
 

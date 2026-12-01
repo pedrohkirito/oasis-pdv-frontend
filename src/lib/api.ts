@@ -120,6 +120,9 @@ export function syncEmpresaNaSessao(companyId: string) {
   emit('TOKEN_REFRESHED');
 }
 
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+const MSG_ARQUIVO_GRANDE = 'Arquivo muito grande. Envie uma imagem de até 8 MB.';
+
 async function request(path: string, init?: RequestInit) {
   const headers = new Headers(init?.headers);
   if (!headers.has('Content-Type') && init?.body && !(init.body instanceof FormData)) {
@@ -133,8 +136,27 @@ async function request(path: string, init?: RequestInit) {
     credentials: 'include',
   });
   const text = await response.text();
-  const body = text ? JSON.parse(text) : null;
+  let body = null;
+  if (text) {
+    try { body = JSON.parse(text); } catch { body = null; } // ex.: 413 de proxy com corpo não-JSON
+  }
+  if (response.status === 413 && !body?.error) body = { error: { code: 'ARQUIVO_GRANDE', message: MSG_ARQUIVO_GRANDE } };
   return { ok: response.ok, status: response.status, body };
+}
+
+/**
+ * Chamada direta a uma rota do backend (fora de /dados e /rpc).
+ * Lança Error com a `message` do backend ({ error: { code, message } }).
+ */
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const { ok, status, body } = await request(path, init);
+  if (!ok) {
+    const err = new Error(body?.error?.message ?? 'Erro ao comunicar com o servidor') as Error & { status?: number; code?: string };
+    err.status = status;
+    err.code = body?.error?.code;
+    throw err;
+  }
+  return body as T;
 }
 
 async function carregarSessao() {
@@ -409,7 +431,9 @@ export const api = {
   storage: {
     from(bucket: string) {
       return {
-        async upload(path: string, file: Blob) {
+        async upload(path: string, file: Blob, _options?: { upsert?: boolean }) {
+          // Mesmo limite do backend: evita gastar o upload de um arquivo que será recusado.
+          if (file.size > MAX_UPLOAD_BYTES) return { data: null, error: { message: MSG_ARQUIVO_GRANDE } };
           const buffer = await file.arrayBuffer();
           const bytes = new Uint8Array(buffer);
           let binary = '';

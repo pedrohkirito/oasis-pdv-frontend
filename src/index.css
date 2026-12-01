@@ -861,3 +861,17 @@
 .dark [data-app-theme-surface] [style*="color: rgb(107, 114, 128)"] {
   color: hsl(var(--muted-foreground)) !important;
 }
+
+/* Carrossel de funcionalidades da landing: só transform, roda no compositor. */
+@keyframes lp-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  /* metade da faixa + metade do gap (gap-3 = 12px) para o loop não dar salto */
+  to   { transform: translate3d(calc(-50% - 6px), 0, 0); }
+}
+.lp-marquee-track {
+  animation: lp-marquee 30s linear infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-marquee-track { animation: none; }
+}

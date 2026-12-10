@@ -38,11 +38,11 @@ const KEY_PREFIX = 'lafiore-notif-config-';
 // ─── Mock history ─────────────────────────────────────────────────────────────
 
 const MOCK_HISTORY = [
-  { id: 1, data: '28/04 09:14', canal: 'Sistema', kind: 'Estoque mínimo',       dest: 'Dashboard',         status: 'Enviado',  msg: 'Produto "Camiseta M" abaixo do mínimo' },
+  { id: 1, data: '28/04 09:14', canal: 'Sistema', kind: 'Estoque mínimo',       dest: 'Painel',            status: 'Enviado',  msg: 'Produto "Camiseta M" abaixo do mínimo' },
   { id: 2, data: '28/04 08:30', canal: 'E-mail',  kind: 'Meta diária',          dest: 'loja@email.com',    status: 'Enviado',  msg: 'Meta diária de R$ 1.000 atingida!' },
-  { id: 3, data: '27/04 18:05', canal: 'Sistema', kind: 'Conta vencendo hoje',  dest: 'Dashboard',         status: 'Enviado',  msg: 'Conta "Fornecedor X" vence hoje' },
+  { id: 3, data: '27/04 18:05', canal: 'Sistema', kind: 'Conta vencendo hoje',  dest: 'Painel',            status: 'Enviado',  msg: 'Conta "Fornecedor X" vence hoje' },
   { id: 4, data: '27/04 14:20', canal: 'WhatsApp',kind: 'Venda realizada',      dest: '+55 11 99999-0000', status: 'Falhou',   msg: 'Nova venda: R$ 320,00' },
-  { id: 5, data: '27/04 10:00', canal: 'Sistema', kind: 'Saldo negativo',       dest: 'Dashboard',         status: 'Enviado',  msg: 'Fluxo de caixa negativo detectado' },
+  { id: 5, data: '27/04 10:00', canal: 'Sistema', kind: 'Saldo negativo',       dest: 'Painel',            status: 'Enviado',  msg: 'Fluxo de caixa negativo detectado' },
   { id: 6, data: '26/04 16:45', canal: 'E-mail',  kind: 'Estoque zerado',       dest: 'loja@email.com',    status: 'Pendente', msg: 'Produto "Calça 38" sem estoque' },
 ];
 
@@ -192,10 +192,10 @@ export default function ConfigNotificacoes() {
   );
 
   const tabs = [
-    { id: 'alertas',    label: '🔔 Alertas do Sistema' },
-    { id: 'email',      label: '📧 E-mail' },
-    { id: 'whatsapp',   label: '📱 WhatsApp' },
-    { id: 'historico',  label: '🕐 Histórico' },
+    { id: 'alertas',    label: 'Alertas do sistema' },
+    { id: 'email',      label: 'E-mail' },
+    { id: 'whatsapp',   label: 'WhatsApp' },
+    { id: 'historico',  label: 'Histórico' },
   ] as const;
 
   const kpiCards = [

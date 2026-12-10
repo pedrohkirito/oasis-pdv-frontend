@@ -512,7 +512,7 @@ function TabModelo({
                       background: '#8E5FCF', color: '#fff',
                       fontSize: 9, fontWeight: 700,
                       padding: '2px 6px', borderRadius: 99,
-                    }}>✓ Selecionado</span>
+                    }}>Selecionado</span>
                   )}
                   {/* Área de thumbnail */}
                   <ModeloThumbnail modeloId={modelo.id} layout={modelo.layout} />

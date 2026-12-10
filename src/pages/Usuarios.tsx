@@ -693,7 +693,7 @@ const Usuarios = () => {
         <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           {emailExistsPrompt && (
             <div style={{ padding: 16, borderRadius: 14, border: '1px solid rgba(245,158,11,0.3)', background: 'rgba(245,158,11,0.06)' }}>
-              <p style={{ fontSize: 13, fontWeight: 700, color: '#92400E', margin: '0 0 6px', fontFamily: 'Gilroy, sans-serif' }}>⚠️ Usuário já existe no sistema.</p>
+              <p style={{ fontSize: 13, fontWeight: 700, color: '#92400E', margin: '0 0 6px', fontFamily: 'Gilroy, sans-serif' }}>Usuário já existe no sistema.</p>
               <p style={{ fontSize: 12, color: '#B45309', margin: '0 0 10px', fontFamily: 'Gilroy, sans-serif' }}>Deseja vincular este usuário à empresa <strong>{empresaAtiva?.name}</strong> como <strong>{roleLabels[newUserRole]}</strong>?</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={handleLinkFromCreate} disabled={creating} style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: '#F59E0B', color: '#fff', cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: 'Gilroy, sans-serif' }}>{creating ? 'Vinculando…' : 'Sim, vincular'}</button>

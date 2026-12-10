@@ -32,10 +32,6 @@ const LABEL_TIPO: Record<string, string> = {
   loja: 'Meta da Loja', vendedora: 'Meta por Vendedora', categoria: 'Meta por Categoria',
 }
 
-const STATUS_ICON: Record<string, string> = {
-  atingida: '✅', quase: '⚠️', andamento: '🔵', inicio: '🔴',
-}
-
 function statusMeta(pct: number) {
   if (pct >= 100) return 'atingida'
   if (pct >= 80)  return 'quase'
@@ -74,12 +70,12 @@ function BarraProgresso({ pct }: { pct: number }) {
 
 function BadgeStatus({ pct }: { pct: number }) {
   const cfg = pct >= 100
-    ? { bg: 'rgba(16,185,129,0.1)',   color: '#10B981', border: 'rgba(16,185,129,0.2)',   label: '✅ Meta atingida!' }
+    ? { bg: 'rgba(16,185,129,0.1)',   color: '#10B981', border: 'rgba(16,185,129,0.2)',   label: 'Meta atingida!' }
     : pct >= 80
-    ? { bg: 'rgba(59,130,246,0.1)',   color: '#3B82F6', border: 'rgba(59,130,246,0.2)',   label: '🔥 Quase lá!' }
+    ? { bg: 'rgba(59,130,246,0.1)',   color: '#3B82F6', border: 'rgba(59,130,246,0.2)',   label: 'Quase lá' }
     : pct >= 50
-    ? { bg: 'rgba(245,158,11,0.1)',   color: '#F59E0B', border: 'rgba(245,158,11,0.2)',   label: '📈 Em progresso' }
-    : { bg: 'rgba(239,68,68,0.1)',    color: '#EF4444', border: 'rgba(239,68,68,0.2)',    label: '⚠️ Abaixo da meta' }
+    ? { bg: 'rgba(245,158,11,0.1)',   color: '#F59E0B', border: 'rgba(245,158,11,0.2)',   label: 'Em progresso' }
+    : { bg: 'rgba(239,68,68,0.1)',    color: '#EF4444', border: 'rgba(239,68,68,0.2)',    label: 'Abaixo da meta' }
   return (
     <span style={{ display: 'inline-block', background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`, borderRadius: '20px', padding: '6px 14px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem' }}>
       {cfg.label}
@@ -552,9 +548,9 @@ const Metas = () => {
             {/* Custom pill tabs */}
             <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '16px', padding: '6px', gap: '4px' }}>
               {[
-                { value: 'visao-geral', label: '🎯 Visão Geral' },
-                { value: 'configurar',  label: '⚙️ Configurar' },
-                { value: 'historico',   label: '📋 Histórico' },
+                { value: 'visao-geral', label: 'Visão geral' },
+                { value: 'configurar',  label: 'Configurar' },
+                { value: 'historico',   label: 'Histórico' },
               ].map(tab => (
                 <button
                   key={tab.value}
@@ -826,10 +822,10 @@ const Metas = () => {
                     ) : historico.map((h, i) => {
                       const bgRow = h.status === 'atingida' ? 'rgba(16,185,129,0.03)' : 'transparent'
                       const statusCfg = h.status === 'atingida'
-                        ? { bg: 'rgba(16,185,129,0.1)', color: '#10B981', label: '✅ Atingida' }
+                        ? { bg: 'rgba(16,185,129,0.1)', color: '#10B981', label: 'Atingida' }
                         : h.status === 'quase'
-                        ? { bg: 'rgba(245,158,11,0.1)', color: '#F59E0B', label: '⚠️ Quase' }
-                        : { bg: 'rgba(239,68,68,0.1)', color: '#EF4444', label: '📉 Não atingida' }
+                        ? { bg: 'rgba(245,158,11,0.1)', color: '#F59E0B', label: 'Quase' }
+                        : { bg: 'rgba(239,68,68,0.1)', color: '#EF4444', label: 'Não atingida' }
                       return (
                         <tr key={i} style={{ borderBottom: '1px solid rgba(142,95,207,0.06)', background: bgRow, transition: 'background 0.15s' }}
                           onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.03)'; }}

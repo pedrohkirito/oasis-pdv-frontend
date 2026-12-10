@@ -233,7 +233,7 @@ function ContaCard({
         {/* Conectado via Open Finance */}
         {conta.pluggy_item_id && (
           <p style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: '#10B981', fontFamily: 'Gilroy', fontWeight: 600, marginTop: '8px' }}>
-            ✅ Conectado via Open Finance
+            Conectado via Open Finance
           </p>
         )}
 
@@ -821,7 +821,7 @@ function ModalImportarOFX({
                 <>
                   {resultado.importadas > 0 && (
                     <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', color: '#10B981' }}>
-                      ✅ {resultado.importadas} transações importadas com sucesso
+                      {resultado.importadas} transações importadas com sucesso
                     </p>
                   )}
                   {resultado.importadas === 0 && (

@@ -488,7 +488,7 @@ function ModalOFX({
               {resultado.error
                 ? <p style={{ fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#EF4444' }}>{String(resultado.error)}</p>
                 : resultado.importadas > 0
-                  ? <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', color: '#10B981' }}>✅ {resultado.importadas} transações importadas</p>
+                  ? <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', color: '#10B981' }}>{resultado.importadas} transações importadas</p>
                   : <p style={{ fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#6B7280' }}>{resultado.mensagem}</p>
               }
             </div>
@@ -992,7 +992,7 @@ export default function Conciliacao() {
                   {fmtBRL(Math.abs(diferenca))}
                 </p>
                 <span style={{ fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', color: Math.abs(diferenca) < 0.01 ? '#10B981' : '#F59E0B', background: Math.abs(diferenca) < 0.01 ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)', border: `1px solid ${Math.abs(diferenca) < 0.01 ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'}`, borderRadius: '20px', padding: '3px 10px' }}>
-                  {Math.abs(diferenca) < 0.01 ? '✅ Conciliado' : '⚠️ Divergência'}
+                  {Math.abs(diferenca) < 0.01 ? 'Conciliado' : 'Divergência'}
                 </span>
               </div>
             </div>

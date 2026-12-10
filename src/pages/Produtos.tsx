@@ -1216,8 +1216,6 @@ const Produtos = () => {
                             estoqueStatus === 'zerado' && 'text-red-500 font-medium',
                             estoqueStatus === 'baixo' && 'text-amber-500 font-medium'
                           )}>
-                            {estoqueStatus === 'zerado' && '⚠ '}
-                            {estoqueStatus === 'baixo' && '⚡ '}
                             Estoque: {produto.estoque || 0}
                             {(produto.minimum_stock ?? 0) > 0 && ` (mín: ${produto.minimum_stock})`}
                           </span>

@@ -485,10 +485,7 @@ const Comissoes = () => {
   };
 
   const getMedalLabel = (idx: number) => {
-    if (idx === 0) return '🥇';
-    if (idx === 1) return '🥈';
-    if (idx === 2) return '🥉';
-    return String(idx + 1);
+    return `${idx + 1}º`;
   };
 
   const getBarColor = (idx: number) => {

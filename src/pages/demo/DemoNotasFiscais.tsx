@@ -124,7 +124,7 @@ export default function DemoNotasFiscais() {
     <div className="min-h-screen bg-background">
       {/* Faixa demo */}
       <div className="bg-primary text-white text-center py-2 text-sm font-medium tracking-wide">
-        🔎 Modo Demonstração — dados fictícios para fins ilustrativos
+        Modo demonstração: dados fictícios para fins ilustrativos
       </div>
 
       <div className="p-6 lg:p-8 space-y-6 max-w-[1400px] mx-auto">

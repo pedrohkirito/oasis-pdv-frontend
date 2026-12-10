@@ -959,7 +959,7 @@ const ContasAPagar = () => {
                 onClick={() => setModoCalendario(true)}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', border: 'none', cursor: 'pointer', transition: 'all 0.2s', background: modoCalendario ? '#8E5FCF' : 'transparent', color: modoCalendario ? 'white' : '#6B7280' }}
               >
-                📅 Calendário
+                Calendário
               </button>
             </div>
             {/* Nova Conta */}
@@ -1132,7 +1132,7 @@ const ContasAPagar = () => {
                                 <RefreshCw className="h-4 w-4 text-primary" />
                                 <p className="font-medium">{conta.descricao}</p>
                                 {precisaEstender && <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/30">
-                                    ⚠ Acabando
+                                    Acabando
                                   </Badge>}
                               </div>
                               <p className="text-sm text-muted-foreground mt-1">{conta.supplier_name}</p>
@@ -1619,7 +1619,7 @@ const ContasAPagar = () => {
                                 <span style={{ background: `${sColor}18`, color: sColor, borderRadius: '20px', padding: '3px 10px', fontSize: '0.72rem', fontWeight: 600, fontFamily: 'Gilroy', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                   {conta.status === 'vencido' ? (
                                     <><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: sColor, flexShrink: 0, animation: 'pulse 1.5s infinite' }} />Vencido</>
-                                  ) : conta.status === 'pago' ? '✓ Pago'
+                                  ) : conta.status === 'pago' ? 'Pago'
                                     : conta.status === 'cancelado' ? 'Cancelado'
                                     : <><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: sColor, flexShrink: 0 }} />Pendente</>}
                                 </span>

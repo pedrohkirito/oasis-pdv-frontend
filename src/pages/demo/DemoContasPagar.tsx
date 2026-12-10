@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Clock, Search, Plus, CalendarPlus, Tag } from 'lucide-react';
+import { Clock, Search, Plus, CalendarPlus, Tag, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // ─── Tipos locais ─────────────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ function AlertaDemo() {
           className="text-xs text-muted-foreground hover:text-foreground transition-colors duration-200"
           aria-label="Fechar alerta"
         >
-          ✕
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
       <p className="text-sm font-medium text-foreground mb-2">
@@ -275,7 +275,7 @@ export default function DemoContasPagar() {
     <div className="min-h-screen bg-background">
       {/* ── Demo banner ──────────────────────────────────────────────────── */}
       <div className="bg-[#8E5FCF] text-white text-center text-xs py-2 font-medium tracking-wide">
-        🔎 Modo Demonstração — dados fictícios para fins ilustrativos
+        Modo demonstração: dados fictícios para fins ilustrativos
       </div>
 
       <div className="p-6 lg:p-8 space-y-6 max-w-[1400px] mx-auto">

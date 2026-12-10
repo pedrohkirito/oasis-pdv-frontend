@@ -227,7 +227,7 @@ export default function DemoDashboard() {
 
       {/* Faixa demo */}
       <div className="relative z-10 bg-primary text-white text-center py-2 text-sm font-medium tracking-wide">
-        🔎 Modo Demonstração — dados fictícios para fins ilustrativos
+        Modo demonstração: dados fictícios para fins ilustrativos
       </div>
 
       <div className="relative z-10 p-6 lg:p-8 space-y-6 max-w-[1400px] mx-auto">
@@ -236,10 +236,10 @@ export default function DemoDashboard() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              Bem-vindo de volta, Emanuel! 👋
+              Bom dia, Emanuel
             </h1>
             <p className="text-sm text-text-secondary mt-1">
-              Segunda-Feira, 23 de Março de 2026
+              Segunda-feira, 23 de março de 2026
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">

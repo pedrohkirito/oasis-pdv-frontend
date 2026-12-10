@@ -414,12 +414,12 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
   };
 
   // ── Insight styles ────────────────────────────────────────────────────────
-  const insightStyle: Record<string, { border: string; bg: string; color: string; emoji: string }> = {
-    positivo:    { border: C.verde, bg: 'rgba(16,185,129,0.06)',   color: '#065F46', emoji: '🟢' },
-    atencao:     { border: C.ambar, bg: 'rgba(245,158,11,0.06)',   color: '#92400E', emoji: '🟡' },
-    critico:     { border: C.verm,  bg: 'rgba(239,68,68,0.06)',    color: '#991B1B', emoji: '🔴' },
-    oportunidade:{ border: C.roxo,  bg: 'rgba(142,95,207,0.06)',   color: '#4C1D95', emoji: '💡' },
-    tendencia:   { border: C.azul,  bg: 'rgba(59,130,246,0.06)',   color: '#1E40AF', emoji: '📊' },
+  const insightStyle: Record<string, { border: string; bg: string; color: string }> = {
+    positivo:    { border: C.verde, bg: 'rgba(16,185,129,0.06)',   color: '#065F46' },
+    atencao:     { border: C.ambar, bg: 'rgba(245,158,11,0.06)',   color: '#92400E' },
+    critico:     { border: C.verm,  bg: 'rgba(239,68,68,0.06)',    color: '#991B1B' },
+    oportunidade:{ border: C.roxo,  bg: 'rgba(142,95,207,0.06)',   color: '#4C1D95' },
+    tendencia:   { border: C.azul,  bg: 'rgba(59,130,246,0.06)',   color: '#1E40AF' },
   };
 
   const totalEntradas = dados.fluxo.reduce((s,f) => s + f.entradas, 0);
@@ -484,8 +484,8 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
               iconeBg: dados.resultado >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
               icone: <Calculator size={20} color={dados.resultado >= 0 ? C.verde : C.verm} />,
               badge: dados.resultado >= 0
-                ? <span style={{ padding: '3px 8px', borderRadius: 99, fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600, background: 'rgba(16,185,129,0.1)', color: C.verde }}>Positivo ✓</span>
-                : <span style={{ padding: '3px 8px', borderRadius: 99, fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600, background: 'rgba(239,68,68,0.1)', color: C.verm }}>Negativo ⚠</span>,
+                ? <span style={{ padding: '3px 8px', borderRadius: 99, fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600, background: 'rgba(16,185,129,0.1)', color: C.verde }}>Positivo</span>
+                : <span style={{ padding: '3px 8px', borderRadius: 99, fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600, background: 'rgba(239,68,68,0.1)', color: C.verm }}>Negativo</span>,
             },
           ].map((kpi, i) => (
             <div key={i} style={{ ...card, padding: 24, position: 'relative', overflow: 'hidden', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}
@@ -888,7 +888,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
               </table>
               {taxasPercRec > 3 && (
                 <div style={{ marginTop: 12, padding: '10px 12px', background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 10, fontSize: '0.75rem', fontFamily: 'Gilroy', color: '#92400E' }}>
-                  💡 Incentive PIX e dinheiro para reduzir o custo de <strong>{fmt(totalTaxas)}</strong>/período ({fmtPct(taxasPercRec)} da receita)
+                  Incentive Pix e dinheiro para reduzir o custo de <strong>{fmt(totalTaxas)}</strong>/período ({fmtPct(taxasPercRec)} da receita)
                 </div>
               )}
             </div>
@@ -903,7 +903,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
             <Lightbulb size={18} color={C.roxo} />
           </div>
           <div>
-            <p style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>💡 Insights Financeiros</p>
+            <p style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>Insights financeiros</p>
             <p style={{ fontSize: '0.75rem', color: C.cinza, fontFamily: 'Gilroy', margin: 0 }}>Análise automática do período</p>
           </div>
         </div>
@@ -916,7 +916,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
               return (
                 <div key={i} style={{ background: s.bg, border: `1px solid ${s.border}22`, borderLeft: `4px solid ${s.border}`, borderRadius: 12, padding: '12px 14px' }}>
                   <p style={{ fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Gilroy', color: s.color, margin: '0 0 4px' }}>
-                    {s.emoji} {ins.titulo}
+                    {ins.titulo}
                   </p>
                   <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', color: s.color, margin: 0, opacity: 0.85, lineHeight: 1.5 }}>{ins.corpo}</p>
                 </div>

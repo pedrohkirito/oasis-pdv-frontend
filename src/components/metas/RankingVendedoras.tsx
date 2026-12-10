@@ -26,7 +26,6 @@ interface RankingVendedorasProps {
 const fmtBRL = (v: number) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-const MEDALHAS = ['🥇', '🥈', '🥉']
 
 function corBarra(pct: number): string {
   if (pct >= 100) return '#10B981'
@@ -110,7 +109,7 @@ export function RankingVendedoras({ dataInicio, dataFim }: RankingVendedorasProp
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
-          🏆 Ranking de Vendedoras
+          Ranking de vendedoras
           <span className="text-sm font-normal text-muted-foreground capitalize">— {tituloMes}</span>
         </CardTitle>
       </CardHeader>
@@ -132,7 +131,7 @@ export function RankingVendedoras({ dataInicio, dataFim }: RankingVendedorasProp
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 18, width: 24, textAlign: 'center' }}>
-                        {MEDALHAS[idx] ?? `${idx + 1}º`}
+                        {`${idx + 1}º`}
                       </span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: '#1F2937' }}>
                         {v.name}

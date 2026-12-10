@@ -54,7 +54,7 @@ function labelTipo(meta: ProgressoMeta['meta']): string {
 
 export function BarraMeta({ meta, realizado, percentual, atingida, falta, compact = false }: BarraMetaProps) {
   const cor = corBarra(percentual)
-  const titulo = `🎯 Meta ${labelPeriodo(meta.periodo)} — ${labelTipo(meta)}`
+  const titulo = `Meta ${labelPeriodo(meta.periodo)} — ${labelTipo(meta)}`
 
   return (
     <div
@@ -89,7 +89,7 @@ export function BarraMeta({ meta, realizado, percentual, atingida, falta, compac
               background: 'rgba(16,185,129,0.12)', padding: '2px 8px',
               borderRadius: 20, animation: 'pulse 2s infinite',
             }}>
-              ✅ Meta atingida!
+              Meta atingida!
             </span>
           )}
           <span style={{ fontSize: compact ? 14 : 16, fontWeight: 700, color: '#1F2937' }}>
@@ -133,7 +133,7 @@ export function BarraMeta({ meta, realizado, percentual, atingida, falta, compac
       {!compact && (
         <div style={{ fontSize: 11, color: atingida ? '#10B981' : '#6B7280' }}>
           {atingida
-            ? `🎉 Superou em ${fmtBRL(realizado - meta.valor)}`
+            ? `Superou em ${fmtBRL(realizado - meta.valor)}`
             : `Falta ${fmtBRL(falta)} para atingir a meta`
           }
         </div>

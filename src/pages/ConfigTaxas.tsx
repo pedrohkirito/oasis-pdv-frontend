@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { CreditCard, Percent, ChevronDown, Calculator, BarChart2, TrendingDown, Banknote, X } from 'lucide-react';
+import { CreditCard, Percent, ChevronDown, Calculator, BarChart2, TrendingDown, Banknote, X, QrCode, FileText } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import GerenciarMetodosPagamento from '@/components/config/GerenciarMetodosPagamento';
 import { api } from '@/lib/api';
@@ -339,7 +339,7 @@ export default function ConfigTaxas() {
   };
 
   // ── renderSimpleRow redesign ───────────────────────────────────────────────
-  const renderSimpleRow = (metodo: string, label: string, icon: string) => {
+  const renderSimpleRow = (metodo: string, label: string, icon: ReactNode) => {
     const taxa = getTaxa(metodo, 0, '');
     const tipoTaxa = taxa?.fee_kind || 'percentual';
     const isZeroTax = metodo === 'Dinheiro' || metodo === 'PIX';
@@ -642,7 +642,7 @@ export default function ConfigTaxas() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   {simBandeira
                     ? <BandeiraBadge bandeira={simBandeira} size="sm" />
-                    : <span style={{ width: 36, height: 24, borderRadius: 4, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>📱</span>
+                    : <span style={{ width: 36, height: 24, borderRadius: 4, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><QrCode style={{ width: 14, height: 14, color: '#10B981' }} /></span>
                   }
                   <span style={{ fontWeight: 600, color: '#1F2937', fontSize: 13, fontFamily: 'Gilroy, sans-serif' }}>
                     {simBandeira || 'Pix / Dinheiro'}
@@ -661,7 +661,7 @@ export default function ConfigTaxas() {
                     >
                       {opt.logo
                         ? <BandeiraBadge bandeira={opt.value} size="sm" />
-                        : <span style={{ width: 36, height: 24, borderRadius: 4, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>📱</span>
+                        : <span style={{ width: 36, height: 24, borderRadius: 4, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><QrCode style={{ width: 14, height: 14, color: '#10B981' }} /></span>
                       }
                       <span style={{ fontSize: 13, fontWeight: 600, color: simBandeira === opt.value ? '#5B2D9E' : '#1F2937', fontFamily: 'Gilroy, sans-serif' }}>
                         {opt.label}
@@ -725,9 +725,9 @@ export default function ConfigTaxas() {
                       Meios de pagamento
                     </span>
                   </div>
-                  {isMetodoAtivo('Dinheiro') && renderSimpleRow('Dinheiro', 'Dinheiro', '💵')}
-                  {isMetodoAtivo('PIX')      && renderSimpleRow('PIX',      'PIX',      '📱')}
-                  {isMetodoAtivo('Boleto')   && renderSimpleRow('Boleto',   'Boleto',   '📄')}
+                  {isMetodoAtivo('Dinheiro') && renderSimpleRow('Dinheiro', 'Dinheiro', <Banknote style={{ width: 22, height: 22 }} />)}
+                  {isMetodoAtivo('PIX')      && renderSimpleRow('PIX',      'Pix',      <QrCode style={{ width: 22, height: 22 }} />)}
+                  {isMetodoAtivo('Boleto')   && renderSimpleRow('Boleto',   'Boleto',   <FileText style={{ width: 22, height: 22 }} />)}
                 </div>
               )}
 

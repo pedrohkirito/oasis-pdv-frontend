@@ -71,9 +71,9 @@ const textareaStyle: React.CSSProperties = {
 
 const getStatusStyle = (status: string) => {
   const map: Record<string, { bg: string; color: string; border: string; label: string }> = {
-    autorizada: { bg: 'rgba(16,185,129,0.1)', color: '#10B981', border: 'rgba(16,185,129,0.2)', label: '✓ Autorizada' },
+    autorizada: { bg: 'rgba(16,185,129,0.1)', color: '#10B981', border: 'rgba(16,185,129,0.2)', label: 'Autorizada' },
     pendente: { bg: 'rgba(245,158,11,0.1)', color: '#F59E0B', border: 'rgba(245,158,11,0.2)', label: '● Pendente' },
-    rejeitada: { bg: 'rgba(239,68,68,0.1)', color: '#EF4444', border: 'rgba(239,68,68,0.2)', label: '✗ Rejeitada' },
+    rejeitada: { bg: 'rgba(239,68,68,0.1)', color: '#EF4444', border: 'rgba(239,68,68,0.2)', label: 'Rejeitada' },
     cancelada: { bg: 'rgba(107,114,128,0.1)', color: '#6B7280', border: 'rgba(107,114,128,0.2)', label: 'Cancelada' },
     denegada: { bg: 'rgba(239,68,68,0.1)', color: '#EF4444', border: 'rgba(239,68,68,0.2)', label: 'Denegada' },
   };
@@ -960,7 +960,7 @@ const NotasFiscais = () => {
             </div>
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ background: 'rgba(239,68,68,0.06)', borderLeft: '4px solid #EF4444', borderRadius: 12, padding: '12px 16px' }}>
-                <p style={{ fontSize: '0.875rem', color: '#EF4444', margin: '0 0 4px', fontWeight: 700, fontFamily: 'Gilroy, sans-serif' }}>⚠ Esta ação não pode ser desfeita!</p>
+                <p style={{ fontSize: '0.875rem', color: '#EF4444', margin: '0 0 4px', fontWeight: 700, fontFamily: 'Gilroy, sans-serif' }}>Esta ação não pode ser desfeita.</p>
                 <p style={{ fontSize: '0.8rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
                   Você está prestes a cancelar a NFC-e {selectedNota.numero}/{selectedNota.serie}
                 </p>
@@ -1016,7 +1016,7 @@ const NotasFiscais = () => {
             </div>
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ background: 'rgba(245,158,11,0.06)', borderLeft: '4px solid #F59E0B', borderRadius: 12, padding: '12px 16px' }}>
-                <p style={{ fontSize: '0.875rem', color: '#F59E0B', fontWeight: 700, margin: '0 0 4px', fontFamily: 'Gilroy, sans-serif' }}>⚠ Esta ação não pode ser desfeita!</p>
+                <p style={{ fontSize: '0.875rem', color: '#F59E0B', fontWeight: 700, margin: '0 0 4px', fontFamily: 'Gilroy, sans-serif' }}>Esta ação não pode ser desfeita.</p>
                 <p style={{ fontSize: '0.8rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
                   A inutilização informa à SEFAZ os números que não serão utilizados por quebra de sequência.
                 </p>

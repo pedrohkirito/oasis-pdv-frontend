@@ -337,7 +337,7 @@ export default function ConfigImpressora() {
                 ))}
               </div>
               <p style={{ color: '#9CA3AF', fontSize: '0.8rem', marginTop: '12px', marginBottom: 0 }}>
-                Qualquer impressora com suporte a ESC/POS é compatível. A lista acima foi testada com o Oasis PDV.
+                Qualquer impressora com suporte a ESC/POS é compatível. A lista acima foi testada com a Oasis.
               </p>
             </div>
           )}

@@ -120,9 +120,9 @@ export function gerarTesteESCPOS(): string {
     INIT +
     ALIGN_CENTER +
     BOLD_ON + FONT_DOUBLE_H +
-    'OASIS PDV' + LF +
+    'OASIS' + LF +
     FONT_NORMAL + BOLD_OFF +
-    'Teste de Impressao' + LF +
+    'Teste de impressao' + LF +
     now + LF +
     ALIGN_LEFT +
     line() +

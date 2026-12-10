@@ -354,10 +354,10 @@ export default function Financeiro() {
         {/* Custom pill tabs */}
         <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '16px', padding: '6px', gap: '4px' }}>
           {[
-            { value: 'visao', label: '📊 Visão Geral' },
-            { value: 'fluxo', label: '💸 Fluxo de Caixa' },
-            { value: 'projecoes', label: '🔮 Projeções' },
-            { value: 'indicadores', label: '📈 Indicadores' },
+            { value: 'visao', label: 'Visão geral' },
+            { value: 'fluxo', label: 'Fluxo de caixa' },
+            { value: 'projecoes', label: 'Projeções' },
+            { value: 'indicadores', label: 'Indicadores' },
           ].map(tab => (
             <button
               key={tab.value}
@@ -452,7 +452,7 @@ export default function Financeiro() {
                 {visao.margem > 20 && (
                   <div style={{ background: 'rgba(16,185,129,0.06)', borderLeft: '4px solid #10B981', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#10B981', fontSize: '0.875rem' }}>
-                      🎉 Ótimo mês! Margem de <strong>{visao.margem.toFixed(1)}%</strong>
+                      Ótimo mês! Margem de <strong>{visao.margem.toFixed(1)}%</strong>
                     </p>
                   </div>
                 )}
@@ -711,7 +711,7 @@ export default function Financeiro() {
                       onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.1)'; }}
                       onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.05)'; }}
                     >
-                      🔴 Pessimista
+                      Pessimista
                     </button>
                     <button
                       onClick={() => aplicarCenario(100, 100)}
@@ -719,7 +719,7 @@ export default function Financeiro() {
                       onMouseEnter={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.1)'; }}
                       onMouseLeave={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.05)'; }}
                     >
-                      🟡 Realista
+                      Realista
                     </button>
                     <button
                       onClick={() => aplicarCenario(120, 90)}
@@ -727,7 +727,7 @@ export default function Financeiro() {
                       onMouseEnter={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.1)'; }}
                       onMouseLeave={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.05)'; }}
                     >
-                      🟢 Otimista
+                      Otimista
                     </button>
                   </div>
                 </div>
@@ -841,9 +841,6 @@ export default function Financeiro() {
                   borderRadius: '20px',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-                    <span style={{ fontSize: '1.25rem' }}>
-                      {statusCenario === 'saudavel' ? '✅' : statusCenario === 'atencao' ? '⚠️' : '🚨'}
-                    </span>
                     <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.9rem', color: '#1F2937', margin: 0 }}>No cenário atual:</p>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>

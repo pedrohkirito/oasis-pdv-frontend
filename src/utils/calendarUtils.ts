@@ -41,7 +41,7 @@ const escapeICS = (text: string): string => {
  * Generates a unique ID for the ICS event
  */
 const generateUID = (): string => {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}@lafiore`;
+  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}@oasis`;
 };
 
 /**
@@ -50,7 +50,7 @@ const generateUID = (): string => {
 export const generateICSContent = (event: CalendarEvent): string => {
   const { title, description, startDate, value, fornecedor, categoria } = event;
   
-  const eventTitle = `💰 ${title} - ${formatCurrency(value)}`;
+  const eventTitle = `${title} - ${formatCurrency(value)}`;
   
   let eventDescription = `Valor: ${formatCurrency(value)}`;
   if (fornecedor) {
@@ -70,7 +70,7 @@ export const generateICSContent = (event: CalendarEvent): string => {
   const icsContent = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//LaFiore//Contas a Pagar//PT',
+    'PRODID:-//Oasis Enterprise Solutions//Oasis//PT',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
@@ -120,7 +120,7 @@ export const generateMultipleICSContent = (events: CalendarEvent[]): string => {
   const eventsContent = events.map(event => {
     const { title, description, startDate, value, fornecedor, categoria } = event;
     
-    const eventTitle = `💰 ${title} - ${formatCurrency(value)}`;
+    const eventTitle = `${title} - ${formatCurrency(value)}`;
     
     let eventDescription = `Valor: ${formatCurrency(value)}`;
     if (fornecedor) {
@@ -155,7 +155,7 @@ export const generateMultipleICSContent = (events: CalendarEvent[]): string => {
   const icsContent = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//LaFiore//Contas a Pagar//PT',
+    'PRODID:-//Oasis Enterprise Solutions//Oasis//PT',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     eventsContent,

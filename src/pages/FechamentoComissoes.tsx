@@ -890,8 +890,8 @@ const FechamentoComissoes = () => {
               }}>
                 <p style={{ fontSize: '0.875rem', color: '#F59E0B', margin: 0, fontFamily: 'Gilroy, sans-serif', lineHeight: 1.5 }}>
                   {confirmDialog.action === 'fechar'
-                    ? '⚠ Ao fechar o mês, as comissões serão consolidadas e não será possível editar vendas deste período.'
-                    : '⚠ Ao reabrir o mês, será possível editar vendas e recalcular comissões deste período.'}
+                    ? 'Ao fechar o mês, as comissões serão consolidadas e não será possível editar vendas deste período.'
+                    : 'Ao reabrir o mês, será possível editar vendas e recalcular comissões deste período.'}
                 </p>
               </div>
             </div>

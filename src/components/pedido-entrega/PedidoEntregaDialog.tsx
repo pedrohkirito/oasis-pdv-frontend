@@ -429,7 +429,7 @@ export const PedidoEntregaDialog: React.FC<Props> = ({ open, onOpenChange, saleI
                               <tr style={{ background: rowBg }}>
                                 <td style={{ padding: '0 16px 12px 16px', fontSize: 11, color: '#6B7280', fontStyle: 'italic' }} />
                                 <td colSpan={5} style={{ padding: '0 16px 12px 16px', fontSize: 11, color: '#6B7280', fontStyle: 'italic' }}>
-                                  📝 {item.observacao}
+                                  Obs.: {item.observacao}
                                 </td>
                               </tr>
                             )}

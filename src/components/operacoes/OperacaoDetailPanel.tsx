@@ -225,7 +225,7 @@ export function OperacaoDetailPanel({ operacao, open, onOpenChange, onStatusChan
     await api.from('operation_event').insert({
       operation_id: operacao.id,
       kind: 'checklist',
-      descricao: `${concluida ? '✅' : '⬜'} ${tarefa.titulo}`,
+      descricao: `${concluida ? 'Concluída' : 'Reaberta'}: ${tarefa.titulo}`,
       user_id: user.id,
     } as any);
 
@@ -301,7 +301,7 @@ export function OperacaoDetailPanel({ operacao, open, onOpenChange, onStatusChan
       if (operacao?.id === operacaoIdAtual) {
         fetchHistorico();
       }
-      toast({ title: '✅ Observação salva com sucesso' });
+      toast({ title: 'Observação salva' });
       setSavedObsFlash(true);
       setTimeout(() => setSavedObsFlash(false), 1800);
     } catch (err: any) {

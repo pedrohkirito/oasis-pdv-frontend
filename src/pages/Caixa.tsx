@@ -781,11 +781,11 @@ export default function Caixa() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
             {[
-              { label: 'Dinheiro', valor: totais.dinheiro, color: '#8E5FCF', emoji: '💵' },
-              { label: 'Débito',   valor: totais.debito,   color: '#3B82F6', emoji: '💳' },
-              { label: 'Crédito',  valor: totais.credito,  color: '#10B981', emoji: '💳' },
-              { label: 'Pix',      valor: totais.pix,      color: '#F59E0B', emoji: '📱' },
-            ].map(({ label, valor, color, emoji }) => {
+              { label: 'Dinheiro', valor: totais.dinheiro, color: '#8E5FCF' },
+              { label: 'Débito',   valor: totais.debito,   color: '#3B82F6' },
+              { label: 'Crédito',  valor: totais.credito,  color: '#10B981' },
+              { label: 'Pix',      valor: totais.pix,      color: '#F59E0B' },
+            ].map(({ label, valor, color }) => {
               const pct = totais.total > 0 ? (valor / totais.total) * 100 : 0;
               return (
                 <div key={label} style={{
@@ -794,7 +794,7 @@ export default function Caixa() {
                   borderRadius: 14, padding: '14px 16px',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span style={{ fontSize: '0.85rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600 }}>{emoji} {label}</span>
+                    <span style={{ fontSize: '0.85rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600 }}>{label}</span>
                     <span style={{ fontSize: '0.7rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>{pct.toFixed(0)}%</span>
                   </div>
                   <p style={{ fontSize: '1.1rem', fontWeight: 800, color: '#1F2937', fontFamily: 'Gilroy', margin: '0 0 8px' }}>
@@ -992,7 +992,7 @@ export default function Caixa() {
                   color: diferenca === 0 ? '#10B981' : diferenca > 0 ? '#10B981' : '#EF4444',
                 }}>
                   {diferenca === 0
-                    ? 'Caixa conferido ✓'
+                    ? 'Caixa conferido'
                     : diferenca > 0
                       ? `Sobra de ${fmtBRL(diferenca)}`
                       : `Falta de ${fmtBRL(Math.abs(diferenca))}`

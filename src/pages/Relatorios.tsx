@@ -696,10 +696,10 @@ const Relatorios = () => {
           gap: '4px'
         }}>
           {[
-            { value: 'vendas', label: '📊 Vendas' },
-            { value: 'financeiro', label: '💰 Financeiro' },
-            { value: 'dre', label: '📈 DRE' },
-            { value: 'curva-abc', label: '🔤 Curva ABC' }
+            { value: 'vendas', label: 'Vendas' },
+            { value: 'financeiro', label: 'Financeiro' },
+            { value: 'dre', label: 'DRE' },
+            { value: 'curva-abc', label: 'Curva ABC' }
           ].map(tab => (
             <button
               key={tab.value}
@@ -1063,7 +1063,7 @@ const Relatorios = () => {
                             fontFamily: 'Gilroy',
                             flexShrink: 0
                           }}>
-                            {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}
+                            {`${i + 1}º`}
                           </div>
 
                           {/* Nome + barra */}

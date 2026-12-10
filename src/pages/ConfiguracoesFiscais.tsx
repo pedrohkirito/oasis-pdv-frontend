@@ -263,8 +263,8 @@ export default function ConfiguracoesFiscais() {
   };
 
   const tabs = [
-    { key: "empresa", label: "🏢 Dados da Empresa" },
-    { key: "nfce", label: "📜 Configurações NFC-e" },
+    { key: "empresa", label: "Dados da empresa" },
+    { key: "nfce", label: "Configurações NFC-e" },
   ];
 
   const tabActiveStyle: React.CSSProperties = {

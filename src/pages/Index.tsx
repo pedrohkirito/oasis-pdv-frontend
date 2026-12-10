@@ -212,7 +212,7 @@ function WidgetSaudeFinanceira() {
             color: saldoProjetado >= 0 ? '#10B981' : '#EF4444',
             borderRadius: 100, padding: '2px 10px', fontSize: 11, fontWeight: 600, width: 'fit-content',
           }}>
-            {saldoProjetado >= 0 ? '✅ Positivo' : '🚨 Atenção'}
+            {saldoProjetado >= 0 ? 'Positivo' : 'Atenção'}
           </span>
 
           {/* Mini linha do tempo */}
@@ -624,7 +624,10 @@ const Index = () => {
   const vendasExibidas = isRestrito ? vendas.filter(v => v.seller_id === user?.id) : vendas;
 
   // Nome do usuário
-  const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || 'usuário';
+  const primeiroNome = (user?.user_metadata?.name as string | undefined)?.trim().split(/\s+/)[0];
+  const hora = new Date().getHours();
+  const periodoDoDia = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  const saudacao = primeiroNome ? `${periodoDoDia}, ${primeiroNome}` : periodoDoDia;
 
   // ── Header actions (admin) ────────────────────────────────────────────────
 
@@ -687,15 +690,13 @@ const Index = () => {
           >
             <div>
               <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: '6px' }}>
-                Oasis › Dashboard
+                Painel
               </p>
               <h1 style={{
                 fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-                background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-                WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text', lineHeight: 1.2,
+                color: '#32066D', lineHeight: 1.2,
               }}>
-                Bem-vindo de volta, {userName}! 👋
+                {saudacao}
               </h1>
               <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: '4px' }}>
                 Visão geral do seu negócio

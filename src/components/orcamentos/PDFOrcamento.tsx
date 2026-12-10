@@ -278,11 +278,11 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
       {/* Botões (ocultos na impressão via @media print) */}
       <div className="print:hidden flex mb-4">
         <button style={s.btnImprimir} onClick={() => window.print()}>
-          🖨️ Imprimir / Salvar PDF
+          Imprimir ou salvar PDF
         </button>
         {onClose && (
           <button style={s.btnFechar} onClick={onClose}>
-            ✕ Fechar
+            Fechar
           </button>
         )}
       </div>
@@ -326,10 +326,10 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
               <div style={{ fontWeight: 600, marginBottom: 4 }}>{orcamento.customer_name}</div>
             )}
             {orcamento.customer_phone && (
-              <div style={{ fontSize: 12, color: '#6B7280' }}>📞 {orcamento.customer_phone}</div>
+              <div style={{ fontSize: 12, color: '#6B7280' }}>Tel.: {orcamento.customer_phone}</div>
             )}
             {orcamento.customer_email && (
-              <div style={{ fontSize: 12, color: '#6B7280' }}>✉ {orcamento.customer_email}</div>
+              <div style={{ fontSize: 12, color: '#6B7280' }}>E-mail: {orcamento.customer_email}</div>
             )}
             {!orcamento.customer_name && !orcamento.customer_email && !orcamento.customer_phone && (
               <div style={{ fontSize: 12, color: '#9CA3AF' }}>Não informado</div>

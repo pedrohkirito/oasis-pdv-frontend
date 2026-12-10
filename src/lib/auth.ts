@@ -165,8 +165,8 @@ export async function debugJwtClaims(): Promise<void> {
   const meta = data.session?.user?.app_metadata;
 
   console.group('[Auth Debug] JWT app_metadata');
-  console.log('company_id  :', meta?.company_id ?? '⚠️  NÃO ENCONTRADO');
-  console.log('empresa_role:', meta?.empresa_role ?? '⚠️  NÃO ENCONTRADO');
+  console.log('company_id  :', meta?.company_id ?? 'não encontrado');
+  console.log('empresa_role:', meta?.empresa_role ?? 'não encontrado');
   console.log('user_id     :', data.session?.user?.id ?? 'não autenticado');
 
   if (!meta?.company_id) {

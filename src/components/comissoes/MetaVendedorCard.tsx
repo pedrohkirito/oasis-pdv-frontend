@@ -62,7 +62,7 @@ const MetaVendedorCard: React.FC<MetaVendedorCardProps> = ({ vendedorNome, meta,
               <span>Faltam {formatCurrency(faltando)}</span>
             )}
             {atingiu && (
-              <span className="text-emerald-600 font-semibold">Meta atingida! 🎯</span>
+              <span className="text-emerald-600 font-semibold">Meta atingida!</span>
             )}
           </div>
         </CardContent>

@@ -1,0 +1,57 @@
+/* Tokens da marca Oasis, copiados de .claude/skills/oasis-marca/assets/tokens.css.
+   Não acrescente cores sem aprovação da marca. Usados pela landing via tailwind (marca-*). */
+:root {
+  /* Marca */
+  --oasis-roxo-noite: #32066D;
+  --oasis-roxo-oasis: #6A39AD;
+  --oasis-lavanda: #F7F1FF;
+  --oasis-dourado-oasis: #C5A95B;
+  --oasis-sol-do-oasis: #F2E56B; /* uma vez por tela */
+
+  /* Escala do roxo */
+  --roxo-50: #F7F1FF;
+  --roxo-100: #EDE3FB;
+  --roxo-200: #D9C7F4;
+  --roxo-300: #B79BE3;
+  --roxo-400: #9068CE;
+  --roxo-500: #6A39AD;
+  --roxo-600: #5A2A9C;
+  --roxo-700: #4A1D8C;
+  --roxo-800: #3D1280;
+  --roxo-900: #32066D;
+
+  /* Neutros */
+  --tinta: #1C0B3A;
+  --ardosia: #5C5470;
+  --nevoa: #E4DAF3;
+  --branco: #FFFFFF;
+  --desativado: #B1A8C2;
+  --menu-ativo: #F1E9FD;
+
+  /* Status (só no produto) */
+  --sucesso: #138A5E;
+  --aviso: #D9690F;
+  --erro: #C8364A;
+  --info: #2F6FDB;
+
+  /* Gráficos, nesta ordem */
+  --grafico-1: #4A1D8C;
+  --grafico-2: #C5A95B;
+  --grafico-3: #2A9D8F;
+  --grafico-4: #B79BE3;
+  --grafico-5: #E07A5F;
+  --grafico-6: #5C5470;
+
+  /* Tipografia */
+  --font-marca: "Comfortaa", system-ui, sans-serif;   /* só LP e comunicação */
+  --font-texto: "Manrope", system-ui, sans-serif;     /* tudo no produto */
+  --font-codigo: "IBM Plex Mono", ui-monospace, monospace; /* CNPJ, NSU, Pix, SKU */
+
+  /* Cantos */
+  --raio-tag: 8px;
+  --raio-botao: 12px;
+  --raio-card: 20px;
+
+  /* Toque */
+  --altura-minima-botao: 44px;
+}

@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/lib/api';
-import lafioreLogo from '@/assets/lafiore-logo.jpg';
 import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 
 const RedefinirSenha = () => {
@@ -105,13 +104,18 @@ const RedefinirSenha = () => {
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <img
-              src={lafioreLogo}
-              alt="La Fiore Store"
-              className="h-16 w-auto invert"
+              src="/images/oasis-logo-fundo-claro.svg"
+              alt="Oasis"
+              className="h-10 w-auto dark:hidden"
+            />
+            <img
+              src="/images/oasis-logo-principal.svg"
+              alt="Oasis"
+              className="hidden h-10 w-auto dark:block"
             />
           </div>
           <CardTitle className="text-2xl">
-            {success ? 'Senha redefinida!' : 'Redefinir Senha'}
+            {success ? 'Senha redefinida' : 'Redefinir senha'}
           </CardTitle>
           <CardDescription>
             {success

@@ -4,7 +4,31 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        // Marca Oasis (src/styles/marca.css): Comfortaa só na LP e comunicação
+        marca: ['Comfortaa', 'system-ui', 'sans-serif'],
+        texto: ['Manrope', 'system-ui', 'sans-serif'],
+      },
       colors: {
+        // Paleta da marca Oasis (variáveis em src/styles/marca.css)
+        marca: {
+          noite: 'var(--oasis-roxo-noite)',
+          oasis: 'var(--oasis-roxo-oasis)',
+          lavanda: 'var(--oasis-lavanda)',
+          dourado: 'var(--oasis-dourado-oasis)',
+          sol: 'var(--oasis-sol-do-oasis)',
+          100: 'var(--roxo-100)',
+          200: 'var(--roxo-200)',
+          300: 'var(--roxo-300)',
+          400: 'var(--roxo-400)',
+          700: 'var(--roxo-700)',
+          800: 'var(--roxo-800)',
+          tinta: 'var(--tinta)',
+          ardosia: 'var(--ardosia)',
+          nevoa: 'var(--nevoa)',
+          sucesso: 'var(--sucesso)',
+          aviso: 'var(--aviso)',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

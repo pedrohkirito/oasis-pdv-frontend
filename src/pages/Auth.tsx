@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import lafioreLogo from '@/assets/lafiore-logo.jpg';
 import { z } from 'zod';
 import { api } from '@/lib/api';
 
@@ -142,10 +141,15 @@ const Auth = () => {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <img 
-              src="/images/oasis-logo-white.svg" 
-              alt="Oasis" 
-              className="h-20 w-auto" 
+            <img
+              src="/images/oasis-logo-fundo-claro.svg"
+              alt="Oasis"
+              className="h-10 w-auto dark:hidden"
+            />
+            <img
+              src="/images/oasis-logo-principal.svg"
+              alt="Oasis"
+              className="hidden h-10 w-auto dark:block"
             />
           </div>
           <CardTitle className="text-2xl">Bem-vindo</CardTitle>
@@ -158,7 +162,6 @@ const Auth = () => {
             <div className="space-y-4">
               {forgotSent ? (
                 <div className="text-center space-y-3 py-2">
-                  <div className="text-4xl">📧</div>
                   <p className="font-medium">E-mail enviado!</p>
                   <p className="text-sm text-muted-foreground">
                     Verifique sua caixa de entrada e clique no link para redefinir sua senha.

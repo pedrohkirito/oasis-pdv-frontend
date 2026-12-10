@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useUserRole } from '@/hooks/useUserRole';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { cn } from '@/lib/utils';
+import '@/styles/marca.css';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -40,14 +41,14 @@ const navGroups = [
   {
     label: null,
     items: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'canViewDashboard' },
+      { to: '/dashboard', label: 'Painel', icon: LayoutDashboard, permission: 'canViewDashboard' },
     ],
   },
   {
     label: 'Comercial',
     items: [
       { to: '/caixa',           label: 'Caixa',             icon: Banknote,      permission: 'canViewVendas'    },
-      { to: '/caixa/historico', label: 'Histórico de Caixas', icon: CalendarDays,  permission: 'canViewVendas'    },
+      { to: '/caixa/historico', label: 'Histórico de caixas', icon: CalendarDays,  permission: 'canViewVendas'    },
       { to: '/vendas',       label: 'Vendas',      icon: ShoppingCart, permission: 'canViewVendas'   },
       { to: '/orcamentos',   label: 'Orçamentos',  icon: ScrollText,   permission: 'canViewVendas'   },
       { to: '/metas',        label: 'Metas',       icon: Target,       permission: 'canViewVendas'   },
@@ -60,16 +61,16 @@ const navGroups = [
   {
     label: 'Financeiro',
     items: [
-      { to: '/financeiro',            label: 'Central Financeira', icon: BarChart2,  permission: 'canViewDashboard'    },
+      { to: '/financeiro',            label: 'Central financeira', icon: BarChart2,  permission: 'canViewDashboard'    },
       { to: '/contas-bancarias',      label: 'Contas',           icon: Landmark,    permission: 'canViewDashboard'    },
       { to: '/conciliacao',           label: 'Conciliação',      icon: GitMerge,    permission: 'canViewDashboard'    },
-      { to: '/plano-contas',         label: 'Plano de Contas', icon: ListTree,    permission: 'canViewDashboard'    },
+      { to: '/plano-contas',         label: 'Plano de contas', icon: ListTree,    permission: 'canViewDashboard'    },
       { to: '/balancete',            label: 'Balancete',       icon: Scale,       permission: 'canViewDashboard'    },
       { to: '/lancamentos',          label: 'Lançamentos',     icon: BookOpen,    permission: 'canViewDashboard'    },
-      { to: '/contas-a-pagar',       label: 'Contas a Pagar',   icon: FileText,    permission: 'canViewContasPagar'  },
-      { to: '/contas-receber',        label: 'Contas a Receber', icon: TrendingUp,  permission: 'canViewDashboard'    },
+      { to: '/contas-a-pagar',       label: 'Contas a pagar',   icon: FileText,    permission: 'canViewContasPagar'  },
+      { to: '/contas-receber',        label: 'Contas a receber', icon: TrendingUp,  permission: 'canViewDashboard'    },
       { to: '/fornecedores',         label: 'Fornecedores',     icon: Users,       permission: 'canViewFornecedores' },
-      { to: '/pedidos-compra',       label: 'Pedidos de Compra', icon: ShoppingBag, permission: 'canViewFornecedores' },
+      { to: '/pedidos-compra',       label: 'Pedidos de compra', icon: ShoppingBag, permission: 'canViewFornecedores' },
       { to: '/comissoes',            label: 'Comissões',      icon: DollarSign,  permission: 'canViewVendas'       },
       { to: '/fechamento-comissoes', label: 'Fechamento',     icon: Lock,        permission: 'canViewVendas'       },
     ],
@@ -77,7 +78,7 @@ const navGroups = [
   {
     label: 'Fiscal & Analytics',
     items: [
-      { to: '/notas-fiscais', label: 'Notas Fiscais', icon: FileText,  permission: 'canViewVendas'    },
+      { to: '/notas-fiscais', label: 'Notas fiscais', icon: FileText,  permission: 'canViewVendas'    },
       { to: '/relatorios',    label: 'Relatórios',    icon: BarChart3, permission: 'canViewRelatorios'},
     ],
   },
@@ -107,13 +108,13 @@ function NavItem({ to, label, icon: Icon, isActive, collapsed }: NavItemProps) {
       className={cn(
         'relative flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200',
         isActive
-          ? 'font-semibold text-[#6A39AD]'
+          ? 'font-semibold text-[color:var(--oasis-roxo-oasis)]'
           : 'font-medium text-text-secondary rounded-xl',
         collapsed && 'justify-center px-0 rounded-xl',
       )}
       style={isActive && !collapsed ? {
-        background: 'linear-gradient(135deg, rgba(142,95,207,0.1), rgba(185,135,255,0.06))',
-        borderLeft: '3px solid #8E5FCF',
+        background: 'linear-gradient(135deg, color-mix(in srgb, var(--roxo-400) 10%, transparent), color-mix(in srgb, var(--roxo-300) 6%, transparent))',
+        borderLeft: '3px solid var(--roxo-400)',
         borderRadius: '0 12px 12px 0',
         paddingLeft: '10px',
       } : undefined}
@@ -183,7 +184,10 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
             {empresaAtiva?.logo_url ? (
               <img src={empresaAtiva.logo_url} alt={empresaAtiva.name} className="h-8 w-auto" />
             ) : (
-              <img src="/images/oasis-logo-white.svg" alt="Oasis" className="h-10 w-auto" />
+              <>
+                <img src="/images/oasis-logo-fundo-claro.svg" alt="Oasis" className="h-10 w-auto dark:hidden" />
+                <img src="/images/oasis-logo-principal.svg" alt="Oasis" className="hidden h-10 w-auto dark:block" />
+              </>
             )}
           </div>
         )}
@@ -235,9 +239,9 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
             <div key={gi} className={cn(gi > 0 && 'pt-2')}>
               {!collapsed && group.label && (
                 <p
-                  className="select-none"
+                  className="select-none text-[color:var(--ardosia)] dark:text-text-secondary"
                   style={{
-                    color: '#9CA3AF', fontSize: '0.65rem', letterSpacing: '0.12em',
+                    fontSize: '0.65rem', letterSpacing: '0.12em',
                     fontWeight: 700, textTransform: 'uppercase', padding: '16px 16px 6px',
                   }}
                 >
@@ -268,9 +272,9 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
         {!collapsed && (
           <div className="pt-2">
             <p
-              className="select-none"
+              className="select-none text-[color:var(--ardosia)] dark:text-text-secondary"
               style={{
-                color: '#9CA3AF', fontSize: '0.65rem', letterSpacing: '0.12em',
+                fontSize: '0.65rem', letterSpacing: '0.12em',
                 fontWeight: 700, textTransform: 'uppercase', padding: '16px 16px 6px',
               }}
             >
@@ -281,7 +285,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
               className={cn(
                 'relative flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200 w-full rounded-xl font-medium',
                 location.pathname.includes('/config')
-                  ? 'text-[#6A39AD] font-semibold'
+                  ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold'
                   : 'text-text-secondary hover:text-foreground',
               )}
               onMouseEnter={(e) => {
@@ -307,7 +311,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   className={cn(
                     'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
                     location.pathname === '/configuracoes-fiscais'
-                      ? 'text-[#6A39AD] font-semibold bg-primary/5'
+                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
@@ -319,7 +323,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   className={cn(
                     'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
                     location.pathname === '/configuracoes/etiquetas'
-                      ? 'text-[#6A39AD] font-semibold bg-primary/5'
+                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
@@ -331,7 +335,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   className={cn(
                     'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
                     location.pathname === '/configuracoes/notificacoes'
-                      ? 'text-[#6A39AD] font-semibold bg-primary/5'
+                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
@@ -343,7 +347,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   className={cn(
                     'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
                     location.pathname === '/configuracoes/taxas'
-                      ? 'text-[#6A39AD] font-semibold bg-primary/5'
+                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
@@ -355,7 +359,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   className={cn(
                     'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
                     location.pathname === '/configuracoes/impressora'
-                      ? 'text-[#6A39AD] font-semibold bg-primary/5'
+                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
@@ -368,7 +372,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                     className={cn(
                       'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
                       location.pathname === '/usuarios'
-                        ? 'text-[#6A39AD] font-semibold bg-primary/5'
+                        ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
                         : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                     )}
                   >
@@ -392,7 +396,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   className={cn(
                     'flex items-center justify-center px-0 py-2.5 rounded-xl transition-all duration-200',
                     location.pathname.includes('/config')
-                      ? 'text-[#6A39AD]'
+                      ? 'text-[color:var(--oasis-roxo-oasis)]'
                       : 'text-text-secondary hover:text-foreground',
                   )}
                   onMouseEnter={(e) => {

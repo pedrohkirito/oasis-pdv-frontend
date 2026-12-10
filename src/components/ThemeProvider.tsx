@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 
 type Theme = "dark" | "light" | "system";
 
@@ -11,11 +11,14 @@ type ThemeProviderProps = {
 type ThemeProviderState = {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  /** Tema imposto por uma página (ex.: a landing, sempre clara); null devolve o tema do usuário. */
+  forcarTema: (tema: "dark" | "light" | null) => void;
 };
 
 const initialState: ThemeProviderState = {
   theme: "system",
   setTheme: () => null,
+  forcarTema: () => null,
 };
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
@@ -28,11 +31,19 @@ export function ThemeProvider({
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
   );
+  const [temaForcado, setTemaForcado] = useState<"dark" | "light" | null>(null);
 
-  useEffect(() => {
+  // Layout effect: o tema muda antes da pintura, sem piscar o tema errado.
+  useLayoutEffect(() => {
     const root = window.document.documentElement;
 
     root.classList.remove("light", "dark");
+    root.style.colorScheme = temaForcado ?? "";
+
+    if (temaForcado) {
+      root.classList.add(temaForcado);
+      return;
+    }
 
     if (theme === "system") {
       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
@@ -45,7 +56,7 @@ export function ThemeProvider({
     }
 
     root.classList.add(theme);
-  }, [theme]);
+  }, [theme, temaForcado]);
 
   const value = {
     theme,
@@ -53,6 +64,7 @@ export function ThemeProvider({
       localStorage.setItem(storageKey, theme);
       setTheme(theme);
     },
+    forcarTema: setTemaForcado,
   };
 
   return (

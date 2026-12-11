@@ -1,52 +1,89 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flushSync } from 'react-dom';
-import {
-  ArrowRight, Building2, Check, FileText, Lock, Menu, Minus, ShieldCheck, Users, X,
-} from 'lucide-react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { cn } from '@/lib/utils';
-import '@/styles/marca.css';
 import { useTheme } from '@/components/ThemeProvider';
+import '@/styles/landing.css';
 
-// Landing no padrão do manual da marca (skill oasis-marca): Comfortaa só nos
-// títulos, Manrope no resto, paleta fechada (classes marca-*) e o Sol uma vez
-// só, no botão do plano em destaque.
+// Landing no desenho do mockup "Oasis · Landing page". O CSS fica em
+// src/styles/landing.css, todo sob .lp; as telas do produto são desenhadas em
+// HTML (não são prints) e usam dados ilustrativos.
 
-const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+type Cor = React.CSSProperties & Record<`--${string}`, string>;
 
-const titulo2 = 'font-marca text-[30px] font-bold leading-[1.15] tracking-[-0.02em] text-marca-noite sm:text-[40px]';
-const sobretitulo = 'text-[11px] font-extrabold uppercase tracking-[0.2em] text-marca-oasis';
-// Anel de foco para quem navega pelo teclado (o Preflight remove o contorno padrão).
-const foco = 'rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-oasis focus-visible:ring-offset-2';
-const sombraCartao = 'shadow-[0_16px_40px_-16px_rgba(50,6,109,0.28)]';
+const INSTAGRAM = 'https://www.instagram.com/solutions.oasis/';
 
-// ─── Botões ───────────────────────────────────────────────────────────────────
+const rolarAte = (id: string) => {
+  const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth' });
+};
 
-function Botao({ to, children, variante = 'primario', className }: {
-  to: string; children: React.ReactNode; variante?: 'primario' | 'secundario' | 'claro' | 'contorno-claro'; className?: string;
-}) {
-  const estilos = {
-    primario: 'bg-marca-noite text-marca-lavanda hover:bg-marca-800',
-    secundario: 'border border-marca-oasis text-marca-noite hover:bg-marca-lavanda',
-    claro: 'bg-marca-lavanda text-marca-noite hover:bg-white',
-    'contorno-claro': 'border border-marca-400 text-marca-lavanda hover:bg-marca-800',
-  }[variante];
+const brl = (v: number) =>
+  'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ─── Símbolo e ícones (sprite do mockup) ──────────────────────────────────────
+
+function Sprite() {
   return (
-    <Link
-      to={to}
-      className={cn(
-        'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors duration-150',
-        foco, estilos, className,
-      )}
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+      <defs>
+        <clipPath id="lp-k"><rect x="33" y="33" width="158" height="158" rx="40" transform="rotate(-45 112 112)" /></clipPath>
+        <symbol id="lp-sym" viewBox="-7 -7 348 238">
+          <rect x="143" y="33" width="158" height="158" rx="40" transform="rotate(-45 222 112)" style={{ fill: 'var(--s1,#C5A95B)' }} />
+          <rect x="33" y="33" width="158" height="158" rx="40" transform="rotate(-45 112 112)" style={{ fill: 'var(--s1,#C5A95B)' }} />
+          <g clipPath="url(#lp-k)"><rect x="143" y="33" width="158" height="158" rx="40" transform="rotate(-45 222 112)" style={{ fill: 'var(--s2,#F2E56B)' }} /></g>
+        </symbol>
+        <symbol id="lp-i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.7 2.7L16 9.8" /></symbol>
+        <symbol id="lp-i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></symbol>
+        <symbol id="lp-i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="lp-i-inicio" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z" /></symbol>
+        <symbol id="lp-i-caixa" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="9" rx="2.5" /><path d="M7 11V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V11M10 8h4M7 15.5h.01M11 15.5h.01M15 15.5h2" /></symbol>
+        <symbol id="lp-i-venda" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.4" /><circle cx="9.5" cy="19.5" r="1.5" /><circle cx="17" cy="19.5" r="1.5" /></symbol>
+        <symbol id="lp-i-produto" viewBox="0 0 24 24"><path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.7 7.7a1.5 1.5 0 0 1-2.12 0l-7.3-7.3A1.5 1.5 0 0 1 3 12.2z" /><circle cx="8" cy="8" r="1.5" /></symbol>
+        <symbol id="lp-i-estoque" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" /><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" /></symbol>
+        <symbol id="lp-i-cliente" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></symbol>
+        <symbol id="lp-i-pagar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m9 15 6-6M10 9h5v5" /></symbol>
+        <symbol id="lp-i-receber" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M14 15H9v-5" /></symbol>
+        <symbol id="lp-i-fornecedor" viewBox="0 0 24 24"><path d="M14.5 16V6.5A1.5 1.5 0 0 0 13 5H4a1.5 1.5 0 0 0-1.5 1.5V16H5M14.5 9h3.6l3.4 4v3h-2.5M9 16h3.5" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></symbol>
+        <symbol id="lp-i-financeiro" viewBox="0 0 24 24"><path d="M19 7.5V5.5A1.5 1.5 0 0 0 17.5 4h-12A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5H5.5A2.5 2.5 0 0 1 3 6.5" /><path d="M16 14h.01" /></symbol>
+        <symbol id="lp-i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></symbol>
+      </defs>
+    </svg>
+  );
+}
+
+function Ic({ n, className, style }: { n: string; className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg className={'ic' + (className ? ' ' + className : '')} style={style} aria-hidden="true">
+      <use href={`#lp-i-${n}`} />
+    </svg>
+  );
+}
+
+function Deco({ s1, s2 }: { s1: string; s2: string }) {
+  return (
+    <svg className="deco" viewBox="-7 -7 348 238" aria-hidden="true" style={{ '--s1': s1, '--s2': s2 } as Cor}>
+      <use href="#lp-sym" />
+    </svg>
+  );
+}
+
+type Status = 'aviso' | 'sucesso' | 'erro' | 'info';
+function St({ s, k }: { s: string; k: Status }) {
+  return <span className="st"><i className="dot" style={{ background: `var(--${k})` }} />{s}</span>;
+}
+
+/** Link de âncora: rola até a seção sem pôr o # na URL. */
+function Ancora({ id, className, onIr, children }: {
+  id: string; className?: string; onIr?: () => void; children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={`#${id}`}
+      className={className}
+      onClick={(e) => { e.preventDefault(); onIr?.(); rolarAte(id); }}
     >
       {children}
-    </Link>
+    </a>
   );
 }
 
@@ -54,677 +91,507 @@ function Botao({ to, children, variante = 'primario', className }: {
 
 const navItems = [
   { label: 'Produto', id: 'produto' },
-  { label: 'Segurança', id: 'seguranca' },
+  { label: 'Como funciona', id: 'parceria' },
   { label: 'Planos', id: 'planos' },
-  { label: 'Dúvidas', id: 'faq' },
+  { label: 'Dúvidas', id: 'duvidas' },
 ];
 
-function Header() {
+function Cabecalho({ solido }: { solido: boolean }) {
   const [aberto, setAberto] = useState(false);
-
-  // O cabeçalho é sticky: com o menu móvel aberto ele ocupa ~350px a mais. Fecha o
-  // menu (no DOM, já) antes de medir o destino; senão a página encolhe depois e o
-  // título da seção fica escondido atrás do cabeçalho.
-  const ir = (id: string) => {
-    flushSync(() => setAberto(false));
-    scrollToId(id);
-  };
+  // Fecha o menu (no DOM, já) antes de rolar: com ele aberto o cabeçalho sticky
+  // é mais alto, e o título da seção ficaria escondido atrás dele.
+  const fechar = () => flushSync(() => setAberto(false));
 
   return (
-    <header className="sticky top-0 z-50 border-b border-marca-nevoa bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
-        <a
-          href="#topo"
-          aria-label="Oasis, início"
-          className={cn(foco, 'flex min-h-11 items-center')}
-          onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-        >
-          <img src="/images/oasis-logo-fundo-claro.svg" alt="Oasis" className="h-8 w-auto" />
-        </a>
-
-        <nav aria-label="Principal" className="hidden items-center gap-7 text-[15px] font-medium md:flex">
-          {navItems.map((n) => (
-            <button key={n.id} type="button" onClick={() => ir(n.id)} className={cn(foco, 'inline-flex min-h-11 items-center text-marca-ardosia transition-colors hover:text-marca-noite')}>
-              {n.label}
-            </button>
-          ))}
+    <header className={'top' + (solido ? ' solid' : '') + (aberto ? ' aberto' : '')}>
+      <div className="wrap">
+        <Ancora id="topo" onIr={fechar}>
+          <img className="logo" src="/images/oasis-logo-principal.svg" alt="Oasis, início" />
+        </Ancora>
+        <nav aria-label="Principal">
+          {navItems.map((n) => <Ancora key={n.id} id={n.id}>{n.label}</Ancora>)}
         </nav>
-
-        <div className="hidden items-center gap-5 md:flex">
-          <Link to="/login" className={cn(foco, 'inline-flex min-h-11 items-center text-[15px] font-medium text-marca-tinta hover:text-marca-oasis')}>Entrar</Link>
-          <Botao to="/login" className="min-h-11 px-4 text-[15px]">Começar grátis</Botao>
+        <div className="act">
+          <Link className="ent" to="/login">Entrar</Link>
+          <Ancora id="planos" className="btn b-cla" onIr={fechar}>Começar teste grátis</Ancora>
+          <button
+            type="button"
+            className="mbtn"
+            aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={aberto}
+            aria-controls="lp-menu"
+            onClick={() => setAberto((v) => !v)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {aberto ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
         </div>
-
-        <button
-          type="button"
-          className={cn(foco, 'flex h-11 w-11 items-center justify-center rounded-xl text-marca-noite md:hidden')}
-          aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
-          aria-expanded={aberto}
-          onClick={() => setAberto((v) => !v)}
-        >
-          {aberto ? <X size={22} /> : <Menu size={22} />}
-        </button>
       </div>
-
       {aberto && (
-        <div className="border-t border-marca-nevoa bg-white px-4 pb-6 pt-2 md:hidden">
-          <nav aria-label="Principal (celular)" className="flex flex-col">
-            {navItems.map((n) => (
-              <button key={n.id} type="button" onClick={() => ir(n.id)} className={cn(foco, 'min-h-12 text-left text-base font-medium text-marca-tinta')}>
-                {n.label}
-              </button>
-            ))}
-          </nav>
-          <div className="mt-4 flex flex-col gap-3">
-            <Botao to="/login" variante="secundario">Entrar</Botao>
-            <Botao to="/login">Começar grátis</Botao>
-          </div>
+        <div id="lp-menu" className="mnav" role="navigation" aria-label="Menu">
+          {navItems.map((n) => <Ancora key={n.id} id={n.id} onIr={fechar}>{n.label}</Ancora>)}
+          <Link to="/login">Entrar</Link>
+          <Ancora id="planos" className="btn b-cla" onIr={fechar}>Começar teste grátis</Ancora>
         </div>
       )}
     </header>
   );
 }
 
-// ─── Hero ─────────────────────────────────────────────────────────────────────
+// ─── Hero com a tela do Painel ───────────────────────────────────────────────
 
-function Hero() {
+const barras: [string, number][] = [['seg', 52], ['ter', 61], ['qua', 48], ['qui', 70], ['sex', 88], ['sáb', 100], ['dom', 34]];
+const vencimentos: [string, string, number, string, Status][] = [
+  ['Fornecedor Malhas Sul', 'Hoje', 1240, 'Vence hoje', 'aviso'],
+  ['Aluguel da loja', 'Ontem', 3500, 'Pago', 'sucesso'],
+  ['Energia elétrica', '6 de dezembro', 418.9, 'Vencida', 'erro'],
+  ['Tecidos Primavera', '12 de dezembro', 702, 'Agendado', 'info'],
+];
+
+const Hero = React.forwardRef<HTMLElement>(function Hero(_, ref) {
   return (
-    <section id="topo" className="bg-marca-lavanda px-4 pt-16 text-center sm:px-6 sm:pt-[88px]">
-      <div className="mx-auto max-w-[820px]">
-        <button
-          type="button"
-          onClick={() => scrollToId('produto')}
-          className={cn(foco, 'inline-flex min-h-11 items-center gap-2 rounded-full border border-marca-nevoa bg-white px-3.5 text-sm font-medium text-marca-ardosia')}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-marca-oasis" />
-          Novo: cobranças por boleto e Pix
-          <ArrowRight size={14} />
-        </button>
-
-        <h1 className="mt-7 font-marca text-[40px] font-bold leading-[1.05] tracking-[-0.02em] text-marca-noite sm:text-[56px] lg:text-[64px]">
-          Seu negócio no<br /><span className="text-marca-oasis">controle total</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-[600px] text-[17px] leading-[1.5] text-marca-ardosia sm:text-[19px]">
-          Vendas, notas fiscais, contas a pagar e a receber e cobranças numa plataforma só.
-          Você vende, emite e recebe sem trocar de tela.
-        </p>
-
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Botao to="/login">Começar grátis por 14 dias</Botao>
-          <Botao to="/demo/contas-a-pagar" variante="secundario" className="bg-white">Ver demonstração</Botao>
+    <section className="hero" ref={ref}>
+      <Deco s1="#3D1280" s2="#4A1D8C" />
+      <div className="wrap">
+        <div className="msg">
+          <h1>Sua loja organizada, do <em>caixa</em> ao <em>financeiro</em>.</h1>
+          <p className="lead">Venda no balcão, emita a nota e acompanhe as contas da loja num lugar só. No fim do dia, você sabe exatamente quanto sobrou.</p>
+          <div className="go">
+            <Ancora id="planos" className="btn b-cla">Começar teste grátis</Ancora>
+            <div className="gar"><span><i className="dot" />14 dias grátis</span><span><i className="dot" />Cancele quando quiser</span></div>
+          </div>
         </div>
-        <ul className="mt-4 flex flex-wrap justify-center gap-5 text-sm text-marca-ardosia">
-          {['Sem cartão de crédito', 'Cancele quando quiser'].map((t) => (
-            <li key={t} className="inline-flex items-center gap-1.5"><Check size={16} className="text-marca-oasis" />{t}</li>
-          ))}
-        </ul>
-      </div>
-
-      <TelaDoPainel />
-    </section>
-  );
-}
-
-function TelaDoPainel() {
-  return (
-    <div className="relative mx-auto mt-14 max-w-[1080px] sm:mt-16">
-      <div className="rounded-t-[20px] border border-b-0 border-marca-nevoa bg-white px-2.5 pt-2.5">
-        <div className="overflow-hidden rounded-t-xl border border-b-0 border-marca-nevoa">
-          <div className="flex h-10 items-center gap-4 border-b border-marca-nevoa bg-marca-lavanda px-3.5">
-            <div className="flex gap-1.5" aria-hidden="true">
-              {[0, 1, 2].map((i) => <span key={i} className="h-2.5 w-2.5 rounded-full bg-marca-200" />)}
+        <div className="shell" role="img" aria-label="Tela do Painel da Oasis com dados de exemplo">
+          <div className="app" aria-hidden="true">
+            <div className="side">
+              <img className="logo" src="/images/oasis-logo-fundo-claro.svg" alt="" />
+              <span className="lnk on"><Ic n="inicio" />Painel</span>
+              <span className="g">Comercial</span>
+              <span className="lnk"><Ic n="caixa" />Caixa</span>
+              <span className="lnk"><Ic n="venda" />Vendas</span>
+              <span className="lnk"><Ic n="produto" />Produtos</span>
+              <span className="lnk"><Ic n="estoque" />Estoque</span>
+              <span className="lnk"><Ic n="cliente" />Clientes</span>
+              <span className="g">Financeiro</span>
+              <span className="lnk"><Ic n="pagar" />Contas a pagar</span>
+              <span className="lnk"><Ic n="receber" />Contas a receber</span>
+              <span className="lnk"><Ic n="fornecedor" />Fornecedores</span>
             </div>
-            <div className="flex flex-1 justify-center">
-              <div className="flex h-6 w-full max-w-[360px] items-center justify-center rounded-md bg-white text-xs text-marca-ardosia">
-                oasises.com.br/painel
+            <div className="body">
+              <div className="bh">
+                <div><div className="crumb">Painel</div><h3>Boa tarde, Ana</h3></div>
+                <span className="chip"><Ic n="cal" style={{ width: 16, height: 16 }} />Hoje, 8 de dezembro</span>
+              </div>
+              <div className="kpis">
+                <div className="kpi"><small>A receber esta semana</small><b className="num">R$ 1.915,40</b><i>6 parcelas</i></div>
+                <div className="kpi"><small>A pagar esta semana</small><b className="num">R$ 2.360,00</b><i>4 contas</i></div>
+                <div className="kpi"><small>Contas vencidas</small><b className="num">1</b><i style={{ color: 'var(--erro)' }}>1 conta vencida há 2 dias</i></div>
+                <div className="kpi cx"><small>Caixa de hoje</small><b className="num">R$ 4.280,00</b><i>32 vendas · aberto às 9h</i></div>
+              </div>
+              <div className="low">
+                <div className="box">
+                  <div className="t"><span>Vendas da semana</span><span className="num">R$ 21.640,00</span></div>
+                  <div className="bars">
+                    {barras.map(([d, v]) => <div key={d}><span style={{ height: `${v * 0.8}%` }} />{d}</div>)}
+                  </div>
+                </div>
+                <div className="box lst">
+                  <div className="t" style={{ marginBottom: 6 }}><span>Próximos vencimentos</span></div>
+                  <div style={{ display: 'block', padding: 0, border: 0 }}>
+                    {vencimentos.map(([n, d, v, s, k]) => (
+                      <div key={n}>
+                        <span><b>{n}</b><span className="st">{d}</span></span>
+                        <span style={{ textAlign: 'right' }}><em className="num">{brl(v)}</em><br /><St s={s} k={k} /></span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="w-10" />
           </div>
-          <img
-            src="/images/dashboard-v2.png"
-            alt="Painel da Oasis com vendas, contas e fluxo de caixa"
-            width={2542}
-            height={1450}
-            className="block h-auto w-full"
-          />
         </div>
       </div>
-
-      <div className={cn('absolute -left-8 bottom-[72px] hidden w-[252px] rounded-2xl border border-marca-nevoa bg-white p-4 text-left lg:block', sombraCartao)}>
-        <div className="flex items-center justify-between text-[13px] text-marca-ardosia">
-          <span>Cobrança via Pix</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-marca-sucesso">
-            <span className="h-1.5 w-1.5 rounded-full bg-marca-sucesso" />Paga
-          </span>
-        </div>
-        <p className="mt-2 text-[26px] font-extrabold tabular-nums text-marca-tinta">R$ 1.280,00</p>
-        <p className="mt-1 text-[13px] text-marca-ardosia">Moda Centro · hoje, 14:32</p>
-      </div>
-
-      <div className={cn('absolute -right-7 top-[120px] hidden w-[232px] items-center gap-3 rounded-2xl border border-marca-nevoa bg-white px-4 py-3.5 text-left lg:flex', sombraCartao)}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-marca-100 text-marca-oasis">
-          <FileText size={18} />
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-marca-tinta">NFC-e autorizada</p>
-          <p className="mt-0.5 text-[13px] tabular-nums text-marca-ardosia">Nº 004.218 · SEFAZ</p>
-        </div>
-      </div>
-    </div>
+    </section>
   );
-}
+});
 
-// ─── Faixa de telas ───────────────────────────────────────────────────────────
+// ─── Áreas ────────────────────────────────────────────────────────────────────
 
-const telas = [
-  'Caixa (PDV)', 'Vendas', 'Orçamentos', 'Metas', 'Produtos', 'Clientes',
-  'Notas fiscais', 'Contas a pagar', 'Contas a receber', 'Conciliação', 'Plano de contas', 'Balancete',
-];
-
-function FaixaDeTelas() {
+function Areas() {
   return (
-    <section aria-label="Telas da Oasis" className="border-t border-marca-nevoa bg-white px-4 py-12 sm:px-6">
-      <p className="text-center text-sm text-marca-ardosia">Tudo o que a sua loja usa no dia a dia</p>
-      <ul className="mx-auto mt-5 flex max-w-[1080px] flex-wrap justify-center gap-2.5">
-        {telas.map((t) => (
-          <li key={t} className="flex h-10 items-center rounded-full bg-marca-lavanda px-4 text-sm font-medium text-marca-noite">{t}</li>
-        ))}
-      </ul>
+    <section className="areas" aria-label="Áreas da plataforma">
+      <div className="wrap">
+        <div className="intro"><p className="rot">A plataforma</p><b>Tudo numa plataforma só.</b><p>Do balcão ao fechamento do mês, sem pular de sistema.</p></div>
+        {/* O ícone (.gi) só aparece no celular, onde cada área vira um cartão. */}
+        <div className="grp"><h3><span className="gi"><Ic n="venda" /></span>Vendas</h3><ul><li>Caixa (PDV)</li><li>Vendas</li><li>Orçamentos</li><li>Clientes</li></ul></div>
+        <div className="grp"><h3><span className="gi"><Ic n="estoque" /></span>Estoque e fiscal</h3><ul><li>Produtos</li><li>Estoque</li><li>Notas fiscais</li><li>Fornecedores</li></ul></div>
+        <div className="grp"><h3><span className="gi"><Ic n="financeiro" /></span>Financeiro</h3><ul><li>Contas a pagar</li><li>Contas a receber</li><li>Relatórios</li><li>Conciliação<em>Em breve</em></li></ul></div>
+      </div>
     </section>
   );
 }
 
-// ─── Antes e com a Oasis ──────────────────────────────────────────────────────
-
-const transformacoes = [
-  { antes: 'Papel, planilha e sistema para cada coisa', depois: 'Tudo num lugar só' },
-  { antes: 'Não sabe quanto a loja fatura', depois: 'Sabe quanto entrou, saiu e sobrou' },
-  { antes: 'Horas fechando o caixa no caderno', depois: 'Horas no que você sabe fazer' },
-  { antes: 'Limitado pelo próprio controle', depois: 'Com base para crescer' },
-];
+// ─── Antes e depois ──────────────────────────────────────────────────────────
 
 function AntesEDepois() {
   return (
-    <section className="bg-marca-lavanda px-4 py-20 sm:px-6 sm:py-28">
-      <div className="mx-auto max-w-[1080px]">
-        <h2 className={cn(titulo2, 'text-center')}>Menos planilha. Mais tempo para vender.</h2>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {transformacoes.map((t) => (
-            <div key={t.depois} className="rounded-[20px] bg-white p-7">
-              <p className="text-sm text-marca-ardosia">Antes</p>
-              <p className="mt-1 text-base text-marca-ardosia">{t.antes}</p>
-              <p className="mt-5 text-sm font-semibold text-marca-oasis">Com a Oasis</p>
-              <p className="mt-1 text-lg font-semibold text-marca-tinta">{t.depois}</p>
-            </div>
-          ))}
+    <section className="band">
+      <div className="wrap">
+        <div className="head">
+          <p className="rot">O que muda</p>
+          <h2 className="h2">O fim do dia, antes e depois da Oasis.</h2>
+          <p className="lead">Para quem vende bem, mas ainda controla o financeiro no caderno, na planilha ou de cabeça.</p>
+        </div>
+        <div className="cmp">
+          <div className="sa"><h3>Sem a Oasis</h3><ul><li>Contas no caderno e na planilha</li><li>Boleto esquecido na gaveta</li><li>Caixa que não bate no fim do dia</li></ul></div>
+          <div className="sd"><Deco s1="#3D1280" s2="#4A1D8C" /><h3>Com a Oasis</h3><ul><li>Tudo num lugar só</li><li>Aviso antes de cada vencimento</li><li>Caixa fechado em uma tela</li></ul></div>
         </div>
       </div>
     </section>
   );
 }
 
-// ─── Produto ──────────────────────────────────────────────────────────────────
+// ─── Produto ─────────────────────────────────────────────────────────────────
 
-function Recorte({ src, alt, altura, className }: { src: string; alt: string; altura: string; className?: string }) {
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      className={cn('block w-full rounded-tl-xl border border-b-0 border-r-0 border-marca-nevoa object-cover object-left-top', altura, className)}
-    />
-  );
-}
+const pagamentos: [string, number, string][] = [['Dinheiro', 812.4, '9 vendas'], ['Pix', 1394, '12 vendas'], ['Débito', 906.9, '6 vendas'], ['Crédito', 1166.7, '5 vendas']];
+const notas: [string, number][] = [['NFC-e 004.218', 189.9], ['NFC-e 004.217', 74.5], ['NF-e 000.931', 1240]];
+const contas: [string, number, string, Status][] = [['Malhas Sul', 1240, 'Vence hoje', 'aviso'], ['Cliente Joana Lima', 320, 'Recebido', 'sucesso'], ['Energia elétrica', 418.9, 'Vencida', 'erro']];
+const categorias: [string, number, string, number][] = [['Vestidos', 100, '--g1', 8420], ['Calças', 72, '--g2', 6050], ['Blusas', 58, '--g3', 4870], ['Acessórios', 31, '--g4', 2610]];
 
 function Produto() {
   return (
-    <section id="produto" className="scroll-mt-20 bg-white px-4 py-20 sm:px-6 sm:py-28">
-      <div className="mx-auto max-w-6xl">
-        <div className="max-w-[660px]">
-          <p className={sobretitulo}>Produto</p>
-          <h2 className={cn(titulo2, 'mt-3')}>Tudo que entra e sai do caixa, num só lugar</h2>
-          <p className="mt-4 text-[17px] leading-[1.6] text-marca-ardosia">
-            Da venda no balcão à conciliação do mês. Cada venda gera a nota, o recebível e o lançamento sem digitar duas vezes.
-          </p>
+    <section className="band prod" id="produto">
+      <div className="wrap">
+        <div className="head">
+          <p className="rot">Produto</p>
+          <h2 className="h2">Tudo o que a sua loja usa no dia a dia.</h2>
+          <p className="lead">Da venda no balcão às contas do mês, tudo no mesmo lugar e com a nota fiscal saindo junto com a venda.</p>
         </div>
-
-        <div className="mt-14 grid gap-4 lg:grid-cols-3">
-          <article className="flex flex-wrap overflow-hidden rounded-[20px] bg-marca-lavanda lg:col-span-3">
-            <div className="flex flex-[1_1_340px] flex-col justify-center p-7 sm:p-10">
-              <h3 className="text-2xl font-bold leading-[1.3] text-marca-tinta">Contas a pagar e a receber</h3>
-              <p className="mt-3 text-base leading-[1.6] text-marca-ardosia">
-                Vencimentos do dia, atrasados e previstos numa lista só. A Oasis avisa antes de vencer e marca como vencido sozinha.
-              </p>
-              <ul className="mt-6 space-y-2.5 text-base leading-snug text-marca-tinta">
-                {['Parcelas e recebimentos parciais', 'Aviso de vencimento nas notificações', 'Fornecedores e clientes vinculados'].map((t) => (
-                  <li key={t} className="flex items-center gap-2.5"><Check size={18} className="shrink-0 text-marca-oasis" />{t}</li>
+        <div className="grid">
+          <article className="card big">
+            <div>
+              <h3>Caixa (PDV) rápido no balcão</h3>
+              <p>Leitor de código de barras, desconto, várias formas de pagamento e troco calculado. Abra e feche o caixa com tudo conferido.</p>
+              <ul><li>Dinheiro, Pix, débito e crédito na mesma venda</li><li>Sangria e suprimento registrados</li><li>Fechamento com conferência por forma de pagamento</li></ul>
+            </div>
+            <div className="mini" role="img" aria-label="Exemplo de fechamento de caixa">
+              <div className="h" aria-hidden="true">
+                <div><div className="crumb" style={{ fontSize: 12 }}>Comercial › Caixa</div><b style={{ fontSize: 18 }}>Fechamento do caixa</b></div>
+                <span className="st" style={{ background: '#fff', padding: '4px 10px', borderRadius: 8, color: 'var(--tinta)' }}><i className="dot" style={{ background: 'var(--sucesso)' }} />Conferido</span>
+              </div>
+              <div className="pay" aria-hidden="true">
+                {pagamentos.map(([k, v, n]) => <div key={k}><small>{k}</small><b className="num">{brl(v)}</b><i>{n}</i></div>)}
+              </div>
+              <div className="tot" aria-hidden="true"><span>Total do dia · 32 vendas</span><b className="num">R$ 4.280,00</b></div>
+            </div>
+          </article>
+          <div className="three">
+            <article className="card">
+              <div><h3>Notas fiscais na hora da venda</h3><p>NF-e e NFC-e emitidas direto do caixa, com XML e DANFE guardados para o contador.</p></div>
+              <div className="rows" aria-hidden="true">
+                {notas.map(([n, v]) => <div key={n}><span><code>{n}</code><br /><St s="Autorizada" k="sucesso" /></span><em className="num">{brl(v)}</em></div>)}
+              </div>
+            </article>
+            <article className="card">
+              <div><h3>Contas a pagar e a receber</h3><p>Vencimentos do dia, atrasados e previstos numa lista só. A Oasis avisa antes de vencer.</p></div>
+              <div className="rows" aria-hidden="true">
+                {contas.map(([n, v, s, k]) => <div key={n}><span><b>{n}</b><St s={s} k={k} /></span><em className="num">{brl(v)}</em></div>)}
+              </div>
+            </article>
+            <article className="card">
+              <div><h3>Saiba quanto sua loja fatura, todo dia</h3><p>Vendas por categoria, lucro do mês e fluxo de caixa em relatórios que você entende de primeira.</p></div>
+              <div className="hbar" aria-hidden="true">
+                {categorias.map(([n, w, c, v]) => (
+                  <div key={n}><span>{n}</span><span><i style={{ width: `${w}%`, background: `var(${c})` }} /></span><b className="num">R$ {v.toLocaleString('pt-BR')}</b></div>
                 ))}
-              </ul>
-            </div>
-            <div className="flex flex-[1.4_1_480px] items-end pl-7 pt-2 sm:pl-0 sm:pt-10">
-              <Recorte src="/images/contas-a-pagar.png" alt="Tela de contas a pagar da Oasis" altura="h-[260px] sm:h-[420px]" />
-            </div>
-          </article>
-
-          <article className="flex flex-col overflow-hidden rounded-[20px] bg-marca-lavanda">
-            <div className="px-8 pt-8">
-              <h3 className="text-xl font-bold leading-[1.3] text-marca-tinta">NF-e e NFC-e na hora da venda</h3>
-              <p className="mt-2 text-base leading-[1.6] text-marca-ardosia">Emissão direto do caixa, com XML e DANFE guardados e prontos para o contador.</p>
-            </div>
-            <div className="mt-6 flex flex-1 items-end pl-8">
-              <Recorte src="/images/notas-fiscais.png" alt="Tela de notas fiscais da Oasis" altura="h-[220px]" className="rounded-tl-[10px]" />
-            </div>
-          </article>
-
-          <article className="flex flex-col gap-6 rounded-[20px] bg-marca-lavanda p-8">
-            <div>
-              <h3 className="text-xl font-bold leading-[1.3] text-marca-tinta">Cobranças por boleto e Pix</h3>
-              <p className="mt-2 text-base leading-[1.6] text-marca-ardosia">Gere a cobrança a partir da conta a receber. Quando o cliente paga, a baixa acontece sozinha.</p>
-            </div>
-            <div className="mt-auto flex flex-col gap-3 rounded-2xl bg-white p-4">
-              <Fatura numero="0193" vence="10/12" cliente="Ateliê Flor de Lis" valor="R$ 640,00" pago />
-              <div className="h-px bg-marca-nevoa" />
-              <Fatura numero="0194" vence="15/12" cliente="Moda Centro" valor="R$ 1.150,00" />
-            </div>
-          </article>
-
-          <article className="flex flex-col gap-6 rounded-[20px] bg-marca-lavanda p-8">
-            <div>
-              <h3 className="text-xl font-bold leading-[1.3] text-marca-tinta">Caixa rápido no balcão</h3>
-              <p className="mt-2 text-base leading-[1.6] text-marca-ardosia">Leitor de código de barras, desconto, várias formas de pagamento e troco calculado.</p>
-            </div>
-            <dl className="mt-auto grid grid-cols-2 gap-2">
-              {[['Dinheiro', 'R$ 812,40'], ['Pix', 'R$ 2.394,00'], ['Débito', 'R$ 1.106,90'], ['Crédito', 'R$ 3.480,15']].map(([forma, valor]) => (
-                <div key={forma} className="rounded-xl bg-white p-3.5">
-                  <dt className="text-[13px] font-medium text-marca-ardosia">{forma}</dt>
-                  <dd className="mt-1 text-[17px] font-extrabold tabular-nums text-marca-tinta">{valor}</dd>
-                </div>
-              ))}
-            </dl>
-          </article>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Fatura({ numero, vence, cliente, valor, pago }: { numero: string; vence: string; cliente: string; valor: string; pago?: boolean }) {
-  return (
-    <div>
-      <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[13px] leading-snug text-marca-ardosia">
-        <span className="tabular-nums">Fatura {numero} · vence {vence}</span>
-        <span className={cn('inline-flex items-center gap-1.5 font-semibold', pago ? 'text-marca-sucesso' : 'text-marca-ardosia')}>
-          <span className={cn('h-1.5 w-1.5 rounded-full', pago ? 'bg-marca-sucesso' : 'bg-marca-aviso')} />
-          {pago ? 'Paga' : 'Aguardando'}
-        </span>
-      </div>
-      <div className="mt-3 flex items-baseline justify-between gap-3">
-        <span className="text-[15px] text-marca-tinta">{cliente}</span>
-        <span className="text-xl font-extrabold tabular-nums text-marca-tinta">{valor}</span>
-      </div>
-    </div>
-  );
-}
-
-// ─── Segurança ────────────────────────────────────────────────────────────────
-
-const garantias = [
-  { Icone: Users, titulo: 'Permissões por função', texto: 'Vendedor, financeiro e gerente com acessos diferentes.' },
-  { Icone: Building2, titulo: 'Empresas separadas', texto: 'Os dados de cada CNPJ ficam à parte, com troca de empresa em um clique.' },
-  { Icone: Lock, titulo: 'Conexão protegida', texto: 'Seus dados trafegam criptografados, do caixa ao painel.' },
-  { Icone: ShieldCheck, titulo: 'Pagamentos regulados', texto: 'Boletos e Pix processados por instituição autorizada pelo Banco Central.' },
-];
-
-function Seguranca() {
-  return (
-    <section id="seguranca" className="scroll-mt-20 bg-marca-noite px-4 py-20 text-marca-lavanda sm:px-6 sm:py-28">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-start gap-12 lg:gap-16">
-        <div className="flex-[1_1_360px]">
-          <p className={cn(sobretitulo, 'text-marca-200')}>Segurança</p>
-          <h2 className="mt-3 font-marca text-[30px] font-bold leading-[1.15] tracking-[-0.02em] sm:text-[40px]">Seu dinheiro e seus dados sob controle</h2>
-          <p className="mt-4 text-[17px] leading-[1.6] text-marca-200">Cada pessoa da equipe vê só o que precisa. Cada empresa fica separada da outra.</p>
-        </div>
-        <div className="grid flex-[1.3_1_480px] gap-3 sm:grid-cols-2">
-          {garantias.map(({ Icone, titulo, texto }) => (
-            <div key={titulo} className="rounded-2xl bg-marca-800 p-7">
-              <Icone size={22} aria-hidden="true" />
-              <h3 className="mt-4 text-[17px] font-bold">{titulo}</h3>
-              <p className="mt-1.5 text-[15px] leading-[1.6] text-marca-200">{texto}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── Como começar ─────────────────────────────────────────────────────────────
-
-const passos = [
-  { titulo: 'Crie sua conta', texto: 'Cadastro em poucos minutos, sem cartão de crédito.' },
-  { titulo: 'Configure sua empresa', texto: 'Dados fiscais, produtos e usuários, com a nossa equipe ajudando.' },
-  { titulo: 'Comece a vender', texto: 'Caixa pronto para usar no primeiro dia.' },
-];
-
-function ComoComecar() {
-  return (
-    <section className="bg-white px-4 py-20 sm:px-6 sm:py-28">
-      <div className="mx-auto max-w-6xl">
-        <h2 className={cn(titulo2, 'text-center')}>Comece a vender hoje</h2>
-        <ol className="mt-14 grid gap-10 md:grid-cols-3">
-          {passos.map((p, i) => (
-            <li key={p.titulo} className="border-t border-marca-nevoa pt-6">
-              <span className="text-[13px] font-extrabold tabular-nums text-marca-oasis">{String(i + 1).padStart(2, '0')}</span>
-              <h3 className="mt-3 text-xl font-bold text-marca-tinta">{p.titulo}</h3>
-              <p className="mt-2 text-base leading-[1.6] text-marca-ardosia">{p.texto}</p>
-            </li>
-          ))}
-        </ol>
-
-        <div className="mt-16 flex flex-wrap items-center justify-between gap-x-12 gap-y-6 rounded-[20px] bg-marca-lavanda p-7 sm:p-10">
-          <div className="flex-[1_1_420px]">
-            <h3 className="text-2xl font-bold leading-[1.3] text-marca-tinta">A gente acompanha você de perto</h3>
-            <p className="mt-2 text-base leading-[1.6] text-marca-ardosia">
-              Do cadastro ao primeiro fechamento do mês, a equipe da Oasis ajuda a configurar e tira suas dúvidas.
-              Você não fica sozinho com o sistema.
-            </p>
+              </div>
+            </article>
           </div>
-          <Botao to="/demo/contas-a-pagar" variante="secundario" className="bg-white">Ver demonstração</Botao>
+          <p className="note">Nomes e valores das telas são ilustrativos.</p>
         </div>
       </div>
     </section>
   );
 }
 
-// ─── Planos ───────────────────────────────────────────────────────────────────
-// Preços e recursos da tarefa PROD-18 (Jira). No celular os planos viram
-// cartões; a partir de lg, uma tabela comparativa com as mesmas linhas.
+// ─── Parceria ────────────────────────────────────────────────────────────────
 
-type IdPlano = 'essencial' | 'profissional' | 'premium';
-
-const planos: { id: IdPlano; nome: string; desc: string; mensal: number; anual: number; destaque: boolean }[] = [
-  { id: 'essencial', nome: 'Essencial', desc: 'Para quem está começando', mensal: 109, anual: 99, destaque: false },
-  { id: 'profissional', nome: 'Profissional', desc: 'Para quem emite nota e cobra clientes', mensal: 220, anual: 198, destaque: true },
-  { id: 'premium', nome: 'Premium', desc: 'Para quem tem mais de uma empresa', mensal: 319, anual: 288, destaque: false },
-];
-
-// true = incluso, false = não incluso, texto = valor do limite
-type Celula = boolean | string;
-
-const grupos: { titulo: string; linhas: { recurso: string; valores: Record<IdPlano, Celula> }[] }[] = [
-  {
-    titulo: 'Vendas e financeiro',
-    linhas: [
-      { recurso: 'Caixa (PDV) completo', valores: { essencial: true, profissional: true, premium: true } },
-      { recurso: 'Contas a pagar', valores: { essencial: true, profissional: true, premium: true } },
-      { recurso: 'Relatórios financeiros', valores: { essencial: true, profissional: true, premium: true } },
-      { recurso: 'Emissão de NF-e e NFC-e', valores: { essencial: false, profissional: true, premium: true } },
-      { recurso: 'Pagamento por boleto e Pix', valores: { essencial: false, profissional: true, premium: true } },
-    ],
-  },
-  {
-    titulo: 'Equipe e suporte',
-    linhas: [
-      { recurso: 'Usuários', valores: { essencial: '1 usuário', profissional: 'Até 5', premium: 'Ilimitados' } },
-      { recurso: 'Empresas', valores: { essencial: '1 empresa', profissional: '1 empresa', premium: 'Até 2' } },
-      { recurso: 'Implantação personalizada', valores: { essencial: false, profissional: true, premium: true } },
-      { recurso: 'Suporte', valores: { essencial: 'E-mail', profissional: 'E-mail', premium: 'E-mail e WhatsApp' } },
-    ],
-  },
-];
-
-function ValorCelula({ valor, escuro }: { valor: Celula; escuro?: boolean }) {
-  if (valor === true) return <><Check size={18} aria-hidden="true" className={escuro ? 'text-marca-200' : 'text-marca-oasis'} /><span className="sr-only">Incluso</span></>;
-  if (valor === false) return <><Minus size={18} aria-hidden="true" className={escuro ? 'text-marca-300' : 'text-marca-ardosia'} /><span className="sr-only">Não incluso</span></>;
-  return <span className="text-[15px] font-medium">{valor}</span>;
-}
-
-function BotaoPlano({ destaque, className }: { destaque: boolean; className?: string }) {
+function Parceria() {
   return (
-    <Link
-      to="/login"
-      className={cn(
-        foco, 'flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl px-3 text-[15px] font-bold transition-colors',
-        destaque ? 'bg-marca-sol text-marca-noite' : 'bg-marca-100 text-marca-noite hover:bg-marca-200',
-        className,
-      )}
-    >
-      Começar teste grátis
-    </Link>
+    <section className="band parc" id="parceria">
+      <Deco s1="#5A2A9C" s2="#4A1D8C" />
+      <div className="wrap">
+        <div className="impl" role="img" aria-label="Exemplo de implantação acompanhada">
+          <div className="h" aria-hidden="true"><div><b>Implantação da sua loja</b><small>Acompanhada pela equipe Oasis</small></div><em>3 de 4</em></div>
+          <div className="prog" aria-hidden="true"><i /></div>
+          <div className="step" aria-hidden="true"><Ic n="check" /><div><b>Conta criada</b><small>Hoje, 9h</small></div></div>
+          <div className="step" aria-hidden="true"><Ic n="check" /><div><b>Produtos cadastrados</b><small>148 produtos importados</small></div></div>
+          <div className="step" aria-hidden="true"><Ic n="check" /><div><b>Notas fiscais configuradas</b><small>NFC-e pronta para emitir</small></div></div>
+          <div className="step off" aria-hidden="true"><span className="anel" /><div><b>Primeiro caixa aberto</b><small>Agendado com a equipe</small></div></div>
+        </div>
+        <div>
+          <div className="head" style={{ margin: 0 }}>
+            <p className="rot">Parceria</p>
+            <h2 className="h2">A gente acompanha você de perto.</h2>
+            <p className="lead">A Oasis não é só um sistema entregue. Tem gente do nosso time ajudando sua loja a começar e a crescer.</p>
+          </div>
+          <ol className="pts">
+            <li><span className="n">01</span><div><b>Implantação acompanhada</b><p>Ajudamos a cadastrar produtos, configurar as notas fiscais e abrir o primeiro caixa.</p></div></li>
+            <li><span className="n">02</span><div><b>Ajustada à sua operação</b><p>A Oasis se adapta ao jeito que sua loja vende, e não o contrário.</p></div></li>
+            <li><span className="n">03</span><div><b>Seus dados protegidos</b><p>Cada pessoa da equipe vê só o que precisa. Cada empresa fica separada da outra.</p></div></li>
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }
 
-function Preco({ valor, escuro }: { valor: number; escuro?: boolean }) {
-  return (
-    <p className="flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className="text-[40px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">R$ {valor}</span>
-      <span className={cn('text-[15px]', escuro ? 'text-marca-200' : 'text-marca-ardosia')}>/mês</span>
-    </p>
-  );
+// ─── Planos ──────────────────────────────────────────────────────────────────
+
+type Plano = {
+  n: string; d: string; m: number; a: number; dk?: boolean; it: string[];
+  /** O Essencial leva ao cadastro (teste grátis); os outros, ao contato. */
+  essencial?: boolean;
+};
+
+const planos: Plano[] = [
+  { n: 'Essencial', d: 'Para quem está começando', m: 109, a: 99, essencial: true, it: ['PDV completo', 'Contas a pagar', '1 usuário', '1 empresa', 'Relatórios financeiros', 'Suporte por e-mail'] },
+  { n: 'Profissional', d: 'O mais escolhido pelos nossos clientes', m: 219, a: 198, dk: true, it: ['Tudo do plano Essencial', 'Emissão de NF-e e NFC-e', 'Pagamento por boleto e Pix', 'Até 5 usuários', 'Implantação personalizada'] },
+  { n: 'Premium', d: 'Para quem tem mais de uma loja', m: 319, a: 288, it: ['Tudo dos planos anteriores', 'Usuários ilimitados', 'Até 2 empresas', 'Suporte por e-mail e WhatsApp'] },
+];
+
+type Valor = number | string;
+type Linha = [string] | [string, Valor, Valor, Valor];
+const tabela: Linha[] = [
+  ['Vendas'], ['PDV completo', 1, 1, 1], ['Emissão de NF-e e NFC-e', 0, 1, 1], ['Pagamento por boleto e Pix', 0, 1, 1],
+  ['Financeiro'], ['Contas a pagar', 1, 1, 1], ['Relatórios financeiros', 1, 1, 1],
+  ['Equipe e empresas'], ['Usuários', '1', 'Até 5', 'Ilimitados'], ['Empresas', '1', '1', 'Até 2'],
+  ['Atendimento'], ['Suporte', 'E-mail', 'E-mail', 'E-mail e WhatsApp'], ['Implantação personalizada', 0, 1, 1],
+];
+
+function BotaoPlano({ p, naTabela }: { p: Plano; naTabela?: boolean }) {
+  if (p.essencial) {
+    return <Link className={'btn ' + (naTabela ? 'b-sec' : 'b-pri')} to="/login">{naTabela ? 'Testar grátis' : 'Começar teste grátis'}</Link>;
+  }
+  const cls = naTabela ? (p.dk ? 'b-pri' : 'b-sec') : (p.dk ? 'b-cla' : 'b-pri');
+  return <Ancora id="contato" className={'btn ' + cls}>Falar com a equipe</Ancora>;
+}
+
+function Celula({ v }: { v: Valor }) {
+  if (v === 1) return <><Ic n="check" /><span className="sr">Incluso</span></>;
+  if (v === 0) return <><Ic n="x" className="no" /><span className="sr">Não incluso</span></>;
+  return <>{v}</>;
 }
 
 function Planos() {
   const [anual, setAnual] = useState(false);
-  const aba = (ativa: boolean) => cn(
-    foco, 'min-h-11 rounded-[9px] px-3.5 text-sm transition-colors',
-    ativa ? 'bg-marca-noite font-semibold text-marca-lavanda' : 'font-medium text-marca-ardosia hover:text-marca-noite',
-  );
+  const preco = (p: Plano) => (anual ? p.a : p.m);
+  let zebra = 0;
 
   return (
-    <section id="planos" className="scroll-mt-20 bg-marca-lavanda px-4 py-20 sm:px-6 sm:py-28">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-[560px]">
-            <p className={sobretitulo}>Planos</p>
-            <h2 className={cn(titulo2, 'mt-3')}>Preço claro, sem taxa de adesão</h2>
+    <section className="band" id="planos">
+      <div className="wrap">
+        <div className="ptop">
+          <div className="head">
+            <p className="rot">Planos</p>
+            <h2 className="h2">Um plano para cada fase da sua loja.</h2>
+            <p className="lead">Comece pelo Essencial com 14 dias grátis. Para o Profissional e o Premium, a nossa equipe monta a implantação com você.</p>
           </div>
-          <div role="group" aria-label="Período de cobrança" className="inline-flex rounded-xl border border-marca-nevoa bg-white p-1">
-            <button type="button" aria-pressed={!anual} onClick={() => setAnual(false)} className={aba(!anual)}>Mensal</button>
-            <button type="button" aria-pressed={anual} onClick={() => setAnual(true)} className={aba(anual)}>Anual · até 10% de desconto</button>
+          <div className="seg" role="group" aria-label="Período de pagamento">
+            <button type="button" aria-pressed={!anual} onClick={() => setAnual(false)}>Mensal</button>
+            <button type="button" aria-pressed={anual} onClick={() => setAnual(true)}>Anual</button>
           </div>
         </div>
 
-        {/* Celular e tablet: um cartão por plano */}
-        <div className="mx-auto mt-10 grid max-w-xl gap-4 lg:hidden">
+        <div className="plans">
           {planos.map((p) => (
-            <article
-              key={p.id}
-              className={cn('rounded-[20px] p-6', p.destaque ? 'bg-marca-noite text-marca-lavanda' : 'border border-marca-nevoa bg-white text-marca-tinta')}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-xl font-bold">{p.nome}</h3>
-                {p.destaque && <span className="rounded-lg border border-marca-dourado px-2.5 py-1 text-[13px] font-semibold">Mais escolhido</span>}
+            <article key={p.n} className={'plan' + (p.dk ? ' dk' : '')}>
+              <div className="t">{p.n}{p.dk && <em>Mais escolhido</em>}</div>
+              <p className="d">{p.d}</p>
+              <div className="price">
+                <div className="v"><b className="num">R$ {preco(p)}</b><span>/mês</span></div>
+                <small>{anual ? `no plano anual · R$ ${p.m}/mês no mensal` : `ou R$ ${p.a}/mês no plano anual`}</small>
               </div>
-              <p className={cn('mt-1.5 text-[15px]', p.destaque ? 'text-marca-200' : 'text-marca-ardosia')}>{p.desc}</p>
-              <div className="mt-6"><Preco valor={anual ? p.anual : p.mensal} escuro={p.destaque} /></div>
-              <BotaoPlano destaque={p.destaque} className="mt-6" />
-              <dl className="mt-6 space-y-3 text-[15px] leading-snug">
-                {grupos.flatMap((g) => g.linhas).map((l) => (
-                  <div key={l.recurso} className="flex items-center justify-between gap-4">
-                    <dt className={p.destaque ? 'text-marca-200' : 'text-marca-ardosia'}>{l.recurso}</dt>
-                    <dd className="flex shrink-0 items-center text-right"><ValorCelula valor={l.valores[p.id]} escuro={p.destaque} /></dd>
-                  </div>
-                ))}
-              </dl>
+              <BotaoPlano p={p} />
+              <hr />
+              <ul>{p.it.map((i) => <li key={i}><Ic n="check" />{i}</li>)}</ul>
             </article>
           ))}
         </div>
 
-        {/* Desktop: tabela comparativa */}
-        <div className="mt-12 hidden overflow-hidden rounded-[20px] border border-marca-nevoa bg-white lg:block">
-          <table className="w-full table-fixed border-collapse text-left">
-            <caption className="sr-only">Comparação dos planos da Oasis</caption>
-            <colgroup>
-              <col className="w-[22%] xl:w-[28%]" />
-              {planos.map((p) => <col key={p.id} />)}
-            </colgroup>
+        <div className="tbl">
+          <table>
+            <caption className="sr">
+              Comparação dos planos Essencial, Profissional e Premium, com preço {anual ? 'no plano anual' : 'mensal'}
+            </caption>
             <thead>
               <tr>
-                <td className="p-6 align-bottom text-sm text-marca-ardosia">Valores por mês, {anual ? 'no plano anual' : 'no plano mensal'}.</td>
+                <th scope="col">Compare os planos</th>
                 {planos.map((p) => (
-                  <th
-                    key={p.id}
-                    scope="col"
-                    className={cn('p-6 align-top font-normal', p.destaque ? 'bg-marca-noite text-marca-lavanda' : 'text-marca-tinta')}
-                  >
-                    {/* O selo fica numa linha própria, reservada nas três colunas, para os preços alinharem */}
-                    <div className="mb-2 h-6">
-                      {p.destaque && <span className="inline-block rounded-lg border border-marca-dourado px-2 py-0.5 text-xs font-semibold">Mais escolhido</span>}
-                    </div>
-                    <span className="text-xl font-bold">{p.nome}</span>
-                    <p className={cn('mt-1 min-h-[42px] text-sm leading-snug', p.destaque ? 'text-marca-200' : 'text-marca-ardosia')}>{p.desc}</p>
-                    <div className="mt-4"><Preco valor={anual ? p.anual : p.mensal} escuro={p.destaque} /></div>
-                    <BotaoPlano destaque={p.destaque} className="mt-5" />
+                  <th scope="col" key={p.n}>
+                    <span className="pn">{p.n}</span>
+                    <span className="pv num">R$ {preco(p)}<span>/mês</span></span>
+                    <BotaoPlano p={p} naTabela />
                   </th>
                 ))}
               </tr>
             </thead>
-            {grupos.map((g) => (
-              <tbody key={g.titulo}>
-                <tr>
-                  <th scope="colgroup" colSpan={4} className="border-t border-marca-nevoa px-6 pb-3 pt-8">
-                    <span className={sobretitulo}>{g.titulo}</span>
-                  </th>
-                </tr>
-                {g.linhas.map((l, i) => (
-                  <tr key={l.recurso} className={i % 2 === 0 ? 'bg-marca-lavanda' : 'bg-white'}>
-                    <th scope="row" className="px-6 py-3.5 text-[15px] font-medium leading-snug text-marca-tinta">{l.recurso}</th>
-                    {planos.map((p) => (
-                      <td key={p.id} className="border-l border-marca-nevoa px-6 py-3.5 text-center text-marca-tinta">
-                        <span className="inline-flex items-center justify-center"><ValorCelula valor={l.valores[p.id]} /></span>
-                      </td>
-                    ))}
+            <tbody>
+              {tabela.map((r) => {
+                if (r.length === 1) {
+                  zebra = 0;
+                  return <tr key={r[0]}><th colSpan={4} scope="colgroup">{r[0]}</th></tr>;
+                }
+                const [recurso, ...valores] = r;
+                return (
+                  <tr key={recurso} className={zebra++ % 2 === 0 ? 'z' : undefined}>
+                    <th scope="row" className="rec">{recurso}</th>
+                    {valores.map((v, i) => <td key={i}><Celula v={v} /></td>)}
                   </tr>
-                ))}
-              </tbody>
-            ))}
+                );
+              })}
+            </tbody>
           </table>
         </div>
+        <p className="pnote">
+          {anual ? 'Valor mensal equivalente no plano anual. Teste grátis de 14 dias no Essencial.' : 'Valores por mês. Teste grátis de 14 dias no Essencial.'}
+        </p>
       </div>
     </section>
   );
 }
 
-// ─── Dúvidas ──────────────────────────────────────────────────────────────────
+// ─── Dúvidas ─────────────────────────────────────────────────────────────────
 
-const faqs = [
-  { q: 'Preciso de cartão de crédito para testar?', a: 'Não. O teste de 14 dias libera todos os recursos e não pede cartão. Você só escolhe um plano se quiser continuar.' },
-  { q: 'A Oasis emite NF-e e NFC-e?', a: 'Sim, nos planos Profissional e Premium. A nota sai direto do caixa e fica guardada com XML e DANFE.' },
-  { q: 'Como funcionam as cobranças por boleto e Pix?', a: 'Você gera a cobrança a partir de uma conta a receber. Quando o cliente paga, a conta é baixada sozinha.' },
-  { q: 'Posso usar em mais de uma empresa?', a: 'O plano Premium inclui até 2 empresas, com os dados de cada uma separados e troca em um clique.' },
-  { q: 'A Oasis funciona no celular?', a: 'Sim. A Oasis funciona no navegador do computador, do tablet e do celular.' },
-  { q: 'Consigo trazer os dados de outro sistema?', a: 'Sim. A nossa equipe ajuda na importação durante a implantação.' },
-  { q: 'Posso cancelar quando quiser?', a: 'Sim. Não há fidelidade nem taxa de cancelamento, e o acesso continua até o fim do período pago.' },
+const faqs: [string, string][] = [
+  ['Posso cancelar quando quiser?', 'Sim. Não há fidelidade nem taxa de cancelamento.'],
+  ['A Oasis funciona no celular?', 'Sim. A Oasis roda no navegador, no computador ou no celular, sem instalar nada.'],
+  ['A emissão de nota fiscal está inclusa no plano?', 'A emissão de NF-e e NFC-e está nos planos Profissional e Premium. A nota sai direto do caixa, junto com a venda.'],
+  ['Meus dados ficam seguros?', 'Sim. Cada pessoa da equipe vê só o que precisa, cada empresa fica separada da outra e tudo trafega por conexão criptografada.'],
+  ['Consigo trazer os dados de outro sistema?', 'Fale com a gente antes de começar. A equipe de implantação avalia o que dá para importar, como a lista de produtos.'],
+  ['Funciona para mais de uma loja?', 'Sim. O plano Premium inclui até 2 empresas, com os dados de cada uma separados.'],
+  ['O suporte é em português?', 'Sim. O atendimento é feito pela nossa equipe, por e-mail em todos os planos e também por WhatsApp no Premium.'],
 ];
 
 function Duvidas() {
   return (
-    <section id="faq" className="scroll-mt-20 bg-white px-4 py-20 sm:px-6 sm:py-28">
-      <div className="mx-auto flex max-w-6xl flex-wrap gap-12 lg:gap-16">
-        <div className="flex-[1_1_320px]">
-          <h2 className={titulo2}>Dúvidas frequentes</h2>
-          <p className="mt-4 text-base leading-[1.6] text-marca-ardosia">
-            Não achou o que procura?{' '}
-            <a href="https://instagram.com/oasises" target="_blank" rel="noopener noreferrer" className={cn(foco, 'font-semibold text-marca-oasis hover:text-marca-700')}>
-              Fale com a gente no Instagram
-            </a>
-          </p>
+    <section className="band faq" id="duvidas">
+      <div className="wrap">
+        <div className="side2">
+          <p className="rot">Dúvidas</p>
+          <h2 className="h2">Dúvidas frequentes</h2>
+          <p>Não achou o que procura? <Ancora id="contato">Fale com a gente.</Ancora></p>
         </div>
-        <Accordion type="single" collapsible defaultValue="item-0" className="flex-[2_1_560px] border-t border-marca-nevoa">
-          {faqs.map((f, i) => (
-            <AccordionItem key={f.q} value={`item-${i}`} className="border-marca-nevoa">
-              <AccordionTrigger className={cn(foco, 'min-h-16 py-5 text-left text-[17px] font-semibold leading-snug text-marca-tinta hover:no-underline [&>svg]:text-marca-oasis')}>
-                {f.q}
-              </AccordionTrigger>
-              <AccordionContent className="pr-10 text-base leading-[1.6] text-marca-ardosia">{f.a}</AccordionContent>
-            </AccordionItem>
+        <div>
+          {faqs.map(([q, a], i) => (
+            <details key={q} open={i === 0}>
+              <summary>{q}<Ic n="mais" /></summary>
+              <p>{a}</p>
+            </details>
           ))}
-        </Accordion>
+        </div>
       </div>
     </section>
   );
 }
 
-// ─── Chamada final ────────────────────────────────────────────────────────────
+// ─── Chamada final e rodapé ──────────────────────────────────────────────────
 
 function ChamadaFinal() {
   return (
-    <section className="bg-white px-4 pb-20 sm:px-6 sm:pb-28">
-      <div className="mx-auto max-w-6xl rounded-[28px] bg-marca-noite px-6 py-16 text-center text-marca-lavanda sm:px-10 sm:py-20">
-        <h2 className="font-marca text-[32px] font-bold leading-[1.05] tracking-[-0.02em] sm:text-[52px]">Feche o mês sem planilha</h2>
-        <p className="mx-auto mt-4 max-w-[520px] text-[17px] leading-[1.5] text-marca-200 sm:text-[19px]">
-          14 dias grátis com todos os recursos. Sem cartão de crédito.
-        </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Botao to="/login" variante="claro" className="min-h-[52px] px-6 font-bold">Começar grátis por 14 dias</Botao>
-          <Botao to="/demo/contas-a-pagar" variante="contorno-claro" className="min-h-[52px] px-6">Ver demonstração</Botao>
-        </div>
+    <section className="cta">
+      <div className="wrap ctac">
+        <Deco s1="#3D1280" s2="#4A1D8C" />
+        <h2>Menos planilha. Mais tempo para vender.</h2>
+        <p>Comece hoje com 14 dias grátis. A gente ajuda a configurar sua loja.</p>
+        <Ancora id="planos" className="btn b-cla">Começar teste grátis</Ancora>
       </div>
     </section>
   );
 }
 
-// ─── Rodapé ───────────────────────────────────────────────────────────────────
-
 function Rodape() {
   return (
-    <footer className="border-t border-marca-nevoa bg-white px-4 pb-10 pt-14 sm:px-6">
-      <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-10">
-        <div className="max-w-[300px]">
-          <img src="/images/oasis-logo-fundo-claro.svg" alt="Oasis" className="h-7 w-auto" />
-          <p className="mt-4 text-[15px] leading-[1.6] text-marca-ardosia">Vendas e financeiro numa plataforma só, para pequenos negócios.</p>
-        </div>
-        <div className="flex flex-wrap gap-16 text-[15px]">
-          <div className="flex flex-col items-start">
-            <p className="mb-1 font-bold text-marca-tinta">Produto</p>
-            {navItems.slice(0, 3).map((n) => (
-              <button key={n.id} type="button" onClick={() => scrollToId(n.id)} className={cn(foco, 'inline-flex min-h-11 items-center text-marca-ardosia hover:text-marca-noite')}>
-                {n.id === 'produto' ? 'Funcionalidades' : n.label}
-              </button>
-            ))}
+    <footer id="contato">
+      <div className="wrap">
+        <div className="cols">
+          <div className="b">
+            <img className="logo" src="/images/oasis-logo-fundo-claro.svg" alt="Oasis" />
+            <p>Vendas e financeiro numa plataforma só, para micro e pequenas empresas.</p>
+            <a className="ig" href={INSTAGRAM} target="_blank" rel="noopener noreferrer" aria-label="Instagram da Oasis (abre em nova aba)" title="@solutions.oasis">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" /></svg>
+            </a>
           </div>
-          <div className="flex flex-col items-start">
-            <p className="mb-1 font-bold text-marca-tinta">Empresa</p>
-            <a href="https://instagram.com/oasises" target="_blank" rel="noopener noreferrer" className={cn(foco, 'inline-flex min-h-11 items-center text-marca-ardosia hover:text-marca-noite')}>Instagram @oasises</a>
-            <Link to="/login" className={cn(foco, 'inline-flex min-h-11 items-center text-marca-ardosia hover:text-marca-noite')}>Entrar</Link>
+          <div className="c">
+            <div><b>Produto</b><Ancora id="produto">Funcionalidades</Ancora><Ancora id="planos">Planos</Ancora><Ancora id="duvidas">Dúvidas</Ancora></div>
+            <div>
+              <b>Empresa</b>
+              <Ancora id="contato">Contato</Ancora>
+              {/* Páginas ainda não existem: âncoras do mockup até a tela de termos e privacidade sair. */}
+              <a href="#termos">Termos de uso</a>
+              <a href="#privacidade">Privacidade</a>
+            </div>
           </div>
         </div>
+        <div className="bot"><span>© {new Date().getFullYear()} Oasis Enterprise Solutions</span><span>Feito para quem empreende</span></div>
       </div>
-      <p className="mx-auto mt-10 max-w-6xl border-t border-marca-nevoa pt-6 text-[13px] text-marca-ardosia">
-        © {new Date().getFullYear()} Oasis Enterprise Solutions.
-      </p>
     </footer>
   );
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
+// ─── Página ──────────────────────────────────────────────────────────────────
 
 export default function Landing() {
   // A LP tem cores fixas: não segue o tema do app nem o do sistema.
-  // Sem isso, regras globais como `.dark .bg-white` escurecem os cards.
   const { forcarTema } = useTheme();
   useLayoutEffect(() => {
     forcarTema('light');
     return () => forcarTema(null);
   }, [forcarTema]);
 
+  // O cabeçalho sticky tem 76px (68px no celular): a âncora para logo abaixo dele.
   useEffect(() => {
     const html = document.documentElement;
-    html.style.scrollBehavior = 'smooth';
-    return () => { html.style.scrollBehavior = ''; };
+    html.style.scrollPaddingTop = '84px';
+    return () => { html.style.scrollPaddingTop = ''; };
+  }, []);
+
+  // Cabeçalho translúcido sobre o hero; sólido depois dele. No celular o hero é
+  // alto e a tela do Painel passaria por trás do cabeçalho translúcido, então ele
+  // fica sólido assim que começa a cobrir essa tela.
+  const heroRef = useRef<HTMLElement>(null);
+  const [solido, setSolido] = useState(false);
+  useEffect(() => {
+    const atualizar = () => {
+      const hero = heroRef.current;
+      if (!hero) return;
+      const tela = hero.querySelector<HTMLElement>('.shell');
+      const celular = window.matchMedia('(max-width: 760px)').matches;
+      const limite = celular && tela
+        ? tela.getBoundingClientRect().top + window.scrollY - 68
+        : hero.offsetHeight - 80;
+      setSolido(window.scrollY > limite);
+    };
+    atualizar();
+    window.addEventListener('scroll', atualizar, { passive: true });
+    window.addEventListener('resize', atualizar);
+    return () => {
+      window.removeEventListener('scroll', atualizar);
+      window.removeEventListener('resize', atualizar);
+    };
   }, []);
 
   return (
-    <div className="min-h-screen bg-white font-texto text-marca-tinta antialiased" style={{ overflowX: 'clip' }}>
-      <Header />
-      <main>
-        <Hero />
-        <FaixaDeTelas />
+    <div className="lp">
+      <Sprite />
+      <Cabecalho solido={solido} />
+      <main id="topo">
+        <Hero ref={heroRef} />
+        <Areas />
         <AntesEDepois />
         <Produto />
-        <Seguranca />
-        <ComoComecar />
+        <Parceria />
         <Planos />
         <Duvidas />
         <ChamadaFinal />

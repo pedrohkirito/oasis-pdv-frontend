@@ -49,6 +49,11 @@ import { ChevronDown, Wrench, Repeat } from 'lucide-react';
 import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos';
 import { buscarOpcoes } from '@/lib/opcoes-servico';
 import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico';
+import { useFormasPagamento } from '@/hooks/useFormasPagamento';
+import { comValoresAtuais } from '@/lib/formas-pagamento';
+import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque';
+import { ResumoContrato } from '@/components/vendas/ResumoContrato';
+import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 import { VendaDetailAccordion } from '@/components/vendas/VendaDetailAccordion';
 interface Venda {
   id: string;
@@ -87,6 +92,7 @@ interface Produto {
   estoque: number | null;
   active: boolean | null;
   categoria: string | null;
+  has_variants?: boolean | null;
   tipo?: string;
   recorrente?: boolean;
   recurrence_kind?: string | null;
@@ -137,6 +143,7 @@ const getMetodoIcon = (metodo: string) => {
       return <ShoppingCart className="h-4 w-4" />;
   }
 };
+const AVISO_SO_SERVICOS = 'Esta venda só tem serviços. A NFC-e cobre apenas produtos; serviços exigem NFS-e, que ainda não é emitida pelo sistema.';
 interface VendasProps {
   autoOpenNova?: boolean;
 }
@@ -149,8 +156,13 @@ const Vendas = ({ autoOpenNova = false }: VendasProps) => {
     user,
     loading: authLoading
   } = useAuth();
-  const { role } = useUserRole();
+  const { role, pode } = useUserRole();
   const isAdmin = role === 'admin' || role === 'manager' || role === 'seller';
+  const podeCriar = pode('vendas', 'create');
+  const podeEditar = pode('vendas', 'edit');
+  const podeExcluir = pode('vendas', 'delete');
+  // Nota e operação são do dia a dia de quem vende; só fica de fora quem apenas consulta.
+  const podeOperar = podeCriar || podeEditar;
   const { companyId, empresaAtiva } = useEmpresa();
   const { imprimirCupomSimples, imprimirDANFE, abrirGaveta, config: impressoraConfig } = useImpressora();
   const navigate = useNavigate();
@@ -172,6 +184,12 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [vendedores, setVendedores] = useState<{ id: string; name: string; email: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const formasPagamento = useFormasPagamento();
+  // O filtro também precisa achar vendas antigas com formas que saíram do cadastro.
+  const formasFiltro = useMemo(
+    () => comValoresAtuais(formasPagamento, vendas.map(v => v.payment_method)),
+    [formasPagamento, vendas],
+  );
   const [editingVenda, setEditingVenda] = useState<Venda | null>(null);
   const [emitindoNfce, setEmitindoNfce] = useState<string | null>(null);
   const [transmitindoNfce, setTransmitindoNfce] = useState<string | null>(null);
@@ -182,6 +200,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const [vendaParaCancelar, setVendaParaCancelar] = useState<string | null>(null);
   const [motivoCancelamento, setMotivoCancelamento] = useState('');
   const [vendasComNfce, setVendasComNfce] = useState<Map<string, { status: string; numero: number | null; cloud_fiscal_id: string | null; pdf_url: string | null; xml_url: string | null }>>(new Map());
+  const [vendasSoServicos, setVendasSoServicos] = useState<Set<string>>(new Set());
   const [vendasComOperacao, setVendasComOperacao] = useState<Map<string, string>>(new Map());
   const [operacaoManualDialogOpen, setOperacaoManualDialogOpen] = useState(false);
   const [vendaParaOperacao, setVendaParaOperacao] = useState<Venda | null>(null);
@@ -198,22 +217,18 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const [pedidoStatusDialogOpen, setPedidoStatusDialogOpen] = useState(false);
   const [vendaParaPedido, setVendaParaPedido] = useState<string | null>(null);
   // Cliente dropdown state
-  const [clientePopoverOpen, setClientePopoverOpen] = useState(false);
   const [editClientePopoverOpen, setEditClientePopoverOpen] = useState(false);
   const [expandedVendaId, setExpandedVendaId] = useState<string | null>(null);
   const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
-
-  // Items selecionados para nova venda
-  const [itensVenda, setItensVenda] = useState<ItemVenda[]>([]);
-  const [produtoSelecionado, setProdutoSelecionado] = useState<string>('');
-  const [produtoPopoverOpen, setProdutoPopoverOpen] = useState(false);
-  const [quantidadeProduto, setQuantidadeProduto] = useState<number>(1);
 
   // Items selecionados para edição
   const [editItensVenda, setEditItensVenda] = useState<ItemVenda[]>([]);
   // Itens digitados à mão no orçamento não viram sale_item, mas estão no bruto da venda
   // (sale.gross_amount). O valor é fixado ao abrir a edição para não sumir do total.
   const [editAvulso, setEditAvulso] = useState(0);
+  // O que esta venda já tirou do estoque: volta ao saldo quando a edição é salva.
+  const [editBaixado, setEditBaixado] = useState<Record<string, number>>({});
+  const [aVariar, setAVariar] = useState<{ produto: Produto; variacoes: VariacaoVenda[] } | null>(null);
   const [editItensIniciais, setEditItensIniciais] = useState('');
   const [editProdutoSelecionado, setEditProdutoSelecionado] = useState<string>('');
   const [editQuantidadeProduto, setEditQuantidadeProduto] = useState<number>(1);
@@ -223,33 +238,6 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const updateEditItemField = (linha: string, updates: Partial<ItemVenda>) => {
     setEditItensVenda(prev => prev.map(i => i.linha === linha ? { ...i, ...updates } : i));
   };
-  const [novaVenda, setNovaVenda] = useState({
-    customer_name: '',
-    customer_phone: '',
-    customer_email: '',
-    payment_method: '',
-    parcelas: 1,
-    observacoes: '',
-    vendedor: '',
-    desconto: 0
-  });
-  const [descontoTipo, setDescontoTipo] = useState<'amount' | 'percentual'>('amount');
-  const [soldOn, setDataVenda] = useState<Date>(new Date());
-  
-  // Operação automática
-  const [operacaoStatus, setOperacaoStatus] = useState<string>('');
-  const [operacaoTipo, setOperacaoTipo] = useState<string>('entrega');
-  
-  const temItensNoCarrinho = itensVenda.length > 0;
-  const FURNITURE_CATEGORIES = ['Móveis', 'Berço', 'Cama', 'Cômoda'];
-  const temMoveis = useMemo(() => {
-    return itensVenda.some(item => {
-      const produto = produtos.find(p => p.id === item.product_id);
-      return produto?.categoria && FURNITURE_CATEGORIES.some(fc => 
-        produto.categoria!.toLowerCase() === fc.toLowerCase()
-      );
-    });
-  }, [itensVenda, produtos]);
   const [editVenda, setEditVenda] = useState({
     customer_name: '',
     customer_phone: '',
@@ -601,13 +589,36 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       setVendas(data || []);
     }
     setLoading(false);
+    fetchVendasSoServicos();
+  };
+  // Vendas sem mercadoria não têm NFC-e: a lista avisa antes de pedir a confirmação.
+  const fetchVendasSoServicos = async () => {
+    if (!companyId) return;
+    const { data: servicos } = await api.from('product').select('id').eq('company_id', companyId).eq('kind', 'servico');
+    const idsServico = ((servicos ?? []) as { id: string }[]).map(s => s.id);
+    if (idsServico.length === 0) {
+      setVendasSoServicos(new Set());
+      return;
+    }
+    const { data: comServico } = await api.from('sale_item').select('sale_id').in('product_id', idsServico);
+    const candidatas = [...new Set(((comServico ?? []) as { sale_id: string }[]).map(i => i.sale_id))];
+    if (candidatas.length === 0) {
+      setVendasSoServicos(new Set());
+      return;
+    }
+    const { data: itens, error } = await api.from('sale_item').select('sale_id, product_id').in('sale_id', candidatas);
+    if (error) return;
+    const servico = new Set(idsServico);
+    const comProduto = new Set(((itens ?? []) as { sale_id: string; product_id: string }[])
+      .filter(i => !servico.has(i.product_id)).map(i => i.sale_id));
+    setVendasSoServicos(new Set(candidatas.filter(id => !comProduto.has(id))));
   };
   const fetchProdutos = async () => {
     if (!companyId) return;
     const {
       data,
       error
-    } = await api.from('product').select('id, name, code, price, stock, active, category, kind, recurring, recurrence_kind').eq('active', true).eq('company_id', companyId).order('name', {
+    } = await api.from('product').select('id, name, code, price, stock, active, category, has_variants, kind, recurring, recurrence_kind').eq('active', true).eq('company_id', companyId).order('name', {
       ascending: true
     });
     if (!error) {
@@ -615,10 +626,6 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     }
   };
 
-  // Calcular valor total dos itens
-  const valorTotalItens = useMemo(() => {
-    return itensVenda.reduce((sum, item) => sum + item.subtotal, 0);
-  }, [itensVenda]);
   const editSubtotalBruto = useMemo(() =>
     editItensVenda.reduce((sum, item) => sum + item.subtotal, 0) + editAvulso,
   [editItensVenda, editAvulso]);
@@ -635,68 +642,9 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const editValorTotalItens = useMemo(() =>
     editSubtotalBruto - editDescontoItensTotal,
   [editSubtotalBruto, editDescontoItensTotal]);
-
-  // Adicionar item à venda
-  const handleAdicionarItem = () => {
-    if (!produtoSelecionado || quantidadeProduto <= 0) {
-      toast({
-        title: "Erro",
-        description: "Selecione um produto e quantidade válida",
-        variant: "destructive"
-      });
-      return;
-    }
-    const produto = produtos.find(p => p.id === produtoSelecionado);
-    if (!produto) return;
-
-    // Verificar estoque
-    if (produto.estoque !== null && quantidadeProduto > produto.estoque) {
-      toast({
-        title: "Estoque insuficiente",
-        description: `Disponível: ${produto.estoque} unidades`,
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Verificar se já existe o item
-    const itemExistente = itensVenda.find(i => i.product_id === produtoSelecionado);
-    if (itemExistente) {
-      const novaQuantidade = itemExistente.quantidade + quantidadeProduto;
-      if (produto.estoque !== null && novaQuantidade > produto.estoque) {
-        toast({
-          title: "Estoque insuficiente",
-          description: `Disponível: ${produto.estoque} unidades`,
-          variant: "destructive"
-        });
-        return;
-      }
-      setItensVenda(itensVenda.map(i => i.product_id === produtoSelecionado ? {
-        ...i,
-        quantidade: novaQuantidade,
-        subtotal: novaQuantidade * i.unit_price
-      } : i));
-    } else {
-      setItensVenda([...itensVenda, {
-        product_id: produto.id,
-        product_name: produto.name,
-        quantidade: quantidadeProduto,
-        unit_price: Number(produto.preco),
-        subtotal: quantidadeProduto * Number(produto.preco),
-        desconto: 0,
-        discount_kind: 'percentual',
-        observacao: '',
-        obs_aberta: false,
-      }]);
-    }
-    setProdutoSelecionado('');
-    setQuantidadeProduto(1);
-  };
-
-  // Remover item da venda
-  const handleRemoverItem = (productId: string) => {
-    setItensVenda(itensVenda.filter(i => i.product_id !== productId));
-  };
+  const editDescontoGeralReais = editDescontoTipo === 'percentual'
+    ? editValorTotalItens * (editVenda.desconto || 0) / 100
+    : editVenda.desconto || 0;
 
   // Adicionar item à edição
   const novaLinhaEdit = (produto: Produto, precoUnitario: number, options: RetratoServico | null): ItemVenda => ({
@@ -720,6 +668,54 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     setEditItensVenda(prev => [...prev, linha]);
     setEditProdutoSelecionado('');
     setEditQuantidadeProduto(1);
+  };
+
+  const somarOuAdicionarEdit = (existente: ItemVenda | undefined, criar: () => ItemVenda) => {
+    if (!existente) {
+      adicionarLinhaEdit(criar());
+      return;
+    }
+    setEditItensVenda(prev => prev.map(i => i.linha === existente.linha ? {
+      ...i,
+      quantidade: i.quantidade + editQuantidadeProduto,
+      subtotal: (i.quantidade + editQuantidadeProduto) * i.unit_price
+    } : i));
+    setEditProdutoSelecionado('');
+    setEditQuantidadeProduto(1);
+  };
+
+  /** Avisa e devolve true quando a venda editada passaria a levar mais do que há para vender. */
+  const faltaEstoqueEdit = (saldo: number | null, item: { product_id: string; variant_id?: string }) => {
+    const limite = limiteEstoque({
+      saldo,
+      noCarrinho: quantidadesPorChave(editItensVenda)[chaveEstoque(item)] ?? 0,
+      adicionar: editQuantidadeProduto,
+      jaBaixado: editBaixado[chaveEstoque(item)] ?? 0,
+    });
+    if (limite === null) return false;
+    toast({
+      title: 'Estoque insuficiente',
+      description: `Esta venda pode levar até ${limite} ${limite === 1 ? 'unidade' : 'unidades'} deste item.`,
+      variant: 'destructive',
+    });
+    return true;
+  };
+
+  const handleVariacaoEdit = (variacao: VariacaoVenda) => {
+    if (!aVariar) return;
+    const { produto } = aVariar;
+    // O seletor recebe o saldo já somado ao que a venda tinha baixado.
+    const baixado = editBaixado[chaveEstoque({ product_id: produto.id, variant_id: variacao.id })] ?? 0;
+    if (faltaEstoqueEdit(variacao.estoque - baixado, { product_id: produto.id, variant_id: variacao.id })) return;
+    setAVariar(null);
+    somarOuAdicionarEdit(
+      editItensVenda.find(i => i.variant_id === variacao.id),
+      () => ({
+        ...novaLinhaEdit(produto, variacao.preco ?? Number(produto.preco), null),
+        variant_id: variacao.id,
+        product_name: `${produto.name} — ${rotuloVariacao(variacao)}`,
+      }),
+    );
   };
 
   const handleAdicionarItemEdit = async () => {
@@ -746,256 +742,38 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         return;
       }
     }
-    const itemExistente = editItensVenda.find(i => i.product_id === editProdutoSelecionado && !i.options);
-    if (!itemExistente) {
-      adicionarLinhaEdit(novaLinhaEdit(produto, Number(produto.preco), null));
-      return;
+    if (!isServico(produto)) {
+      if (produto.has_variants) {
+        try {
+          const variacoes = await buscarVariacoes(produto.id);
+          setAVariar({
+            produto,
+            variacoes: variacoes.map(v => ({
+              ...v,
+              estoque: v.estoque + (editBaixado[chaveEstoque({ product_id: produto.id, variant_id: v.id })] ?? 0),
+            })),
+          });
+        } catch {
+          toast({ title: 'Erro ao carregar as variações do produto', variant: 'destructive' });
+        }
+        return;
+      }
+      if (faltaEstoqueEdit(produto.estoque, { product_id: produto.id })) return;
     }
-    setEditItensVenda(editItensVenda.map(i => i.linha === itemExistente.linha ? {
-      ...i,
-      quantidade: i.quantidade + editQuantidadeProduto,
-      subtotal: (i.quantidade + editQuantidadeProduto) * i.unit_price
-    } : i));
-    setEditProdutoSelecionado('');
-    setEditQuantidadeProduto(1);
+    somarOuAdicionarEdit(
+      editItensVenda.find(i => i.product_id === produto.id && !i.options && !i.variant_id),
+      () => novaLinhaEdit(produto, Number(produto.preco), null),
+    );
   };
   const handleRemoverItemEdit = (linha: string) => {
     setEditItensVenda(editItensVenda.filter(i => i.linha !== linha));
   };
-  const handleSalvar = async () => {
-    if (!novaVenda.customer_name || itensVenda.length === 0 || !novaVenda.payment_method || !user) {
-      toast({
-        title: "Erro",
-        description: "Preencha todos os campos obrigatórios e adicione pelo menos um produto",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Validar se o vendedor selecionado pertence à empresa ativa
-    if (novaVenda.vendedor) {
-      const vendedorValido = vendedores.some(v => v.name === novaVenda.vendedor);
-      if (!vendedorValido) {
-        toast({
-          title: "Vendedor inválido para a empresa selecionada.",
-          description: "Selecione um vendedor vinculado à empresa ativa.",
-          variant: "destructive"
-        });
-        return;
-      }
-    }
-
-    // Criar descrição dos produtos
-    const produtosDescricao = itensVenda.map(i => `${i.quantidade}x ${i.product_name}`).join(', ');
-
-    // Inserir venda
-    const valorBruto = valorTotalItens;
-    const descontoInput = novaVenda.desconto || 0;
-    const desconto = descontoTipo === 'percentual' ? (valorBruto * descontoInput / 100) : descontoInput;
-    const finalAmount = valorBruto - desconto;
-
-    const {
-      data: vendaData,
-      error: vendaError
-     } = await api.from('sale').insert({
-      user_id: user.id,
-      company_id: companyId,
-      customer_id: resolveClienteId(clientes as any, { name: novaVenda.customer_name, cpf: (novaVenda as any).customer_tax_id, telefone: novaVenda.customer_phone }),
-      customer_name: novaVenda.customer_name,
-      customer_phone: novaVenda.customer_phone || null,
-      customer_email: novaVenda.customer_email || null,
-      products_summary: produtosDescricao,
-      amount: finalAmount,
-      gross_amount: valorBruto,
-      discount: desconto,
-      final_amount: finalAmount,
-      seller_id: vendedores.find(v => v.name === novaVenda.vendedor)?.id || user.id,
-      payment_method: novaVenda.payment_method,
-      installments: novaVenda.payment_method === 'Cartão de Crédito' ? novaVenda.parcelas : 1,
-      sold_on: format(soldOn, 'yyyy-MM-dd'),
-      notes: novaVenda.observacoes || null,
-      seller: novaVenda.vendedor || null
-    } as any).select().single();
-    if (vendaError) {
-      toast({
-        title: "Erro",
-        description: "Erro ao cadastrar venda",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Inserir itens da venda (trigger vai decrementar estoque)
-    const itensParaInserir = itensVenda.map(item => ({
-      sale_id: vendaData.id,
-      product_id: item.product_id,
-      quantidade: item.quantidade,
-      unit_price: item.unit_price,
-      subtotal: item.subtotal
-    }));
-    const {
-      error: itensError
-    } = await api.from('sale_item').insert(itensParaInserir);
-    if (itensError) {
-      toast({
-        title: "Aviso",
-        description: "Venda criada, mas houve erro ao vincular itens",
-        variant: "destructive"
-      });
-    }
-
-    // Criar operação automaticamente se etapa selecionada
-    if (operacaoStatus && user && temMoveis) {
-      const DEFAULT_CHECKLIST = [
-        'Pedido enviado ao fornecedor',
-        'Produto recebido',
-        'Cliente contatado',
-        'Data confirmada',
-        'Entregue',
-        'Montagem concluída',
-      ];
-
-      const { data: opData, error: opError } = await api
-        .from('operation')
-        .insert({
-          company_id: companyId,
-          user_id: user.id,
-          sale_id: vendaData.id,
-          customer_name: novaVenda.customer_name,
-          customer_phone: novaVenda.customer_phone || null,
-          customer_email: novaVenda.customer_email || null,
-          produtos: produtosDescricao,
-          kind: operacaoTipo,
-          status: operacaoStatus,
-          payment_status: 'pendente',
-        } as any)
-        .select()
-        .single();
-
-      if (!opError && opData) {
-        // Create default checklist
-        const tarefas = DEFAULT_CHECKLIST.map((titulo, i) => ({
-          operation_id: opData.id,
-          titulo,
-          ordem: i,
-        }));
-        await api.from('operation_task').insert(tarefas as any);
-
-        // Add history entry
-        await api.from('operation_event').insert({
-          operation_id: opData.id,
-          kind: 'status_change',
-          descricao: `Operação criada automaticamente a partir da venda`,
-          new_status: operacaoStatus,
-          user_id: user.id,
-        } as any);
-      }
-    }
-
-    // Auto-generate Pedido de Entrega for all sales
-    if (user) {
-      // Find client info from clientes table to get address
-      const clienteMatch = clientes.find(c => c.name === novaVenda.customer_name);
-      let enderecoEntrega: string | null = null;
-      let clienteCpf: string | null = null;
-
-      if (clienteMatch) {
-        // Fetch full client data with address
-        const { data: clienteCompleto } = await api
-          .from('customer')
-          .select('endereco, cidade, estado, cep, cpf')
-          .eq('id', clienteMatch.id)
-          .single();
-
-        if (clienteCompleto) {
-          const parts = [clienteCompleto.endereco, clienteCompleto.cidade, clienteCompleto.estado, clienteCompleto.cep].filter(Boolean);
-          enderecoEntrega = parts.length > 0 ? parts.join(', ') : null;
-          clienteCpf = clienteCompleto.cpf || null;
-        }
-      }
-
-      const { data: pedidoData, error: pedidoError } = await api
-        .from('delivery_order')
-        .insert({
-          sale_id: vendaData.id,
-          company_id: companyId,
-          user_id: user.id,
-          customer_id: resolveClienteId(clientes as any, { name: novaVenda.customer_name, cpf: clienteCpf, telefone: novaVenda.customer_phone }),
-          customer_name: novaVenda.customer_name,
-          customer_phone: novaVenda.customer_phone || null,
-          customer_email: novaVenda.customer_email || null,
-          customer_tax_id: clienteCpf,
-          delivery_address: enderecoEntrega,
-          payment_form: novaVenda.payment_method,
-          notes: novaVenda.observacoes || null,
-          seller: novaVenda.vendedor || null,
-          status: 'pendente',
-        } as any)
-        .select()
-        .single();
-
-      if (pedidoData && !pedidoError) {
-        await api.from('delivery_order_event').insert({
-          purchase_order_id: pedidoData.id,
-          user_id: user.id,
-          new_status: 'pendente',
-          description: 'Pedido de entrega gerado automaticamente a partir da venda',
-        } as any);
-      }
-    }
-
-    setNovaVenda({
-      customer_name: '',
-      customer_phone: '',
-      customer_email: '',
-      payment_method: '',
-      parcelas: 1,
-      observacoes: '',
-      vendedor: '',
-      desconto: 0
-    });
-    setDescontoTipo('amount');
-    setItensVenda([]);
-    setDataVenda(new Date());
-    setOperacaoStatus('');
-    setOperacaoTipo('entrega');
-    setDialogOpen(false);
-    fetchVendas();
-    fetchProdutos();
-    fetchVendasComOperacao();
-    fetchVendasComPedido();
-    toast({
-      title: "Sucesso!",
-      description: "Venda cadastrada e pedido de entrega gerado!"
-    });
-
-    // Impressão automática — não bloqueia a finalização da venda
-    if (impressoraConfig.imprimirAposVenda && !impressoraConfig.imprimirAposNFCe) {
-      const dadosEmpresa = { name: empresaAtiva?.name ?? 'Empresa' };
-      const dadosVenda = {
-        numero: vendaData?.id?.slice(-8).toUpperCase() ?? '',
-        data: format(soldOn, 'dd/MM/yyyy'),
-        itens: itensVenda,
-        subtotal: valorTotalItens,
-        desconto: novaVenda.desconto || 0,
-        total: valorTotalItens - (novaVenda.desconto || 0),
-        formaPagamento: novaVenda.payment_method,
-        operador: novaVenda.vendedor || undefined,
-      };
-      imprimirCupomSimples(dadosEmpresa, dadosVenda).catch(() => {
-        toast({ title: 'Impressão falhou', description: 'Verifique a configuração da impressora.', variant: 'destructive' });
-      });
-    }
-    if (impressoraConfig.abrirGavetaAposVenda) {
-      abrirGaveta().catch(() => {});
-    }
-  };
   const handleEdit = async (venda: Venda) => {
     // Permission check
-    if (!isAdmin) {
+    if (!podeEditar) {
       toast({
         title: "Acesso negado",
-        description: "Somente administradores podem editar vendas após o registro.",
+        description: "Seu nível de acesso não permite editar vendas.",
         variant: "destructive"
       });
       return;
@@ -1037,6 +815,18 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     setEditAvulso(Math.max(0, centavos(brutoVenda - brutoItens)));
     setEditItensIniciais(JSON.stringify(rawItens.map((item: any) => [item.product_id, item.variant_id ?? null, Number(item.quantity)])));
 
+    setEditBaixado(quantidadesPorChave(rawItens.map((item: any) => ({
+      product_id: item.product_id, variant_id: item.variant_id, quantidade: item.quantity,
+    }))));
+
+    // Sem o nome da variação, salvar a edição apagaria "P / Azul" do resumo da venda.
+    const idsVariacao = rawItens.map((item: any) => item.variant_id).filter(Boolean);
+    const rotulos = new Map<string, string>();
+    if (idsVariacao.length > 0) {
+      const { data: variacoes } = await api.from('product_variant').select('id, atributos').in('id', idsVariacao);
+      for (const v of (variacoes ?? []) as any[]) rotulos.set(v.id, rotuloVariacao(v));
+    }
+
     // Desconto por item já salvo no banco (soma dos valores em R$)
     const loadedItemsDiscount = rawItens.reduce((sum: number, item: any) =>
       sum + (item.discount != null ? Number(item.discount) : 0), 0);
@@ -1067,7 +857,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           unit_cost: item.unit_cost != null ? Number(item.unit_cost) : null,
           product_id: item.product_id,
           variant_id: item.variant_id ?? null,
-          product_name: produto?.name || 'Produto não encontrado',
+          product_name: [produto?.name || 'Produto não encontrado', rotulos.get(item.variant_id)].filter(Boolean).join(' — '),
           quantidade: Number(item.quantity),
           unit_price: Number(item.unit_price),
           subtotal: bruto,
@@ -1250,8 +1040,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     });
   };
   const handleDelete = async (id: string, soldOn: string) => {
-    if (!isAdmin) {
-      toast({ title: "Acesso negado", description: "Somente administradores podem excluir vendas.", variant: "destructive" });
+    if (!podeExcluir) {
+      toast({ title: "Acesso negado", description: "Seu nível de acesso não permite excluir vendas.", variant: "destructive" });
       return;
     }
     if (isMesFechado(soldOn)) {
@@ -1332,6 +1122,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   };
 
   // Confirmação para ações destrutivas/determinísticas na lista de vendas
+  const avisarSoServicos = () => toast({ title: 'NFC-e não disponível para esta venda', description: AVISO_SO_SERVICOS });
+
   const openConfirmNfce = (venda: Venda) => {
     setConfirmVenda(venda);
     setConfirmAction('nfc');
@@ -1408,7 +1200,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
 
       // NFC-e só cobre mercadorias: serviços (que exigiriam NFS-e) ficam fora da nota.
       if (produtosData && (produtosData as any[]).every((p: any) => isServico(p))) {
-        throw new Error('Esta venda só tem serviços. A NFC-e cobre apenas produtos; serviços exigem NFS-e, que ainda não é emitida pelo sistema.');
+        throw new Error(AVISO_SO_SERVICOS);
       }
 
       if (produtosError || !produtosData) {
@@ -1787,25 +1579,27 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
             </p>
           </div>
           <div className="flex items-center shrink-0">
-            <button
-              onClick={() => setDialogOpen(true)}
-              style={{
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
-                color: 'white', borderRadius: '12px',
-                padding: '10px 20px', border: 'none',
-                fontFamily: 'Gilroy', fontWeight: 600,
-                boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px',
-                transition: 'transform 0.2s ease', fontSize: '0.875rem',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-            >
-              <Plus className="h-4 w-4" />
-              Nova Venda
-            </button>
+            {podeCriar && (
+              <button
+                onClick={() => setDialogOpen(true)}
+                style={{
+                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                  color: 'white', borderRadius: '12px',
+                  padding: '10px 20px', border: 'none',
+                  fontFamily: 'Gilroy', fontWeight: 600,
+                  boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px',
+                  transition: 'transform 0.2s ease', fontSize: '0.875rem',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+              >
+                <Plus className="h-4 w-4" />
+                Nova Venda
+              </button>
+            )}
             <NovaVendaDialog
-              open={dialogOpen}
+              open={dialogOpen && podeCriar}
               onOpenChange={setDialogOpen}
               onVendaSalva={() => {
                 fetchVendas();
@@ -1862,11 +1656,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Pagamento</SelectItem>
-                <SelectItem value="Dinheiro">Dinheiro</SelectItem>
-                <SelectItem value="PIX">PIX</SelectItem>
-                <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
-                <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
-                <SelectItem value="Boleto">Boleto</SelectItem>
+                {formasFiltro.map(forma => <SelectItem key={forma} value={forma}>{forma}</SelectItem>)}
               </SelectContent>
             </Select>
             <Popover open={dateRangeOpen} onOpenChange={setDateRangeOpen}>
@@ -2168,24 +1958,26 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                                     <FileCode className="h-4 w-4" />
                                   </Button>
                                 )}
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  className="h-8 w-8 text-destructive" 
-                                  onClick={() => openCancelDialog(venda.id)} 
-                                  disabled={cancelandoNfce === venda.id}
-                                  title="Cancelar NFC-e"
-                                >
-                                  {cancelandoNfce === venda.id ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <Ban className="h-4 w-4" />
-                                  )}
-                                </Button>
+                                {podeOperar && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-destructive" 
+                                    onClick={() => openCancelDialog(venda.id)} 
+                                    disabled={cancelandoNfce === venda.id}
+                                    title="Cancelar NFC-e"
+                                  >
+                                    {cancelandoNfce === venda.id ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Ban className="h-4 w-4" />
+                                    )}
+                                  </Button>
+                                )}
                               </>
                             )}
                             {/* Botão transmitir NFC-e pendente */}
-                            {vendasComNfce.get(venda.id)?.status === 'pendente' && (
+                            {podeOperar && vendasComNfce.get(venda.id)?.status === 'pendente' && (
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
@@ -2202,21 +1994,22 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                               </Button>
                             )}
                             {/* Botão emitir NFC-e */}
-                            {(!vendasComNfce.has(venda.id) || vendasComNfce.get(venda.id)?.status === 'rejeitada' || vendasComNfce.get(venda.id)?.status === 'cancelada') && (() => {
+                            {podeOperar && (!vendasComNfce.has(venda.id) || vendasComNfce.get(venda.id)?.status === 'rejeitada' || vendasComNfce.get(venda.id)?.status === 'cancelada') && (() => {
                               const nfceStatus = vendasComNfce.get(venda.id);
                               const isRejeitada = nfceStatus?.status === 'rejeitada';
                               const isCancelada = nfceStatus?.status === 'cancelada';
+                              const soServicos = vendasSoServicos.has(venda.id);
                               return (
                                 <Button 
                                   variant="ghost" 
                                   size="icon" 
                                   className={cn(
                                     "h-8 w-8",
-                                    isRejeitada ? "text-amber-600" : isCancelada ? "text-muted-foreground" : "text-emerald-600"
+                                    soServicos ? "text-muted-foreground opacity-50" : isRejeitada ? "text-amber-600" : isCancelada ? "text-muted-foreground" : "text-emerald-600"
                                   )}
-                                  onClick={() => openConfirmNfce(venda)} 
+                                  onClick={() => soServicos ? avisarSoServicos() : openConfirmNfce(venda)}
                                   disabled={emitindoNfce === venda.id}
-                                  title={isRejeitada ? "Reenviar NFC-e (rejeitada)" : isCancelada ? "Nova NFC-e" : "Emitir NFC-e"}
+                                  title={soServicos ? "NFC-e não cobre serviços" : isRejeitada ? "Reenviar NFC-e (rejeitada)" : isCancelada ? "Nova NFC-e" : "Emitir NFC-e"}
                                 >
                                   {emitindoNfce === venda.id ? (
                                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -2228,7 +2021,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                                 </Button>
                               );
                             })()}
-                            {!vendasComOperacao.has(venda.id) && (
+                            {podeOperar && !vendasComOperacao.has(venda.id) && (
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
@@ -2254,29 +2047,31 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                                 >
                                   <Eye className="h-4 w-4" />
                                 </Button>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  className="h-8 w-8 text-teal-600"
-                                  onClick={() => {
-                                    setVendaParaPedido(venda.id);
-                                    setPedidoStatusDialogOpen(true);
-                                  }}
-                                  title="Atualizar Status do Pedido"
-                                >
-                                  <RefreshCw className="h-4 w-4" />
-                                </Button>
+                                {podeOperar && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-teal-600"
+                                    onClick={() => {
+                                      setVendaParaPedido(venda.id);
+                                      setPedidoStatusDialogOpen(true);
+                                    }}
+                                    title="Atualizar Status do Pedido"
+                                  >
+                                    <RefreshCw className="h-4 w-4" />
+                                  </Button>
+                                )}
                               </>
                             )}
-                            {isAdmin && (
-                              <>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(venda)} title="Editar">
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => openConfirmExcluir(venda)} title="Excluir">
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </>
+                            {podeEditar && (
+                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(venda)} title="Editar">
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                            {podeExcluir && (
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => openConfirmExcluir(venda)} title="Excluir">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             )}
                           </div>
                         </div>
@@ -2582,6 +2377,16 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                     <span className="font-medium text-sm">Total Final</span>
                     <span className="text-lg font-bold text-primary">{formatCurrency(editValorTotalItens - (editDescontoTipo === 'percentual' ? (editValorTotalItens * (editVenda.desconto || 0) / 100) : (editVenda.desconto || 0)))}</span>
                   </div>
+                  <ResumoContrato
+                    valorVenda={editValorTotalItens - editDescontoGeralReais}
+                    descontoGeral={editDescontoGeralReais}
+                    itens={editItensVenda.map(item => ({
+                      liquido: item.subtotal - (item.discount_kind === 'percentual'
+                        ? item.subtotal * (Math.min(item.desconto, 100) / 100)
+                        : Math.min(item.desconto, item.subtotal)),
+                      periodos: item.recurrence_periods,
+                    }))}
+                  />
                 </div>
               )}
             </div>
@@ -2634,16 +2439,11 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                     <SelectValue placeholder="Selecione o método" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Dinheiro">Dinheiro</SelectItem>
-                    <SelectItem value="PIX">PIX</SelectItem>
-                    <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
-                    <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
-                    <SelectItem value="Boleto">Boleto</SelectItem>
-                    {/* Venda convertida de orçamento pode vir com "A definir" (ou outra forma fora
-                        da lista): mostra o valor atual em vez de deixar o campo vazio. */}
-                    {editVenda.payment_method && !['Dinheiro', 'PIX', 'Cartão de Crédito', 'Cartão de Débito', 'Boleto'].includes(editVenda.payment_method) && (
-                      <SelectItem value={editVenda.payment_method}>{editVenda.payment_method}</SelectItem>
-                    )}
+                    {/* Venda convertida de orçamento pode vir com "A definir", e a forma pode ter saído do
+                        cadastro: mostra o valor atual em vez de deixar o campo vazio. */}
+                    {comValoresAtuais(formasPagamento, [editVenda.payment_method, editingVenda?.payment_method]).map(forma => (
+                      <SelectItem key={forma} value={forma}>{forma}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -2854,6 +2654,16 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         saleId={vendaParaPedido}
         onStatusUpdated={fetchVendasComPedido}
       />
+      {aVariar && (
+        <SeletorVariacao
+          nome={aVariar.produto.name}
+          preco={Number(aVariar.produto.preco)}
+          variacoes={aVariar.variacoes}
+          rotuloConfirmar="Adicionar à venda"
+          onCancelar={() => setAVariar(null)}
+          onConfirmar={handleVariacaoEdit}
+        />
+      )}
       {aConfigurar && (
         <ConfiguradorServico
           servico={aConfigurar}

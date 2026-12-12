@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Package, CreditCard, Truck, ClipboardList, Percent, MessageSquare, ChevronDown } from 'lucide-react';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { ResumoContrato } from '@/components/vendas/ResumoContrato';
 
 interface VendaDetailProps {
   saleId: string;
@@ -32,6 +33,7 @@ interface ItemVendaDetail {
   discount_kind?: 'percentual' | 'amount';
   observacao?: string;
   options?: RetratoServico | null;
+  periodos?: number | null;
 }
 
 interface OperacaoDetail {
@@ -103,7 +105,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
       const [itensRes, operacaoRes, comissaoRes] = await Promise.all([
         api
           .from('sale_item')
-          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options')
+          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options, recurrence_periods')
           .eq('sale_id', saleId),
         api
           .from('operation')
@@ -139,6 +141,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
             discount_kind: (item.discount_kind as 'percentual' | 'amount') || 'percentual',
             observacao: item.note || '',
             options: item.options ?? null,
+            periodos: Number(item.recurrence_periods) || null,
             product_name: produtoMap.get(item.product_id) || 'Produto não encontrado',
           }))
         );
@@ -228,6 +231,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {item.quantidade}x {formatCurrency(item.unit_price)}
+                        {item.periodos > 1 && ` · cobrado por ${item.periodos} períodos`}
                       </p>
                     </div>
                     {/* Right: original (struck) + final (green), or just final */}
@@ -277,6 +281,11 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                     <span>{formatCurrency(valorBruto)}</span>
                   </div>
                 )}
+            <ResumoContrato
+              valorVenda={finalAmount ?? valor}
+              descontoGeral={Math.round(((desconto || 0) - itens.reduce((soma, i) => soma + (i.desconto || 0), 0)) * 100) / 100}
+              itens={itens.map(i => ({ liquido: i.subtotal, periodos: i.periodos }))}
+            />
                 {desconto != null && desconto > 0 && (
                   <div className="flex justify-between p-3 text-sm text-destructive">
                     <span>Desconto</span>

@@ -22,6 +22,10 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { KANBAN_COLUMNS } from '@/hooks/useOperacoes';
 import { registrarErro } from '@/lib/logSeguro';
+import { useFormasPagamento } from '@/hooks/useFormasPagamento';
+import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque';
+import { ResumoContrato } from '@/components/vendas/ResumoContrato';
+import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,14 +41,6 @@ interface Produto {
   tipo: string;
   recorrente: boolean;
   recurrence_kind: string | null;
-}
-
-interface ProdutoVariacaoSimples {
-  id: string;
-  atributos: Record<string, string>;
-  preco: number | null;
-  estoque: number;
-  sku: string | null;
 }
 
 interface ItemVenda {
@@ -85,6 +81,8 @@ interface NovaVendaDialogProps {
   dataFixaHoje?: boolean;
 }
 
+const ETAPA_INICIAL = 'venda_confirmada';
+
 const FURNITURE_CATEGORIES = ['Móveis', 'Berço', 'Cama', 'Cômoda', 'moveis', 'móveis'];
 
 const formatCurrency = (value: number) =>
@@ -96,6 +94,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
   const { user } = useAuth();
   const { companyId } = useEmpresa();
   const { toast } = useToast();
+  const formasPagamento = useFormasPagamento(open);
 
   // Data
   const [produtos, setProdutos] = useState<Produto[]>([]);
@@ -126,13 +125,10 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
   const [saving, setSaving] = useState(false);
 
   // Seletor de variação
-  const [variacaoDialogOpen, setVariacaoDialogOpen] = useState(false);
-  const [produtoComVariacao, setProdutoComVariacao] = useState<Produto | null>(null);
-  const [variacoes, setVariacoes] = useState<ProdutoVariacaoSimples[]>([]);
-  const [variacaoSelecionada, setVariacaoSelecionada] = useState<ProdutoVariacaoSimples | null>(null);
+  const [aVariar, setAVariar] = useState<{ produto: Produto; variacoes: VariacaoVenda[] } | null>(null);
 
   // Operação automática para móveis
-  const [operacaoStatus, setOperacaoStatus] = useState<string>('venda_confirmada');
+  const [operacaoStatus, setOperacaoStatus] = useState<string>(ETAPA_INICIAL);
   const [operacaoTipo, setOperacaoTipo] = useState<string>('entrega');
 
   const temItensNoCarrinho = itensVenda.length > 0;
@@ -232,6 +228,18 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
+  /** Avisa e devolve true quando a quantidade pedida, somada à do carrinho, passa do saldo. */
+  const faltaEstoque = (saldo: number | null, item: { product_id: string; variant_id?: string }) => {
+    const limite = limiteEstoque({
+      saldo,
+      noCarrinho: quantidadesPorChave(itensVenda)[chaveEstoque(item)] ?? 0,
+      adicionar: quantidadeProduto,
+    });
+    if (limite === null) return false;
+    toast({ title: 'Estoque insuficiente', description: `Disponível: ${limite} ${limite === 1 ? 'unidade' : 'unidades'}`, variant: 'destructive' });
+    return true;
+  };
+
   const handleAdicionarItem = async () => {
     if (!produtoSelecionado || quantidadeProduto <= 0) {
       toast({ title: 'Selecione um produto e quantidade válida', variant: 'destructive' });
@@ -285,31 +293,19 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
 
     // Se produto tem variações, abre o seletor de variação
     if (produto.has_variants) {
-      const { data } = await api
-        .from('product_variant')
-        .select('id, atributos, preco, estoque, sku')
-        .eq('product_id', produto.id)
-        .eq('active', true)
-        .order('created_at');
-      setProdutoComVariacao(produto);
-      setVariacoes((data as ProdutoVariacaoSimples[]) || []);
-      setVariacaoSelecionada(null);
-      setVariacaoDialogOpen(true);
+      try {
+        setAVariar({ produto, variacoes: await buscarVariacoes(produto.id) });
+      } catch {
+        toast({ title: 'Erro ao carregar as variações do produto', variant: 'destructive' });
+      }
       return;
     }
 
-    if (produto.estoque !== null && quantidadeProduto > produto.estoque) {
-      toast({ title: 'Estoque insuficiente', description: `Disponível: ${produto.estoque} unidades`, variant: 'destructive' });
-      return;
-    }
+    if (faltaEstoque(produto.estoque, { product_id: produto.id })) return;
 
     const itemExistente = itensVenda.find(i => i.product_id === produtoSelecionado && !i.variant_id);
     if (itemExistente) {
       const novaQuantidade = itemExistente.quantidade + quantidadeProduto;
-      if (produto.estoque !== null && novaQuantidade > produto.estoque) {
-        toast({ title: 'Estoque insuficiente', description: `Disponível: ${produto.estoque} unidades`, variant: 'destructive' });
-        return;
-      }
       setItensVenda(itensVenda.map(i =>
         i.product_id === produtoSelecionado && !i.variant_id
           ? { ...i, quantidade: novaQuantidade, subtotal: novaQuantidade * i.unit_price }
@@ -332,32 +328,29 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     setQuantidadeProduto(1);
   };
 
-  const handleAdicionarItemComVariacao = () => {
-    if (!produtoComVariacao || !variacaoSelecionada) return;
-    const precoFinal = variacaoSelecionada.preco ?? produtoComVariacao.preco;
-    const label = Object.values(variacaoSelecionada.atributos).join(' / ');
-    const chaveCarrinho = `${produtoComVariacao.id}__${variacaoSelecionada.id}`;
+  const handleAdicionarItemComVariacao = (variacao: VariacaoVenda) => {
+    if (!aVariar) return;
+    const { produto } = aVariar;
+    if (faltaEstoque(variacao.estoque, { product_id: produto.id, variant_id: variacao.id })) return;
+    const precoFinal = variacao.preco ?? Number(produto.preco);
+    const label = rotuloVariacao(variacao);
 
-    const itemExistente = itensVenda.find(i => i.variant_id === variacaoSelecionada.id);
+    const itemExistente = itensVenda.find(i => i.variant_id === variacao.id);
     if (itemExistente) {
       const novaQtd = itemExistente.quantidade + quantidadeProduto;
-      if (novaQtd > variacaoSelecionada.estoque) {
-        toast({ title: 'Estoque insuficiente', description: `Disponível: ${variacaoSelecionada.estoque} unidades`, variant: 'destructive' });
-        return;
-      }
       setItensVenda(itensVenda.map(i =>
-        i.variant_id === variacaoSelecionada.id
+        i.variant_id === variacao.id
           ? { ...i, quantidade: novaQtd, subtotal: novaQtd * i.unit_price }
           : i
       ));
     } else {
       setItensVenda([...itensVenda, {
-        product_id: produtoComVariacao.id,
-        product_name: `${produtoComVariacao.name} — ${label}`,
+        product_id: produto.id,
+        product_name: `${produto.name} — ${label}`,
         quantidade: quantidadeProduto,
         unit_price: precoFinal,
         subtotal: quantidadeProduto * precoFinal,
-        variant_id: variacaoSelecionada.id,
+        variant_id: variacao.id,
         variacao_label: label,
         desconto: 0,
         discount_kind: 'percentual',
@@ -365,9 +358,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
         obs_aberta: false,
       }]);
     }
-    setVariacaoDialogOpen(false);
-    setProdutoComVariacao(null);
-    setVariacaoSelecionada(null);
+    setAVariar(null);
     setProdutoSelecionado('');
     setQuantidadeProduto(1);
   };
@@ -413,7 +404,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     setDescontoTipo('amount');
     setItensVenda([]);
     setDataVenda(new Date());
-    setOperacaoStatus('');
+    setOperacaoStatus(ETAPA_INICIAL);
     setOperacaoTipo('entrega');
     setProdutoSelecionado('');
     setQuantidadeProduto(1);
@@ -549,7 +540,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           customer_name: novaVenda.customer_name,
           customer_phone: novaVenda.customer_phone || null,
           customer_email: novaVenda.customer_email || null,
-          produtos: produtosDescricao,
+          products_summary: produtosDescricao,
           kind: operacaoTipo,
           status: operacaoStatus,
           payment_status: 'pendente',
@@ -574,8 +565,9 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
       }
     }
 
-    // Auto-generate Pedido de Entrega for all sales
-    if (user) {
+    // Pedido de entrega só para venda com mercadoria: serviço não tem o que entregar.
+    const temMercadoria = itensVenda.some(i => !i.servico);
+    if (temMercadoria) {
       const clienteMatch = clienteMatchVenda;
       let enderecoEntrega: string | null = null;
       let clienteCpf: string | null = null;
@@ -607,7 +599,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           delivery_address: enderecoEntrega,
           payment_form: novaVenda.payment_method,
           observacoes: novaVenda.observacoes || null,
-          vendedor: novaVenda.vendedor || null,
+          seller: novaVenda.vendedor || null,
           status: 'pendente',
         } as any)
         .select()
@@ -629,7 +621,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     onVendaSalva?.();
     toast({
       title: 'Sucesso!',
-      description: 'Venda cadastrada e pedido de entrega gerado!',
+      description: temMercadoria ? 'Venda cadastrada e pedido de entrega gerado.' : 'Venda cadastrada.',
     });
   };
 
@@ -972,6 +964,16 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                     </span>
                   </div>
                 </div>
+                <ResumoContrato
+                  valorVenda={valorFinalCalc}
+                  descontoGeral={descontoGeralEmReais}
+                  itens={itensVenda.map(item => ({
+                    liquido: item.subtotal - (item.discount_kind === 'percentual'
+                      ? item.subtotal * (Math.min(item.desconto, 100) / 100)
+                      : Math.min(item.desconto, item.subtotal)),
+                    periodos: item.recurrence_periods,
+                  }))}
+                />
                 {novaVenda.payment_method && (() => {
                   const totalFinal = valorFinalCalc;
                   const parcelas = novaVenda.payment_method === 'Cartão de Crédito' ? novaVenda.parcelas : 0;
@@ -1031,11 +1033,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                   <SelectValue placeholder="Selecione o método" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Dinheiro">Dinheiro</SelectItem>
-                  <SelectItem value="PIX">PIX</SelectItem>
-                  <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
-                  <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
-                  <SelectItem value="Boleto">Boleto</SelectItem>
+                  {formasPagamento.map(forma => <SelectItem key={forma} value={forma}>{forma}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -1175,73 +1173,16 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
       <ConfiguradorServico servico={aConfigurar} onCancelar={() => setAConfigurar(null)} onConfirmar={handleAdicionarConfigurado} />
     )}
 
-    {/* ── Seletor de variação ─────────────────────────────────────────────── */}
-    <Dialog open={variacaoDialogOpen} onOpenChange={setVariacaoDialogOpen}>
-      <DialogContent className="sm:max-w-[420px]">
-        <DialogHeader>
-          <DialogTitle>
-            Selecione a variação — {produtoComVariacao?.name}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-2">
-          {variacoes.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              Este produto não tem variações cadastradas ainda.
-            </p>
-          ) : (
-            <div className="grid gap-2">
-              {variacoes.map(v => {
-                const label = Object.values(v.atributos).join(' / ');
-                const semEstoque = v.estoque === 0;
-                const selecionado = variacaoSelecionada?.id === v.id;
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    disabled={semEstoque}
-                    onClick={() => setVariacaoSelecionada(v)}
-                    className={`flex items-center justify-between w-full px-4 py-3 rounded-lg border text-sm transition-all ${
-                      selecionado
-                        ? 'border-primary bg-primary/10 text-primary font-semibold'
-                        : semEstoque
-                        ? 'border-border bg-muted/30 text-muted-foreground opacity-50 cursor-not-allowed'
-                        : 'border-border hover:border-primary/50 hover:bg-muted/40'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex flex-wrap gap-1">
-                        {Object.entries(v.atributos).map(([k, val]) => (
-                          <span key={k} className="px-2 py-0.5 bg-muted rounded text-xs font-medium">
-                            {val}
-                          </span>
-                        ))}
-                      </div>
-                      {v.sku && <span className="text-xs text-muted-foreground font-mono">{v.sku}</span>}
-                    </div>
-                    <div className="flex flex-col items-end gap-0.5 shrink-0">
-                      <span className="font-semibold">
-                        {formatCurrency(v.preco ?? produtoComVariacao?.preco ?? 0)}
-                      </span>
-                      {semEstoque ? (
-                        <span className="text-xs text-red-500">Sem estoque</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">{v.estoque} em estoque</span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        <div className="flex justify-end gap-2 pt-2 border-t">
-          <Button variant="outline" onClick={() => setVariacaoDialogOpen(false)}>Cancelar</Button>
-          <Button onClick={handleAdicionarItemComVariacao} disabled={!variacaoSelecionada}>
-            Adicionar ao carrinho
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    {aVariar && (
+      <SeletorVariacao
+        nome={aVariar.produto.name}
+        preco={Number(aVariar.produto.preco)}
+        variacoes={aVariar.variacoes}
+        rotuloConfirmar="Adicionar à venda"
+        onCancelar={() => setAVariar(null)}
+        onConfirmar={handleAdicionarItemComVariacao}
+      />
+    )}
     </>
   );
 }

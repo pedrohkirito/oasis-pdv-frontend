@@ -260,7 +260,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
                         <User className="ml-2 h-4 w-4 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[400px] p-0" align="start">
+                    <PopoverContent className="w-[min(400px,calc(100vw-2rem))] p-0" align="start">
                       <Command>
                         <CommandInput
                           placeholder="Buscar cliente…"
@@ -288,7 +288,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
                   </Popover>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 12 }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <Label style={{ fontFamily: 'Gilroy', fontSize: '0.82rem', color: '#374151', fontWeight: 600 }}>Telefone</Label>
                     <Input value={clienteTelefone} onChange={e => setClienteTelefone(e.target.value)} placeholder="(11) 99999-9999" style={{ fontFamily: 'Gilroy' }} />
@@ -299,7 +299,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 12 }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <Label style={{ fontFamily: 'Gilroy', fontSize: '0.82rem', color: '#374151', fontWeight: 600 }}>
                       Validade do orçamento
@@ -358,8 +358,8 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
                 borderRadius: 16, overflow: 'hidden',
               }}>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', fontSize: '0.82rem', borderCollapse: 'collapse' }}>
-                    <thead>
+                  <table className="block sm:table" style={{ width: '100%', fontSize: '0.82rem', borderCollapse: 'collapse' }}>
+                    <thead className="hidden sm:table-header-group">
                       <tr style={{ background: 'linear-gradient(135deg, rgba(142,95,207,0.08), rgba(71,17,143,0.05))' }}>
                         {[
                           { label: 'Produto',   w: '30%', align: 'left'  },
@@ -381,7 +381,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
                         ))}
                       </tr>
                     </thead>
-                    <tbody style={{ borderTop: '1px solid rgba(142,95,207,0.08)' }}>
+                    <tbody className="block sm:table-row-group" style={{ borderTop: '1px solid rgba(142,95,207,0.08)' }}>
                       {itens.map(item => (
                         <ItemRow
                           key={item._key}
@@ -517,6 +517,11 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
   )
 }
 
+/** No celular os itens viram blocos e o cabeçalho da tabela some: cada campo leva o próprio rótulo. */
+function RotuloCelular({ children }: { children: React.ReactNode }) {
+  return <span className="mb-1 block text-xs text-muted-foreground sm:hidden">{children}</span>
+}
+
 // ─── Row de item ──────────────────────────────────────────────────────────────
 
 function ItemRow({
@@ -532,15 +537,15 @@ function ItemRow({
   const [pop, setPop] = useState(false)
 
   return (
-    <tr className="group" style={{ borderBottom: '1px solid rgba(142,95,207,0.06)' }}>
-      <td className="py-1.5 pr-2" style={{ padding: '8px 6px 8px 12px' }}>
+    <tr className="group grid grid-cols-6 gap-x-2 gap-y-3 p-3 sm:table-row sm:p-0" style={{ borderBottom: '1px solid rgba(142,95,207,0.06)' }}>
+      <td className="order-1 col-span-5 min-w-0 sm:py-2 sm:pl-3 sm:pr-1.5">
         <Popover open={pop} onOpenChange={setPop} modal>
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm" className="w-full justify-start font-normal text-xs h-8 truncate" style={{ fontFamily: 'Gilroy', borderColor: 'rgba(142,95,207,0.2)' }}>
               {item.product_name || <span className="text-muted-foreground flex items-center gap-1"><Package className="h-3 w-3" />Selecionar…</span>}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-72 p-0" align="start">
+          <PopoverContent className="w-[min(18rem,calc(100vw-2rem))] p-0" align="start">
             <Command filter={(value, search) => {
               const s = search.toLowerCase().trim();
               if (!s) return 1;
@@ -576,23 +581,28 @@ function ItemRow({
           <p className="text-[11px] text-muted-foreground mt-1">{resumoOpcoes(item.options, item.unit_price).join(' · ')}</p>
         )}
       </td>
-      <td style={{ padding: '8px 6px' }}>
+      <td className="order-3 col-span-4 min-w-0 sm:px-1.5 sm:py-2">
+        <RotuloCelular>Variação</RotuloCelular>
         <Input value={item.variacao} onChange={e => onUpdate({ variacao: e.target.value })} placeholder="Ex: M / Preto" className="h-8 text-xs" style={{ fontFamily: 'Gilroy' }} />
       </td>
-      <td style={{ padding: '8px 6px' }}>
-        <Input type="number" min="1" value={item.quantidade} onChange={e => onUpdate({ quantidade: Number(e.target.value) || 1 })} className="h-8 text-xs text-right w-16" style={{ fontFamily: 'Gilroy' }} />
+      <td className="order-4 col-span-2 min-w-0 sm:px-1.5 sm:py-2">
+        <RotuloCelular>Qtd</RotuloCelular>
+        <Input type="number" min="1" value={item.quantidade} onChange={e => onUpdate({ quantidade: Number(e.target.value) || 1 })} className="h-8 text-xs text-right w-full sm:w-16" style={{ fontFamily: 'Gilroy' }} />
       </td>
-      <td style={{ padding: '8px 6px' }}>
+      <td className="order-5 col-span-3 min-w-0 sm:px-1.5 sm:py-2">
+        <RotuloCelular>Unitário</RotuloCelular>
         <Input type="number" min="0" step="0.01" value={item.unit_price || ''} onChange={e => onUpdate({ unit_price: Number(e.target.value) || 0 })} className="h-8 text-xs text-right" style={{ fontFamily: 'Gilroy' }} />
       </td>
-      <td style={{ padding: '8px 6px' }}>
+      <td className="order-6 col-span-3 min-w-0 sm:px-1.5 sm:py-2">
+        <RotuloCelular>Desconto</RotuloCelular>
         <Input type="number" min="0" step="0.01" value={item.item_discount || ''} onChange={e => onUpdate({ item_discount: Number(e.target.value) || 0 })} className="h-8 text-xs text-right" style={{ fontFamily: 'Gilroy' }} />
       </td>
-      <td style={{ padding: '8px 12px 8px 6px', textAlign: 'right', fontFamily: 'Gilroy', fontSize: '0.8rem', fontWeight: 600, color: '#1F2937' }}>
+      <td className="order-7 col-span-6 flex items-baseline justify-between sm:table-cell sm:py-2 sm:pl-1.5 sm:pr-3" style={{ textAlign: 'right', fontFamily: 'Gilroy', fontSize: '0.8rem', fontWeight: 600, color: '#1F2937' }}>
+        <span className="sm:hidden">Total do item</span>
         {item.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
       </td>
-      <td style={{ padding: '8px 10px 8px 0', textAlign: 'right' }}>
-        <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={onRemove} disabled={!canRemove}>
+      <td className="order-2 col-span-1 text-right sm:py-2 sm:pr-2.5">
+        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-7 sm:w-7 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" onClick={onRemove} disabled={!canRemove} aria-label="Remover item">
           <Trash2 className="h-3.5 w-3.5 text-destructive" />
         </Button>
       </td>

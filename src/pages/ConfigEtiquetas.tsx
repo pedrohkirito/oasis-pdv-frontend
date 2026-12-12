@@ -837,7 +837,7 @@ function TabConfiguracoes({
         <textarea
           value={config.obsPersonalizada}
           onChange={e => set('obsPersonalizada', e.target.value)}
-          placeholder="Texto livre que aparecerá na etiqueta quando o campo 'obs' estiver active…"
+          placeholder="Texto livre que aparecerá na etiqueta quando o campo 'obs' estiver ativo…"
           rows={3}
           style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.5 }}
         />

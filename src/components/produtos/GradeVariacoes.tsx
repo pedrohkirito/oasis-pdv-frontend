@@ -68,6 +68,8 @@ interface GradeVariacoesProps {
   productId: string;
   precoBase: number;
   precoCustoBase: number;
+  /** Chamado quando a grade muda, para a lista refazer o estoque. */
+  onAlterado?: () => void;
 }
 
 // ─── Tamanhos e sugestões padrão ─────────────────────────────────────────────
@@ -78,7 +80,7 @@ const NUMERACOES_SUGERIDAS = ['34', '36', '38', '40', '42', '44'];
 
 // ─── Componente principal ────────────────────────────────────────────────────
 
-export function GradeVariacoes({ productId, precoBase, precoCustoBase }: GradeVariacoesProps) {
+export function GradeVariacoes({ productId, precoBase, precoCustoBase, onAlterado }: GradeVariacoesProps) {
   const {
     variacoes,
     loading,
@@ -208,7 +210,8 @@ export function GradeVariacoes({ productId, precoBase, precoCustoBase }: GradeVa
     }
     setEdicoes({});
     setSalvando(false);
-    toast({ title: 'Alterações salvas!' });
+    toast({ title: 'Alterações salvas' });
+    onAlterado?.();
   }
 
   const temEdicoes = Object.keys(edicoes).length > 0;
@@ -546,7 +549,7 @@ export function GradeVariacoes({ productId, precoBase, precoCustoBase }: GradeVa
                         <td className="px-3 py-2 text-center">
                           <button
                             type="button"
-                            onClick={() => excluirVariacao(variacao.id)}
+                            onClick={async () => { await excluirVariacao(variacao.id); onAlterado?.(); }}
                             className="text-muted-foreground hover:text-red-500 transition-colors"
                           >
                             <Trash2 className="h-4 w-4" />

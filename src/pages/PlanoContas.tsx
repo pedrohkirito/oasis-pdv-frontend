@@ -182,7 +182,7 @@ function ModalNovaConta({
 
   const handleCriar = async () => {
     if (!pai || !code || !name) {
-      toast({ title: 'Preencha conta pai, código e name', variant: 'destructive' })
+      toast({ title: 'Preencha conta pai, código e nome', variant: 'destructive' })
       return
     }
     if (contas.some(c => c.code === code)) {
@@ -276,7 +276,7 @@ function ModalEditarConta({
 
   const handleSalvar = async () => {
     if (!name) {
-      toast({ title: 'O name não pode ficar vazio', variant: 'destructive' })
+      toast({ title: 'O nome não pode ficar vazio', variant: 'destructive' })
       return
     }
     setSalvando(true)

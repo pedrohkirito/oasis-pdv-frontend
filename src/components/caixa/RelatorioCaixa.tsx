@@ -122,7 +122,7 @@ export function RelatorioCaixa({ dados, empresaNome }: RelatorioCaixaProps) {
       <div className="flex justify-end print:hidden">
         <Button variant="outline" size="sm" onClick={handlePrint} className="gap-2">
           <Printer className="h-4 w-4" />
-          Imprimir Relatório
+          Imprimir relatório
         </Button>
       </div>
 
@@ -173,7 +173,7 @@ export function RelatorioCaixa({ dados, empresaNome }: RelatorioCaixaProps) {
         {/* Resumo de vendas */}
         <hr className="divisor border-dashed border-border my-5" />
         <p className="secao-titulo font-bold uppercase text-xs tracking-wide text-muted-foreground mt-2 mb-3">
-          Resumo de Vendas
+          Resumo de vendas
         </p>
         <div className="space-y-2">
           {[

@@ -258,9 +258,9 @@ function PainelSugestoes({
   }
 
   const labelTipo = (t: Sugestao['kind']) => {
-    if (t === 'conta_pagar') return 'Contas a Pagar Sugeridas'
-    if (t === 'conta_receber') return 'Contas a Receber Sugeridas'
-    return 'Vendas Sugeridas'
+    if (t === 'conta_pagar') return 'Contas a pagar sugeridas'
+    if (t === 'conta_receber') return 'Contas a receber sugeridas'
+    return 'Vendas sugeridas'
   }
 
   const corTipo = (t: Sugestao['kind']) => {

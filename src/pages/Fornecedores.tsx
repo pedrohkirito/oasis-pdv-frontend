@@ -1077,7 +1077,7 @@ const Fornecedores = () => {
 
                 {/* Histórico de pedidos (empty state) */}
                 <p style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#9CA3AF', fontFamily: 'Gilroy', textTransform: 'uppercase', margin: '0 0 12px' }}>
-                  Histórico de Pedidos
+                  Histórico de pedidos
                 </p>
                 <div style={{ background: 'rgba(142,95,207,0.03)', border: '1px dashed rgba(142,95,207,0.2)', borderRadius: 12, padding: '20px', textAlign: 'center', marginBottom: 20 }}>
                   <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.82rem', margin: 0 }}>
@@ -1087,7 +1087,7 @@ const Fornecedores = () => {
 
                 {/* Contas a pagar (empty state) */}
                 <p style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#9CA3AF', fontFamily: 'Gilroy', textTransform: 'uppercase', margin: '0 0 12px' }}>
-                  Contas a Pagar
+                  Contas a pagar
                 </p>
                 <div style={{ background: 'rgba(142,95,207,0.03)', border: '1px dashed rgba(142,95,207,0.2)', borderRadius: 12, padding: '20px', textAlign: 'center' }}>
                   <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.82rem', margin: 0 }}>

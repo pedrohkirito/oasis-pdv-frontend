@@ -827,7 +827,7 @@ const Produtos = () => {
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.3)'; }}
             >
               <Tag style={{ width: '16px', height: '16px' }} />
-              Gerar Etiquetas
+              Gerar etiquetas
             </button>
             <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetCreateDialog(); }}>
               {pode('produtos', 'create') && (
@@ -837,7 +837,7 @@ const Produtos = () => {
                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
                   >
                     <Plus style={{ width: '16px', height: '16px' }} />
-                    Novo Produto
+                    Novo produto
                   </button>
                 </DialogTrigger>
               )}

@@ -360,7 +360,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   )}
                 >
                   <CreditCard className="h-[18px] w-[18px] shrink-0" />
-                  Taxas Maquininha
+                  Taxas maquininha
                 </Link>
                 <Link
                   to="/configuracoes/impressora"
@@ -479,7 +479,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
             <Link to="/perfil">
               <DropdownMenuItem className="cursor-pointer rounded-lg gap-2">
                 <UserCog className="h-4 w-4" />
-                Meu Perfil
+                Meu perfil
               </DropdownMenuItem>
             </Link>
             <Link to="/configuracoes-fiscais">
@@ -494,7 +494,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                 onClick={() => { clearEmpresaAtiva(); navigate('/selecionar-empresa'); }}
               >
                 <Building2 className="h-4 w-4" />
-                Trocar Empresa
+                Trocar empresa
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -683,7 +683,7 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
                 <Link to="/perfil">
                   <DropdownMenuItem className="cursor-pointer rounded-lg gap-2">
                     <UserCog className="h-4 w-4" />
-                    Meu Perfil
+                    Meu perfil
                   </DropdownMenuItem>
                 </Link>
                 <Link to="/configuracoes-fiscais">

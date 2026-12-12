@@ -422,7 +422,7 @@ const ContasAPagar = () => {
     fetchContasRecorrentes();
     toast({
       title: "Sucesso!",
-      description: `${quantidadeExcluir} conta(s) excluída(s)`
+      description: `${quantidadeExcluir} ${quantidadeExcluir === 1 ? 'conta excluída' : 'contas excluídas'}`
     });
   };
   const handleEditarValorRecorrente = (conta: ContaPagar) => {
@@ -966,7 +966,7 @@ const ContasAPagar = () => {
                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
                   >
                     <Plus style={{ width: '16px', height: '16px' }} />
-                    Nova Conta
+                    Nova conta
                   </button>
                 </DialogTrigger>
               )}
@@ -1082,7 +1082,7 @@ const ContasAPagar = () => {
           </Select>
           {/* Action buttons */}
           <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto', flexWrap: 'wrap' }}>
-            <button onClick={() => { const contasPendentes = filteredContas.filter(c => c.status === 'pendente'); if (contasPendentes.length === 0) { toast({ title: "Nenhuma conta pendente", description: "Não há contas pendentes para exportar", variant: "destructive" }); return; } const events = contasPendentes.map(conta => createCalendarEventFromConta(conta)); downloadMultipleICSFile(events); toast({ title: "Exportado!", description: `${contasPendentes.length} conta(s) exportada(s) para o calendário` }); }} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer', transition: 'all 0.2s', whiteSpace: 'nowrap' }} onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }} onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}>
+            <button onClick={() => { const contasPendentes = filteredContas.filter(c => c.status === 'pendente'); if (contasPendentes.length === 0) { toast({ title: "Nenhuma conta pendente", description: "Não há contas pendentes para exportar", variant: "destructive" }); return; } const events = contasPendentes.map(conta => createCalendarEventFromConta(conta)); downloadMultipleICSFile(events); toast({ title: "Exportado!", description: `${contasPendentes.length} ${contasPendentes.length === 1 ? 'conta exportada' : 'contas exportadas'} para o calendário` }); }} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer', transition: 'all 0.2s', whiteSpace: 'nowrap' }} onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }} onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}>
               <CalendarPlus style={{ width: '13px', height: '13px' }} />
               Exportar
             </button>
@@ -1104,7 +1104,7 @@ const ContasAPagar = () => {
                 {recorrenciasComAlerta.length > 0 && <div className="mt-4 p-3 rounded-lg bg-warning/10 border border-warning/30">
                     <div className="flex items-center gap-2 text-warning font-medium">
                       <CalendarIcon className="h-4 w-4" />
-                      <span>Atenção: {recorrenciasComAlerta.length} recorrência(s) acabando!</span>
+                      <span>Atenção: {recorrenciasComAlerta.length} {recorrenciasComAlerta.length === 1 ? 'recorrência acabando' : 'recorrências acabando'}.</span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
                       Algumas contas recorrentes têm menos de 3 parcelas pendentes. Considere estender.
@@ -1162,7 +1162,7 @@ const ContasAPagar = () => {
                               {podeEditar && (
                                 <Button variant="outline" size="sm" onClick={() => handleEditarValorRecorrente(conta)}>
                                   <Edit className="h-3 w-3 mr-1" />
-                                  Editar Valor
+                                  Editar valor
                                 </Button>
                               )}
                               {podeEditar && (
@@ -1191,7 +1191,7 @@ const ContasAPagar = () => {
                 <DialogTrigger asChild>
                   <Button size="sm" className="h-8 text-xs px-2">
                     <Plus className="h-3.5 w-3.5 mr-1.5" />
-                    Nova Conta
+                    Nova conta
                   </Button>
                 </DialogTrigger>
               )}
@@ -1360,7 +1360,7 @@ const ContasAPagar = () => {
                       <div className="space-y-0.5">
                         <Label htmlFor="recorrente" className="font-medium flex items-center gap-2">
                           <Repeat className="h-4 w-4 text-primary" />
-                          Conta Recorrente
+                          Conta recorrente
                         </Label>
                         <p className="text-xs text-muted-foreground">
                           Provisionar automaticamente para os próximos meses
@@ -1465,7 +1465,7 @@ const ContasAPagar = () => {
           <div style={{ padding: '16px 24px', borderBottom: '1px solid rgba(142,95,207,0.08)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem', color: '#1F2937', margin: 0 }}>Contas a Pagar</h2>
+                <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem', color: '#1F2937', margin: 0 }}>Contas a pagar</h2>
                 <Badge variant="outline">{sortedContas.length} contas</Badge>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', fontSize: '0.875rem' }}>
@@ -1970,7 +1970,7 @@ const ContasAPagar = () => {
               onClick={confirmarDesmarcarRecorrente} 
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Excluir {quantidadeExcluir} conta(s)
+              Excluir {quantidadeExcluir} {quantidadeExcluir === 1 ? 'conta' : 'contas'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -2157,7 +2157,7 @@ const ContasAPagar = () => {
               <button
                 onClick={confirmarPagamento}
                 style={{ flex: 2, padding: '12px', borderRadius: '12px', border: 'none', background: 'var(--sucesso)', color: 'white', fontSize: '0.9rem', fontFamily: 'Gilroy', fontWeight: 700, cursor: 'pointer' }}>
-                Confirmar Pagamento
+                Confirmar pagamento
               </button>
             </div>
           </div>

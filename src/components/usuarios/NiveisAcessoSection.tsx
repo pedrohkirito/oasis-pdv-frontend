@@ -109,7 +109,7 @@ export function NiveisAcessoSection() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5" />
-                Níveis de Acesso Customizados
+                Níveis de acesso customizados
               </CardTitle>
               <CardDescription>
                 Crie níveis de acesso personalizados com permissões granulares por módulo
@@ -117,7 +117,7 @@ export function NiveisAcessoSection() {
             </div>
             <Button onClick={handleCreate} size="sm" className="gap-2">
               <ShieldPlus className="h-4 w-4" />
-              Novo Nível
+              Novo nível
             </Button>
           </div>
         </CardHeader>

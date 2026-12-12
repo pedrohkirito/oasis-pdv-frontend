@@ -557,7 +557,7 @@ export default function Caixa() {
                 animation: 'pulse 2s infinite',
                 display: 'inline-block',
               }} />
-              Caixa Aberto
+              Caixa aberto
             </span>
           </div>
 
@@ -780,7 +780,7 @@ export default function Caixa() {
         <div style={{ ...glassCard, padding: 28 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>
-              Vendas por Pagamento
+              Vendas por pagamento
             </h2>
             <span style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
               Distribuição do total vendido por método

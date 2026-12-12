@@ -567,7 +567,7 @@ export default function ConfigTaxas() {
             </button>
             <button onClick={handleSalvar} disabled={saving}
               style={{ padding: '9px 20px', fontSize: 13, fontWeight: 600, borderRadius: 12, border: '1px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', color: '#8E5FCF', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', opacity: saving ? 0.7 : 1 }}>
-              {saving ? 'Salvando…' : 'Salvar Configurações'}
+              {saving ? 'Salvando…' : 'Salvar configurações'}
             </button>
           </div>
         </motion.div>

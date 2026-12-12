@@ -784,7 +784,7 @@ const Clientes = () => {
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <FileSpreadsheet className="h-5 w-5" />
-                    Importar Clientes
+                    Importar clientes
                   </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -907,7 +907,7 @@ const Clientes = () => {
                   onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
                 >
                   <Plus className="h-4 w-4" />
-                  Novo Cliente
+                  Novo cliente
                 </button>
               </DialogTrigger>
             )}
@@ -1062,7 +1062,7 @@ const Clientes = () => {
                   </div>
                 </div>
                 <Button onClick={handleSalvar} className="w-full">
-                  Cadastrar Cliente
+                  Cadastrar cliente
                 </Button>
               </div>
             </DialogContent>
@@ -1174,7 +1174,7 @@ const Clientes = () => {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937' }}>
-              Clientes Cadastrados
+              Clientes cadastrados
             </h2>
             <span style={{
               background: 'rgba(142,95,207,0.08)',
@@ -1385,7 +1385,7 @@ const Clientes = () => {
                 />
               </div>
               <Button onClick={handleSalvarEdicao} className="w-full">
-                Salvar Alterações
+                Salvar alterações
               </Button>
             </div>
           </DialogContent>

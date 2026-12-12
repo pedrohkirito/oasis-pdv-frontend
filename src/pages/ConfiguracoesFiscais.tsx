@@ -330,7 +330,7 @@ export default function ConfiguracoesFiscais() {
               </div>
               <div>
                 <p style={{ fontSize: 11, fontWeight: 600, color: "#6B7280", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 4px", fontFamily: "Gilroy, sans-serif" }}>
-                  Dados da Empresa
+                  Dados da empresa
                 </p>
                 <span style={{ background: empresaFiscal ? "rgba(16,185,129,0.1)" : "rgba(245,158,11,0.1)", color: empresaFiscal ? "#10B981" : "#F59E0B", border: `1px solid ${empresaFiscal ? "rgba(16,185,129,0.2)" : "rgba(245,158,11,0.2)"}`, borderRadius: 20, padding: "3px 10px", fontSize: "0.75rem", fontWeight: 600, fontFamily: "Gilroy, sans-serif" }}>
                   {empresaFiscal ? "Configurado" : "Pendente"}
@@ -350,7 +350,7 @@ export default function ConfiguracoesFiscais() {
               </div>
               <div>
                 <p style={{ fontSize: 11, fontWeight: 600, color: "#6B7280", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 4px", fontFamily: "Gilroy, sans-serif" }}>
-                  Certificado Digital
+                  Certificado digital
                 </p>
                 <span style={{ background: empresaFiscal?.certificate_valid ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)", color: empresaFiscal?.certificate_valid ? "#10B981" : "#EF4444", border: `1px solid ${empresaFiscal?.certificate_valid ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)"}`, borderRadius: 20, padding: "3px 10px", fontSize: "0.75rem", fontWeight: 600, fontFamily: "Gilroy, sans-serif" }}>
                   {empresaFiscal?.certificate_valid ? "Válido" : "Não configurado"}
@@ -403,7 +403,7 @@ export default function ConfiguracoesFiscais() {
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0, duration: 0.4 }} style={{ ...glassCard, padding: 24 }}>
                   <p style={sectionTitleStyle}>
                     <Building2 style={{ width: 14, height: 14, color: "#8E5FCF" }} />
-                    Dados Cadastrais
+                    Dados cadastrais
                   </p>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                     <FormField control={empresaForm.control} name="cnpj" render={({ field }) => (
@@ -784,7 +784,7 @@ export default function ConfiguracoesFiscais() {
                         style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 700, borderRadius: 12, border: "none", background: saveNfceMutation.isPending ? "rgba(142,95,207,0.3)" : "var(--acao)", color: "#fff", cursor: saveNfceMutation.isPending ? "not-allowed" : "pointer", fontFamily: "Gilroy, sans-serif" }}
                       >
                         {saveNfceMutation.isPending && <Loader2 style={{ width: 16, height: 16, animation: "spin 1s linear infinite" }} />}
-                        Salvar Configurações NFC-e
+                        Salvar configurações NFC-e
                       </button>
                     </motion.div>
                   </div>

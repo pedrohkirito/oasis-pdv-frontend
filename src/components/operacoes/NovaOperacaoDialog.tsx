@@ -244,7 +244,7 @@ export function NovaOperacaoDialog({ open, onOpenChange, onCreate }: NovaOperaca
             disabled={!form.customer_name || !form.produtos}
             style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: (!form.customer_name || !form.produtos) ? 'rgba(142,95,207,0.3)' : 'var(--acao)', color: '#fff', cursor: (!form.customer_name || !form.produtos) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
           >
-            Criar Operação
+            Criar operação
           </button>
         </div>
       </DialogContent>

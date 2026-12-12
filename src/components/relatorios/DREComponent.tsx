@@ -440,7 +440,7 @@ export function DREComponent({ dataInicio, dataFim }: { dataInicio: string; data
                   {/* Despesas operacionais */}
                   <tr>
                     <td colSpan={4} style={{ padding: '12px 20px 6px', fontSize: '0.72rem', fontWeight: 600, color: '#6B7280', fontFamily: 'Gilroy', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      Despesas Operacionais
+                      Despesas operacionais
                     </td>
                   </tr>
                   {Object.entries(atual.despesasPorCategoria).map(([cat, val]) => (

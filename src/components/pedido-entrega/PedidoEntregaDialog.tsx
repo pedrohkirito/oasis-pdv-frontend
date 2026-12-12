@@ -300,7 +300,7 @@ export const PedidoEntregaDialog: React.FC<Props> = ({ open, onOpenChange, saleI
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <span style={{ fontSize: 11, fontWeight: 700, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: 2, display: 'block', marginBottom: 4 }}>
-                    Pedido de Entrega
+                    Pedido de entrega
                   </span>
                   <span style={{ fontSize: 28, fontWeight: 800, color: '#1a1a1a', display: 'block', letterSpacing: '-1px' }}>
                     #{String(pedido.order_number).padStart(5, '0')}
@@ -354,7 +354,7 @@ export const PedidoEntregaDialog: React.FC<Props> = ({ open, onOpenChange, saleI
                 return (
                   <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 8, padding: '20px 24px', marginBottom: 28 }}>
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: 16, paddingBottom: 10, borderBottom: '1px solid #E5E7EB' }}>
-                      Dados do Cliente
+                      Dados do cliente
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 24px' }}>
                       {campos.map((c, i) => (

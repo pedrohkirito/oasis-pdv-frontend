@@ -902,7 +902,7 @@ const NotasFiscais = () => {
             style={{ background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(30px)', WebkitBackdropFilter: 'blur(30px)', border: '1px solid rgba(142,95,207,0.15)', borderRadius: 24, boxShadow: '0 25px 80px rgba(71,17,143,0.2)', width: '100%', maxWidth: 440, overflow: 'hidden' }}>
             <div style={{ padding: '24px 24px 20px', borderBottom: '1px solid rgba(142,95,207,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
-                Cancelar Nota Fiscal
+                Cancelar nota fiscal
               </h2>
               <button onClick={() => setConfirmarCancelarOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.6)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6B7280' }}>
                 <X style={{ width: 14, height: 14 }} />
@@ -982,7 +982,7 @@ const NotasFiscais = () => {
                 style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: cancelando || motivoCancelamento.trim().length < 15 ? 'rgba(239,68,68,0.3)' : 'var(--erro)', color: '#fff', cursor: cancelando || motivoCancelamento.trim().length < 15 ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
                 {cancelando && <Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} />}
-                Confirmar Cancelamento
+                Confirmar cancelamento
               </button>
             </div>
           </motion.div>
@@ -1000,7 +1000,7 @@ const NotasFiscais = () => {
                   <Ban style={{ width: 16, height: 16, color: '#F59E0B' }} />
                 </div>
                 <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
-                  Inutilizar Numeração
+                  Inutilizar numeração
                 </h2>
               </div>
               <button onClick={() => setInutilizarDialogOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.6)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6B7280' }}>
@@ -1054,7 +1054,7 @@ const NotasFiscais = () => {
                 style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: inutilizando || !numeroInicial || !numeroFinal || justificativaInut.trim().length < 15 ? 'rgba(142,95,207,0.3)' : 'var(--acao)', color: '#fff', cursor: inutilizando || !numeroInicial || !numeroFinal || justificativaInut.trim().length < 15 ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
                 {inutilizando && <Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} />}
-                Confirmar Inutilização
+                Confirmar inutilização
               </button>
             </div>
           </motion.div>

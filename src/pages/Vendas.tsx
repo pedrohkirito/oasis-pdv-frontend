@@ -1631,7 +1631,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                 onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
               >
                 <Plus className="h-4 w-4" />
-                Nova Venda
+                Nova venda
               </button>
             )}
             <NovaVendaDialog
@@ -2557,7 +2557,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               disabled={motivoCancelamento.trim().length < 15}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Confirmar Cancelamento
+              Confirmar cancelamento
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -2611,7 +2611,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5" />
-              Criar Operação
+              Criar operação
             </DialogTitle>
           </DialogHeader>
           {vendaParaOperacao && (
@@ -2659,7 +2659,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                   disabled={!operacaoManualStatus || criandoOperacao}
                 >
                   {criandoOperacao ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <ClipboardList className="h-4 w-4 mr-2" />}
-                  Criar Operação
+                  Criar operação
                 </Button>
               </div>
             </div>

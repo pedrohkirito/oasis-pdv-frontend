@@ -572,7 +572,7 @@ const Comissoes = () => {
                 }}
               >
                 <Target style={{ width: 14, height: 14 }} />
-                Configurar Metas
+                Configurar metas
               </button>
             )}
 
@@ -690,7 +690,7 @@ const Comissoes = () => {
               fontFamily: 'Gilroy, sans-serif', color: '#1F2937',
             }}>
               <Target style={{ width: 18, height: 18, color: '#8E5FCF' }} />
-              Metas do Mês
+              Metas do mês
             </h2>
             <div style={{
               display: 'grid',
@@ -739,7 +739,7 @@ const Comissoes = () => {
                 <TrendingUp style={{ width: 16, height: 16, color: '#fff' }} />
               </div>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-                Evolução de Comissões
+                Evolução de comissões
               </h3>
             </div>
             <div style={{ padding: '20px 24px', height: 280 }}>
@@ -790,7 +790,7 @@ const Comissoes = () => {
                   <Award style={{ width: 16, height: 16, color: '#fff' }} />
                 </div>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-                  Ranking do Período
+                  Ranking do período
                 </h3>
               </div>
               <span style={{
@@ -961,7 +961,7 @@ const Comissoes = () => {
                   Data
                 </span>
                 <span style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 600, fontFamily: 'Gilroy, sans-serif', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>
-                  Valor Venda
+                  Valor venda
                 </span>
                 <span style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 600, fontFamily: 'Gilroy, sans-serif', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'center' }}>
                   %

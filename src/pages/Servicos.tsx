@@ -407,7 +407,7 @@ const Servicos = () => {
                 style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: '#fff', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
               >
                 <Plus style={{ width: '16px', height: '16px' }} />
-                Novo Serviço
+                Novo serviço
               </button>
             )}
           </div>

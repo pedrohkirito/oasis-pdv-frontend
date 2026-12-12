@@ -409,7 +409,7 @@ export default function CurvaABCComponent({ dataInicio, dataFim }: { dataInicio:
             <div style={{ padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(142,95,207,0.08)' }}>
               <div>
                 <p style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>
-                  Ranking Completo
+                  Ranking completo
                 </p>
                 <p style={{ fontSize: '0.8rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: '2px 0 0' }}>
                   {produtosFiltrados.length} produtos

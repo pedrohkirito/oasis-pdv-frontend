@@ -237,7 +237,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
             color: 'var(--titulo)',
             margin: 0,
           }}>
-            Novo Orçamento
+            Novo orçamento
           </h2>
         </div>
 

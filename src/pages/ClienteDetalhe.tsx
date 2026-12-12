@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Edit, Loader2, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PageTransition } from '@/components/layout/PageTransition';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ClienteEditarDialog } from '@/components/clientes/ClienteEditarDialog';
 import { AssinaturasSection } from '@/components/clientes/AssinaturasSection';
@@ -63,7 +62,7 @@ export default function ClienteDetalhe() {
   const c = dados?.cliente;
 
   return (
-    <PageTransition>
+    <>
       <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #FAFAFC 0%, #F0EAFA 50%, #FAFAFC 100%)', position: 'relative' }}>
         <div style={{
           position: 'fixed', top: '-200px', left: '-200px', width: '600px', height: '600px', borderRadius: '50%',
@@ -144,6 +143,6 @@ export default function ClienteDetalhe() {
           )}
         </div>
       </div>
-    </PageTransition>
+    </>
   );
 }

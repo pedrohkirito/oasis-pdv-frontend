@@ -98,21 +98,21 @@ function ContaRow({
           ? <Folder size={15} className="text-brand shrink-0" />
           : <FileText size={15} className="text-muted-foreground shrink-0" />}
 
-        <span className="font-mono text-xs text-muted-foreground shrink-0 w-16">{conta.code}</span>
-        <span className={`truncate text-sm ${conta.active ? 'text-foreground' : 'text-muted-foreground line-through'}`}>
+        <span className="font-mono text-xs text-muted-foreground shrink-0 sm:w-16">{conta.code}</span>
+        <span className={`min-w-0 break-words text-sm ${conta.active ? 'text-foreground' : 'text-muted-foreground line-through'}`}>
           {conta.name}
         </span>
         {!conta.active && <Badge variant="outline" className="shrink-0 text-xs">Inativa</Badge>}
-        {conta.padrao && <Badge variant="outline" className="shrink-0 text-xs border-brand/30 text-brand">Padrão</Badge>}
+        {conta.padrao && <Badge variant="outline" className="hidden sm:inline-flex shrink-0 text-xs border-brand/30 text-brand">Padrão</Badge>}
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <Badge variant="outline" className={`text-xs ${TIPO_BADGE_CLASS[conta.kind]}`}>
+        <Badge variant="outline" className={`hidden sm:inline-flex text-xs ${TIPO_BADGE_CLASS[conta.kind]}`}>
           {TIPO_LABEL[conta.kind]}
         </Badge>
         {(pode('financeiro', 'edit') || pode('financeiro', 'delete')) && <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100">
+            <Button variant="ghost" size="icon" className="h-7 w-7 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100">
               <Pencil size={13} />
             </Button>
           </DropdownMenuTrigger>
@@ -374,14 +374,14 @@ export default function PlanoContas() {
         </div>
         {pode('financeiro', 'create') && (
           <Button onClick={() => setModalNova(true)} className="gap-2 shrink-0">
-            <Plus size={16} /> Nova Conta
+            <Plus size={16} /> Nova conta
           </Button>
         )}
       </div>
 
       {/* Filtro por kind */}
       <div className="mb-4 flex items-center gap-3">
-        <Label className="!mb-0 text-xs text-muted-foreground">Filtrar por kind</Label>
+        <Label className="!mb-0 text-xs text-muted-foreground">Filtrar por tipo</Label>
         <Select value={filtroTipo} onValueChange={v => setFiltroTipo(v as typeof filtroTipo)}>
           <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -424,7 +424,9 @@ export default function PlanoContas() {
         onCriar={criarConta}
       />
 
+      {/* key: sem ela o formulário nasce vazio, antes de haver conta. */}
       <ModalEditarConta
+        key={editando?.id ?? 'nenhuma'}
         conta={editando}
         onClose={() => setEditando(null)}
         onSalvar={atualizarConta}

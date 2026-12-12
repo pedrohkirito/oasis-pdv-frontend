@@ -131,6 +131,7 @@ export function useContasBancarias() {
 
     if (!error) {
       buscarMovimentacoes(contaId)
+      buscarContas()
       return { error: null, importadas: novas.length }
     }
 
@@ -161,42 +162,16 @@ export function useContasBancarias() {
     descricao: string,
     data: string
   ) => {
-    const { error } = await (api
-      .from('transferencias_bancarias' as any)
-      .insert({
-        company_id: companyId,
-        source_account_id: contaOrigemId,
-        destination_account_id: contaDestinoId,
-        valor,
-        descricao,
-        transferred_on: data,
-      } as any) as any)
-
-    if (!error) {
-      await (api.from('movimentacoes_bancarias' as any).insert([
-        {
-          company_id: companyId,
-          account_id: contaOrigemId,
-          kind: 'debito',
-          valor,
-          descricao: `Transferência para: ${descricao}`,
-          moved_on: data,
-          origem: 'manual',
-          reconciliation_status: 'conciliado',
-        },
-        {
-          company_id: companyId,
-          account_id: contaDestinoId,
-          kind: 'credito',
-          valor,
-          descricao: `Transferência de: ${descricao}`,
-          moved_on: data,
-          origem: 'manual',
-          reconciliation_status: 'conciliado',
-        },
-      ] as any) as any)
-      buscarContas()
-    }
+    // Uma chamada só: registro, movimentações e saldos mudam juntos ou nada muda.
+    const { error } = await (api.rpc('transfer_between_accounts', {
+      p_company_id: companyId,
+      p_source: contaOrigemId,
+      p_destination: contaDestinoId,
+      p_amount: valor,
+      p_description: descricao,
+      p_date: data,
+    }) as any)
+    if (!error) buscarContas()
     return { error }
   }
 

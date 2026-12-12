@@ -16,18 +16,21 @@ import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem'
 import { descreverRegra, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia'
 import { isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos'
 import { buscarOpcoes } from '@/lib/opcoes-servico'
+import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao'
 import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Cliente { id: string; name: string; phone: string | null; email: string | null }
-interface Produto  { id: string; name: string; price: number; stock: number | null; code: string | null; kind?: string; recurring?: boolean; recurrence_kind?: string | null; recurrence_rule?: RegraRecorrencia | null }
+interface Produto  { id: string; name: string; price: number; stock: number | null; code: string | null; kind?: string; recurring?: boolean; recurrence_kind?: string | null; recurrence_rule?: RegraRecorrencia | null; has_variants?: boolean | null }
 
 interface ItemOrcamento {
   _key: string
   product_id: string | null
   product_name: string
   variacao: string
+  /** Variação do cadastro: a conversão em venda baixa o estoque dela. */
+  variant_id: string | null
   quantidade: number
   unit_price: number
   item_discount: number
@@ -52,6 +55,7 @@ const novaLinha = (): ItemOrcamento => ({
   product_id: null,
   product_name: '',
   variacao: '',
+  variant_id: null,
   quantidade: 1,
   unit_price: 0,
   item_discount: 0,
@@ -81,6 +85,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
   const [itens,            setItens]            = useState<ItemOrcamento[]>([novaLinha()])
 
   const [aConfigurar, setAConfigurar] = useState<(ServicoAConfigurar & { key: string }) | null>(null)
+  const [aVariar, setAVariar] = useState<{ key: string; nome: string; preco: number; variacoes: VariacaoVenda[] } | null>(null)
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
 
@@ -95,7 +100,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
       const pageSize = 1000;
       let hasMore = true;
       while (hasMore) {
-        const { data } = await api.from('product').select('id, name, price, stock, code, kind, recurring, recurrence_kind, recurrence_rule').eq('company_id', companyId).eq('active', true).order('name').range(from, from + pageSize - 1);
+        const { data } = await api.from('product').select('id, name, price, stock, code, kind, recurring, recurrence_kind, recurrence_rule, has_variants').eq('company_id', companyId).eq('active', true).order('name').range(from, from + pageSize - 1);
         all = all.concat(data || []);
         hasMore = (data?.length || 0) === pageSize;
         from += pageSize;
@@ -132,11 +137,23 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
       product_name: p.name,
       unit_price: p.preco,
       options: null,
+      variant_id: null,
+      // O texto de uma variação escolhida antes não vale para o produto novo.
+      ...(itens.find(i => i._key === key)?.variant_id ? { variacao: '' } : {}),
       recurrence_rule: isServico(p) && p.recurring ? p.recurrence_rule ?? null : null,
       // Serviço recorrente: a periodicidade vai para o PDF pela coluna de variação.
       ...(isServico(p) && p.recurring ? { variacao: p.recurrence_rule ? descreverRegra(p.recurrence_rule) : `Cobrança ${labelRecorrencia(p.recurrence_kind).toLowerCase()}` } : {}),
     })
-    if (!isServico(p)) return
+    if (!isServico(p)) {
+      if (!p.has_variants) return
+      try {
+        const variacoes = await buscarVariacoes(p.id)
+        if (variacoes.length > 0) setAVariar({ key, nome: p.name, preco: Number(p.price), variacoes })
+      } catch {
+        toast({ title: 'Erro ao carregar as variações do produto', variant: 'destructive' })
+      }
+      return
+    }
     try {
       const opcoes = await buscarOpcoes(p.id)
       if (opcoes.length > 0) setAConfigurar({ key, nome: p.name, preco: Number(p.price), opcoes })
@@ -189,6 +206,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
       product_id: i.product_id,
       product_name: i.product_name,
       variacao: i.variacao || null,
+      variant_id: i.variant_id,
       quantidade: i.quantidade,
       unit_price: i.unit_price,
       item_discount: i.item_discount,
@@ -515,6 +533,20 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
           </div>
         </div>
       </DialogContent>
+      {aVariar && (
+        <SeletorVariacao
+          nome={aVariar.nome}
+          preco={aVariar.preco}
+          variacoes={aVariar.variacoes}
+          rotuloConfirmar="Adicionar ao orçamento"
+          permitirSemEstoque
+          onCancelar={() => setAVariar(null)}
+          onConfirmar={(v) => {
+            atualizarItem(aVariar.key, { variant_id: v.id, variacao: rotuloVariacao(v), unit_price: v.preco ?? aVariar.preco })
+            setAVariar(null)
+          }}
+        />
+      )}
       {aConfigurar && (
         <ConfiguradorServico
           servico={aConfigurar}
@@ -611,7 +643,7 @@ function ItemRow({
       </td>
       <td className="order-3 col-span-4 min-w-0 sm:px-1.5 sm:py-2">
         <RotuloCelular>Variação</RotuloCelular>
-        <Input value={item.variacao} onChange={e => onUpdate({ variacao: e.target.value })} placeholder="Ex: M / Preto" className="h-8 text-xs" style={{ fontFamily: 'Gilroy' }} />
+        <Input value={item.variacao} readOnly={!!item.variant_id} title={item.variant_id ? 'Para trocar a variação, escolha o produto de novo' : undefined} onChange={e => onUpdate({ variacao: e.target.value })} placeholder="Ex: M / Preto" className="h-8 text-xs" style={{ fontFamily: 'Gilroy' }} />
       </td>
       <td className="order-4 col-span-2 min-w-0 sm:px-1.5 sm:py-2">
         <RotuloCelular>Qtd</RotuloCelular>

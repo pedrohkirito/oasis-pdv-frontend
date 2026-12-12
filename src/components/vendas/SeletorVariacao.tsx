@@ -33,12 +33,14 @@ const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
 /** Monte só quando houver produto a escolher: a seleção nasce vazia a cada abertura. */
-export function SeletorVariacao({ nome, preco, variacoes, rotuloConfirmar, onCancelar, onConfirmar }: {
+export function SeletorVariacao({ nome, preco, variacoes, rotuloConfirmar, permitirSemEstoque = false, onCancelar, onConfirmar }: {
   nome: string;
   preco: number;
   /** `estoque` já deve ser o que ainda pode ser vendido. */
   variacoes: VariacaoVenda[];
   rotuloConfirmar: string;
+  /** Orçamento: pode oferecer o que ainda vai chegar; o estoque é conferido na conversão. */
+  permitirSemEstoque?: boolean;
   onCancelar: () => void;
   onConfirmar: (variacao: VariacaoVenda) => void;
 }) {
@@ -58,16 +60,17 @@ export function SeletorVariacao({ nome, preco, variacoes, rotuloConfirmar, onCan
             <div className="grid gap-2">
               {variacoes.map(v => {
                 const semEstoque = v.estoque <= 0;
+                const bloqueada = semEstoque && !permitirSemEstoque;
                 return (
                   <button
                     key={v.id}
                     type="button"
-                    disabled={semEstoque}
+                    disabled={bloqueada}
                     onClick={() => setSelecionada(v)}
                     className={`flex items-center justify-between w-full px-4 py-3 rounded-lg border text-sm transition-all ${
                       selecionada?.id === v.id
                         ? 'border-primary bg-primary/10 text-primary font-semibold'
-                        : semEstoque
+                        : bloqueada
                         ? 'border-border bg-muted/30 text-muted-foreground opacity-50 cursor-not-allowed'
                         : 'border-border hover:border-primary/50 hover:bg-muted/40'
                     }`}

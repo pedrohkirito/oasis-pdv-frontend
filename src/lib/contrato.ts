@@ -28,16 +28,16 @@ export function resumoContrato({ valorVenda, antesDoGeral, itens }: DadosContrat
   for (const item of itens) {
     const periodos = Number(item.periodos) || 1;
     maximo = Math.max(maximo, periodos);
-    // Arredonda por item, como o servidor: as linhas do mesmo serviço são somadas depois.
-    const cobrado = centavos(item.liquido * fator);
+    // Sem arredondar por item, como o servidor: o arredondamento é do total de cada vencimento.
+    const cobrado = item.liquido * fator;
     for (let n = 2; n <= periodos; n += 1) {
       const chave = item.datas?.[n - 1] ?? n;
-      porPeriodo.set(chave, centavos((porPeriodo.get(chave) ?? 0) + cobrado));
+      porPeriodo.set(chave, (porPeriodo.get(chave) ?? 0) + cobrado);
     }
   }
   if (maximo <= 1) return null;
 
-  const valores = [...porPeriodo.values()];
+  const valores = [...porPeriodo.values()].map(centavos);
   const proximas = centavos(valores.reduce((soma, valor) => soma + valor, 0));
   return {
     quantidade: valores.length,

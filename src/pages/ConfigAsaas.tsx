@@ -1,5 +1,6 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useEffect, useState } from 'react';
-import { Loader2, Plug } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { asaas, type AsaasAmbiente, type AsaasConfig } from '@/lib/asaas';
 import { Input } from '@/components/ui/input';
@@ -46,10 +47,7 @@ export default function ConfigAsaas() {
 
   return (
     <div className="p-6 max-w-xl mx-auto flex flex-col gap-6">
-      <div className="flex items-center gap-2">
-        <Plug size={20} className="text-primary" />
-        <h1 className="text-xl font-bold">Integração Asaas</h1>
-      </div>
+      <PageHeader title="Integração Asaas" />
 
       {loading ? (
         <Loader2 className="animate-spin" />

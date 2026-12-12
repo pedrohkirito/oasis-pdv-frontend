@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -517,15 +518,7 @@ const Metas = () => {
           {/* Header */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
             <div>
-              <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
-                Oasis › Metas de Vendas
-              </p>
-              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
-                Metas de Vendas
-              </h1>
-              <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
-                Configure e acompanhe as metas da sua loja
-              </p>
+              <PageHeader title="Metas de vendas" subtitle="Configure e acompanhe as metas da sua loja" />
             </div>
             <button
               onClick={() => setNovaOpen(true)}

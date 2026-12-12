@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useMemo } from 'react';
 import {
   FileEdit, CheckCircle, Truck, PackageOpen, PackageCheck,
@@ -485,15 +486,7 @@ export default function PedidosCompra() {
           {/* ── Header ─────────────────────────────────────────────────────── */}
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
             <div>
-              <p style={{ fontSize: 12, color: '#8E5FCF', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>
-                PDV › Pedidos de Compra
-              </p>
-              <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--titulo)', margin: 0, lineHeight: 1.2 }}>
-                Pedidos de Compra
-              </h1>
-              <p style={{ fontSize: 14, color: '#6B7280', marginTop: 6 }}>
-                Gestão de compras e reposição de estoque
-              </p>
+              <PageHeader title="Pedidos de compra" subtitle="Gestão de compras e reposição de estoque" />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {/* View toggle */}

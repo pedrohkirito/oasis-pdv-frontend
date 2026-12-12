@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -100,6 +101,8 @@ const Servicos = () => {
   // null enquanto as opções do serviço em edição não carregaram: salvar não pode apagá-las.
   const [opcoesSalvas, setOpcoesSalvas] = useState<OpcaoServico[] | null>([]);
   const [categoriasOpen, setCategoriasOpen] = useState(false);
+  // Categorias abertas pelo formulário do serviço: a criada já fica selecionada.
+  const [categoriaDoForm, setCategoriaDoForm] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<Servico | null>(null);
 
   useEffect(() => {
@@ -379,15 +382,7 @@ const Servicos = () => {
           {/* Cabeçalho */}
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
             <div>
-              <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
-                Oasis › Serviços
-              </p>
-              <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, color: 'var(--titulo)', margin: 0 }}>
-                Serviços
-              </h1>
-              <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
-                Serviços avulsos e recorrentes vendidos pela loja
-              </p>
+              <PageHeader title="Serviços" subtitle="Serviços avulsos e recorrentes vendidos pela loja" />
             </div>
             {podeGerenciar && (
               <button
@@ -575,6 +570,8 @@ const Servicos = () => {
             </div>
             <div className="space-y-2">
               <Label>Categoria</Label>
+              <div className="flex flex-wrap gap-2">
+              <div className="min-w-[12rem] flex-1">
               <Select value={form.categoria || 'nenhuma'} onValueChange={(v) => setForm({ ...form, categoria: v === 'nenhuma' ? '' : v })}>
                 <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
@@ -582,6 +579,14 @@ const Servicos = () => {
                   {categoriasUsadas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
+              </div>
+              {podeGerenciar && companyId && (
+                <Button type="button" variant="outline" className="gap-2" onClick={() => { setCategoriaDoForm(true); setCategoriasOpen(true); }}>
+                  <Plus className="h-4 w-4" />
+                  Nova categoria
+                </Button>
+              )}
+              </div>
             </div>
 
             <div className="rounded-lg border p-3 sm:p-4">
@@ -637,7 +642,17 @@ const Servicos = () => {
       {companyId && (
         <GerenciarCategoriasDialog
           open={categoriasOpen}
-          onOpenChange={setCategoriasOpen}
+          onOpenChange={(aberto) => {
+            setCategoriasOpen(aberto);
+            if (!aberto) setCategoriaDoForm(false);
+          }}
+          iniciarAdicionando={categoriaDoForm}
+          onCriada={(nome) => {
+            if (!categoriaDoForm) return;
+            setForm((atual) => ({ ...atual, categoria: nome }));
+            setCategoriaDoForm(false);
+            setCategoriasOpen(false);
+          }}
           companyId={companyId}
           tipo="servico"
           onCategoriasChange={() => { fetchCategorias(); fetchServicos(); }}

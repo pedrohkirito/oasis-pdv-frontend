@@ -36,6 +36,10 @@ interface GerenciarCategoriasDialogProps {
   onCategoriasChange: () => void;
   /** Produtos e serviços têm categorias separadas na mesma tabela. */
   tipo?: 'produto' | 'servico';
+  /** Aberto de dentro de um cadastro: já no campo de nova categoria. */
+  iniciarAdicionando?: boolean;
+  /** Recebe o nome da categoria criada. */
+  onCriada?: (nome: string) => void;
 }
 
 const DEFAULT_COLORS = [
@@ -50,6 +54,8 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
   companyId,
   onCategoriasChange,
   tipo = 'produto',
+  iniciarAdicionando = false,
+  onCriada,
 }) => {
   const rotuloItens = tipo === 'servico' ? 'serviço(s)' : 'produto(s)';
   const { toast } = useToast();
@@ -65,7 +71,10 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (open) fetchCategorias();
+    if (!open) return;
+    setAdding(iniciarAdicionando);
+    setNovaCategoria('');
+    fetchCategorias();
   }, [open, companyId, tipo]);
 
   const fetchCategorias = async () => {
@@ -118,6 +127,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
         } else throw error;
         return;
       }
+      onCriada?.(novaCategoria.trim());
       setNovaCategoria('');
       setNovaCor(DEFAULT_COLORS[Math.floor(Math.random() * DEFAULT_COLORS.length)]);
       setAdding(false);
@@ -219,7 +229,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[520px] max-h-[80vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Gerenciar Categorias</DialogTitle>
+          <DialogTitle>Gerenciar categorias</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1">
@@ -236,7 +246,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
               <div
                 key={cat.id}
                 className={cn(
-                  "flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors",
+                  "flex items-center gap-1.5 p-3 rounded-lg border bg-card transition-colors sm:gap-3",
                   !cat.active && "opacity-60"
                 )}
               >
@@ -267,8 +277,8 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
                       className="w-4 h-4 rounded-full shrink-0"
                       style={{ backgroundColor: cat.cor || '#6b7280' }}
                     />
-                    <span className="flex-1 text-sm font-medium">{cat.name}</span>
-                    <Badge variant="outline" className="text-xs">
+                    <span className="min-w-0 flex-1 break-words text-sm font-medium">{cat.name}</span>
+                    <Badge variant="outline" className="hidden whitespace-nowrap text-xs min-[440px]:inline-flex">
                       {produtoCount[cat.name] || 0} {rotuloItens}
                     </Badge>
                     <Switch
@@ -316,7 +326,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
         ) : (
           <Button variant="outline" onClick={() => setAdding(true)} className="w-full">
             <Plus className="h-4 w-4 mr-2" />
-            Nova Categoria
+            Nova categoria
           </Button>
         )}
       </DialogContent>

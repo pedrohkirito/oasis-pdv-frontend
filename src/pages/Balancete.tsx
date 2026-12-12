@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useMemo, useEffect } from 'react'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { Download, ChevronDown, ChevronRight, Folder, FileText, CheckCircle2, AlertTriangle } from 'lucide-react'
@@ -150,11 +151,7 @@ export default function Balancete() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <p className="text-xs text-muted-foreground mb-1">Oasis › Financeiro › Balancete</p>
-          <h1 className="text-2xl font-bold text-[color:var(--titulo)]">Balancete</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Totais de débito, crédito e saldo por conta no período.
-          </p>
+          <PageHeader title="Balancete" subtitle="Totais de débito, crédito e saldo por conta no período." />
         </div>
         <Button onClick={exportarCSV} variant="outline" className="gap-2 shrink-0">
           <Download size={16} /> Exportar CSV

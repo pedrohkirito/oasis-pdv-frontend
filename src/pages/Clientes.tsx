@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useRef } from 'react';
 import { ClienteComprasDialog } from '@/components/clientes/ClienteComprasDialog';
 import { Button } from '@/components/ui/button';
@@ -747,18 +748,7 @@ const Clientes = () => {
         {/* Oasis Header */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: '6px' }}>
-              Oasis › Clientes
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              color: 'var(--titulo)', lineHeight: 1.2,
-            }}>
-              Clientes
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: '4px' }}>
-              Cadastro e histórico de clientes
-            </p>
+            <PageHeader title="Clientes" subtitle="Cadastro e histórico de clientes" />
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>

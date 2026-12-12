@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { CreditCard, Percent, ChevronDown, Calculator, BarChart2, TrendingDown, Banknote, X, QrCode, FileText } from 'lucide-react';
@@ -557,15 +558,7 @@ export default function ConfigTaxas() {
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
-              Oasis › Configurações › Taxa Maquininha
-            </p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, color: 'var(--titulo)' }}>
-              Taxa da Maquininha
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy, sans-serif', margin: '6px 0 0' }}>
-              Configure as taxas por bandeira e parcelamento
-            </p>
+            <PageHeader title="Taxa da maquininha" subtitle="Configure as taxas por bandeira e parcelamento" />
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button onClick={() => setModalOpen(true)}

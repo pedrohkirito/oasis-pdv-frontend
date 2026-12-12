@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -672,18 +673,7 @@ const Index = () => {
             className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
           >
             <div>
-              <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: '6px' }}>
-                Painel
-              </p>
-              <h1 style={{
-                fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-                color: 'var(--titulo)', lineHeight: 1.2,
-              }}>
-                {saudacao}
-              </h1>
-              <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: '4px' }}>
-                Visão geral do seu negócio
-              </p>
+              <PageHeader title={saudacao} subtitle="Visão geral do seu negócio" />
             </div>
 
           </motion.div>

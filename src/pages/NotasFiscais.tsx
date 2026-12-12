@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect } from 'react';
 import { abrirUrlExterna } from '@/lib/abrirUrl';
 import { registrarErro } from '@/lib/logSeguro';
@@ -603,15 +604,7 @@ const NotasFiscais = () => {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <p style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500, marginBottom: 4, fontFamily: 'Gilroy, sans-serif' }}>
-              Oasis › Notas Fiscais
-            </p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, margin: '0 0 4px 0', fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
-              Notas Fiscais
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-              Emissão e gerenciamento de NFC-e
-            </p>
+            <PageHeader title="Notas fiscais" subtitle="Emissão e gerenciamento de NFC-e" />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <button

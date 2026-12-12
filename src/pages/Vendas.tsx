@@ -47,13 +47,16 @@ import { registrarErro } from '@/lib/logSeguro';
 import { KANBAN_COLUMNS, KanbanStatus } from '@/hooks/useOperacoes';
 import { Switch } from '@/components/ui/switch';
 import { ChevronDown, Wrench, Repeat } from 'lucide-react';
-import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos';
+import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos';
 import { buscarOpcoes } from '@/lib/opcoes-servico';
 import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico';
 import { useFormasPagamento } from '@/hooks/useFormasPagamento';
 import { comValoresAtuais } from '@/lib/formas-pagamento';
 import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
+import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem';
+import { usePrimeiroVencimento } from '@/hooks/usePrimeiroVencimento';
+import { agendaDoItem, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 import { VendaDetailAccordion } from '@/components/vendas/VendaDetailAccordion';
 interface Venda {
@@ -97,6 +100,7 @@ interface Produto {
   tipo?: string;
   recorrente?: boolean;
   recurrence_kind?: string | null;
+  recurrence_rule?: RegraRecorrencia | null;
 }
 interface ItemVenda {
   /** Chave própria na edição: o mesmo serviço pode aparecer com configurações diferentes. */
@@ -114,6 +118,8 @@ interface ItemVenda {
   observacao: string;
   obs_aberta: boolean;
   recurrence_periods?: number | null;
+  recurrence_kind?: string | null;
+  recurrence_rule?: RegraRecorrencia | null;
 }
 interface Cliente {
   id: string;
@@ -623,7 +629,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     const {
       data,
       error
-    } = await api.from('product').select('id, name, code, price, stock, active, category, has_variants, kind, recurring, recurrence_kind').eq('active', true).eq('company_id', companyId).order('name', {
+    } = await api.from('product').select('id, name, code, price, stock, active, category, has_variants, kind, recurring, recurrence_kind, recurrence_rule').eq('active', true).eq('company_id', companyId).order('name', {
       ascending: true
     });
     if (!error) {
@@ -650,6 +656,13 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const editDescontoGeralReais = editDescontoTipo === 'percentual'
     ? editValorTotalItens * (editVenda.desconto || 0) / 100
     : editVenda.desconto || 0;
+  // A repetição conta a partir do 1º vencimento, que depende da forma de pagamento.
+  const inicioCobrancasEdit = usePrimeiroVencimento(
+    companyId,
+    format(editDataVenda ?? new Date(), 'yyyy-MM-dd'),
+    editVenda.payment_method,
+    editingVenda?.cardBrand ?? '',
+  );
   const totalBloqueado = !podeMudarTotalEVendedor
     && totalMudou(editTotalInicial, totalDaVenda(editItensVenda, editAvulso, editVenda.desconto || 0, editDescontoTipo));
 
@@ -666,6 +679,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     discount_kind: 'percentual',
     observacao: '',
     obs_aberta: false,
+    recurrence_kind: produto.recorrente ? produto.recurrence_kind : null,
+    recurrence_rule: isServico(produto) && produto.recorrente ? produto.recurrence_rule ?? null : null,
     recurrence_periods: isServico(produto) && produto.recorrente
       ? PERIODOS_PADRAO[produto.recurrence_kind as RecorrenciaTipo] ?? 1
       : null,
@@ -802,7 +817,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
 
     const itensRes = await api
       .from('sale_item')
-      .select('product_id, variant_id, quantity, unit_price, unit_cost, subtotal, discount, discount_kind, note, recurrence_periods, options')
+      .select('product_id, variant_id, quantity, unit_price, unit_cost, subtotal, discount, discount_kind, note, recurrence_periods, recurrence_rule, options')
       .eq('sale_id', venda.id);
     if (itensRes.error) {
       // Abrir sem os itens e salvar apagaria a venda.
@@ -874,6 +889,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           observacao: item.note || '',
           obs_aberta: false,
           recurrence_periods: item.recurrence_periods != null ? Number(item.recurrence_periods) : null,
+          recurrence_rule: item.recurrence_rule ?? null,
+          recurrence_kind: produto?.recurrence_kind ?? null,
         };
       });
       setEditItensVenda(itensComNomes);
@@ -885,6 +902,13 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     setEditDialogOpen(true);
   };
   const handleSalvarEdicao = async () => {
+    const erroRecorrencia = editItensVenda
+      .map(item => (item.recurrence_rule ? validarRegra(item.recurrence_rule, inicioCobrancasEdit) : null))
+      .find(Boolean);
+    if (erroRecorrencia) {
+      toast({ title: 'Confira a repetição', description: erroRecorrencia, variant: 'destructive' });
+      return;
+    }
     if (!editingVenda || !editVenda.customer_name || !editVenda.payment_method || !editDataVenda || !user) {
       toast({
         title: "Erro",
@@ -996,7 +1020,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           note: item.observacao || null,
           unit_cost: item.unit_cost ?? null,
           options: item.options ?? null,
-          recurrence_periods: item.recurrence_periods ?? null,
+          recurrence_periods: item.recurrence_rule
+            ? agendaDoItem(item, inicioCobrancasEdit).periodos
+            : item.recurrence_periods ?? null,
+          recurrence_rule: item.recurrence_rule ?? null,
         };
       });
       const { error: insertError } = await api.from('sale_item').insert(itensParaInserir);
@@ -2274,17 +2301,12 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                               const prod = produtos.find(p => p.id === item.product_id);
                               if (!isServico(prod) || !prod?.recorrente) return null;
                               return (
-                                <label className="flex flex-wrap items-center gap-1.5 whitespace-nowrap text-xs text-sky-700 mt-1">
-                                  <Repeat className="h-3 w-3" />
-                                  Cobrar por
-                                  <input
-                                    type="number" min={1} max={120}
-                                    value={item.recurrence_periods ?? 1}
-                                    onChange={e => updateEditItemField(item.linha!, { recurrence_periods: Math.max(1, Math.min(120, parseInt(e.target.value) || 1)) })}
-                                    style={{ width: '52px', border: '1px solid rgba(14,165,233,0.4)', borderRadius: '6px', padding: '1px 4px', textAlign: 'center' }}
-                                  />
-                                  períodos ({labelRecorrencia(prod.recurrence_kind).toLowerCase()})
-                                </label>
+                                <RecorrenciaItem
+                                  item={{ ...item, recurrence_kind: prod.recurrence_kind }}
+                                  inicio={inicioCobrancasEdit}
+                                  regraDoCadastro={prod.recurrence_rule}
+                                  onChange={parte => updateEditItemField(item.linha!, parte)}
+                                />
                               );
                             })()}
                           </div>
@@ -2403,7 +2425,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                     antesDoGeral={editValorTotalItens}
                     itens={editItensVenda.map(item => ({
                       liquido: item.subtotal - descontoDoItem(item),
-                      periodos: item.recurrence_periods,
+                      ...agendaDoItem(item, inicioCobrancasEdit),
                     }))}
                   />
                 </div>

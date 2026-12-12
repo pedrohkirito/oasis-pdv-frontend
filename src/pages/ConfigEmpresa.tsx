@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Building2, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useToast } from '@/hooks/use-toast';
 import { empresaApi, RAMO_OPCOES, type RamoEmpresa } from '@/lib/clientes';
 import { cn } from '@/lib/utils';
@@ -34,10 +35,7 @@ export default function ConfigEmpresa() {
 
   return (
     <div className="p-6 max-w-xl mx-auto flex flex-col gap-6">
-      <div className="flex items-center gap-2">
-        <Building2 size={20} className="text-primary" />
-        <h1 className="text-xl font-bold">Empresa</h1>
-      </div>
+      <PageHeader title="Empresa" />
 
       {loading ? (
         <Loader2 className="animate-spin" />

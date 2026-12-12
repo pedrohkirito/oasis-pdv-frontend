@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Edit, Loader2, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageTransition } from '@/components/layout/PageTransition';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { ClienteEditarDialog } from '@/components/clientes/ClienteEditarDialog';
 import { AssinaturasSection } from '@/components/clientes/AssinaturasSection';
 import { ComprasSection } from '@/components/clientes/ComprasSection';
@@ -70,9 +71,6 @@ export default function ClienteDetalhe() {
         }} />
         <div className="p-6 sm:p-8 space-y-6 max-w-6xl mx-auto" style={{ position: 'relative', zIndex: 1 }}>
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: '6px' }}>
-              Oasis › <Link to="/clientes" className="hover:underline">Clientes</Link>{c ? ` › ${c.nome}` : ''}
-            </p>
             <Link to="/clientes" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft className="h-4 w-4" /> Voltar para clientes
             </Link>
@@ -89,35 +87,20 @@ export default function ClienteDetalhe() {
             <>
               {/* Cabeçalho do cliente */}
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-4 min-w-0">
-                  <div style={{
-                    width: '56px', height: '56px', borderRadius: '16px', flexShrink: 0,
-                    background: 'var(--acao)', color: 'white',
-                    fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.5rem',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    {c.nome.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h1 style={{
-                        fontSize: '1.75rem', fontWeight: 700, fontFamily: 'Gilroy', lineHeight: 1.2,
-                        color: 'var(--titulo)',
-                      }} className="truncate">
-                        {c.nome}
-                      </h1>
+                <PageHeader
+                  title={
+                    <span className="inline-flex items-center gap-2 flex-wrap">
+                      {c.nome}
                       <span
-                        className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                        className="rounded-full px-2 py-0.5 text-[11px] font-semibold align-middle"
                         style={c.ativo ? { color: '#10B981', background: 'rgba(16,185,129,0.1)' } : { color: '#6B7280', background: 'rgba(107,114,128,0.1)' }}
                       >
                         {c.ativo ? 'Ativo' : 'Inativo'}
                       </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      {c.cpfCnpj ? `CPF/CNPJ ${c.cpfCnpj}` : 'Sem CPF/CNPJ'} · Cliente desde {new Date(c.criadoEm).toLocaleDateString('pt-BR')}
-                    </p>
-                  </div>
-                </div>
+                    </span>
+                  }
+                  subtitle={`${c.cpfCnpj ? `CPF/CNPJ ${c.cpfCnpj}` : 'Sem CPF/CNPJ'} · Cliente desde ${new Date(c.criadoEm).toLocaleDateString('pt-BR')}`}
+                />
                 {dados.permissoes.editarCliente && (
                   <Button onClick={() => setEditando(true)} className="rounded-xl text-white" style={{ background: 'var(--acao)' }}>
                     <Edit className="h-4 w-4 mr-2" /> Editar cliente

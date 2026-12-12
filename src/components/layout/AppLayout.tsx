@@ -11,6 +11,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { cn } from '@/lib/utils';
 import '@/styles/marca.css';
+import { Implantacao } from '@/components/layout/Implantacao';
 import { guardarCategorias, lerCategorias } from '@/lib/menuCategorias';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -432,12 +433,13 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
           <ThemeToggle />
         </div>
 
-        {/* User avatar + dropdown */}
+        {/* User avatar + dropdown, com o progresso da implantação ao lado (só administrador) */}
+        <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className={cn(
-              'w-full flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-primary/5 transition-colors duration-200 group',
-              collapsed && 'justify-center px-2',
+              'min-w-0 flex-1 flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-primary/5 transition-colors duration-200 group',
+              collapsed && 'w-full flex-none justify-center px-2',
             )}>
               <Avatar className="h-8 w-8 shrink-0 ring-2 ring-border group-hover:ring-primary/30 transition-all duration-200">
                 <AvatarImage src={avatarUrl || undefined} alt="Avatar" />
@@ -505,6 +507,8 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Implantacao onNavegar={onNavClick} />
+        </div>
       </div>
     </div>
   );

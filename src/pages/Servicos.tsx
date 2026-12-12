@@ -17,7 +17,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart, ArrowUp, ArrowDown, ArrowUpDown, Receipt } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { staggerContainer, staggerItem } from '@/components/layout/PageTransition';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -107,6 +107,11 @@ const Servicos = () => {
 
   const [servicos, setServicos] = useState<Servico[]>([]);
   const [categoriasDB, setCategoriasDB] = useState<CategoriaDB[]>([]);
+  // Cor cadastrada na categoria do serviço; sem categoria ou cor válida, vale o padrão da tela.
+  const corDaCategoria = (nome: string | null): string | null => {
+    const cor = categoriasDB.find((c) => c.name === nome)?.cor;
+    return cor && /^#[0-9a-f]{6}$/i.test(cor) ? cor : null;
+  };
   const [vendidos, setVendidos] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
@@ -579,11 +584,12 @@ const Servicos = () => {
                     {ordenados.map((s) => {
                       const ultimaVenda = vendidos[s.id];
                       const sufixo = sufixoRecorrencia({ recurring: s.recorrente, recurrence_kind: s.recurrence_kind });
+                      const corCategoria = corDaCategoria(s.categoria);
                       return (
                         <TableRow key={s.id} className={cn(!s.ativo && 'opacity-60')}>
                           <TableCell className="hidden md:table-cell">
-                            <div className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(142,95,207,0.12)' }}>
-                              {s.recorrente ? <Repeat className="h-4 w-4" style={{ color: '#8E5FCF' }} /> : <Wrench className="h-4 w-4" style={{ color: '#8E5FCF' }} />}
+                            <div className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: corCategoria ? `${corCategoria}1F` : 'rgba(142,95,207,0.12)' }}>
+                              {s.recorrente ? <Repeat className="h-4 w-4" style={{ color: corCategoria ?? '#8E5FCF' }} /> : <Wrench className="h-4 w-4" style={{ color: corCategoria ?? '#8E5FCF' }} />}
                             </div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap font-mono text-xs font-semibold text-primary">{s.codigo || '—'}</TableCell>
@@ -599,8 +605,8 @@ const Servicos = () => {
                             {s.categoria ? <Badge variant="outline">{s.categoria}</Badge> : <span className="text-muted-foreground">—</span>}
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={cn('gap-1', s.recorrente && 'bg-sky-500/10 border-sky-500 text-sky-600')}>
-                              {s.recorrente && <Repeat className="h-3 w-3" />}
+                            <Badge variant="outline" className={cn('gap-1', s.recorrente ? 'bg-sky-500/10 border-sky-500 text-sky-600' : 'border-transparent bg-[#F2E56B] font-semibold text-[#32066D]')}>
+                              {s.recorrente ? <Repeat className="h-3 w-3" /> : <Receipt className="h-3 w-3" />}
                               {s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso'}
                             </Badge>
                           </TableCell>

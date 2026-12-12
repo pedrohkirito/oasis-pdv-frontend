@@ -100,7 +100,7 @@ export function NovaOperacaoDialog({ open, onOpenChange, onCreate }: NovaOperaca
           justifyContent: 'space-between',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Layers style={{ width: 16, height: 16, color: '#fff' }} />
             </div>
             <div>
@@ -242,7 +242,7 @@ export function NovaOperacaoDialog({ open, onOpenChange, onCreate }: NovaOperaca
           <button
             onClick={handleSubmit}
             disabled={!form.customer_name || !form.produtos}
-            style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: (!form.customer_name || !form.produtos) ? 'rgba(142,95,207,0.3)' : 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: (!form.customer_name || !form.produtos) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
+            style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: (!form.customer_name || !form.produtos) ? 'rgba(142,95,207,0.3)' : 'var(--acao)', color: '#fff', cursor: (!form.customer_name || !form.produtos) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
           >
             Criar Operação
           </button>

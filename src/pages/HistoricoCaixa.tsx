@@ -108,7 +108,6 @@ export default function HistoricoCaixa() {
     closing_note: '',
   });
   const [salvando, setSalvando] = useState(false);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
 
   // ── Busca sessões fechadas ────────────────────────────────────────────────
@@ -310,40 +309,36 @@ export default function HistoricoCaixa() {
       value: String(totalFechamentos),
       sub: 'caixas registrados',
       isCurrency: false,
-      accentGradient: 'linear-gradient(90deg, #8E5FCF, #B987FF)',
       valueColor: '#8E5FCF',
       icon: <Archive style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+      iconBg: 'var(--acao)',
     },
     {
       label: 'Total Faturado',
       value: fmtBRL(totalVendasPeriodo),
       sub: 'em todas as sessões',
       isCurrency: true,
-      accentGradient: 'linear-gradient(90deg, #10B981, #6EE7B7)',
       valueColor: '#10B981',
       icon: <TrendingUp style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #10B981, #059669)',
+      iconBg: 'var(--sucesso)',
     },
     {
       label: 'Média por Sessão',
       value: fmtBRL(mediaVendasDia),
       sub: 'faturamento médio',
       isCurrency: true,
-      accentGradient: 'linear-gradient(90deg, #3B82F6, #93C5FD)',
       valueColor: '#3B82F6',
       icon: <BarChart2 style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #3B82F6, #2563EB)',
+      iconBg: 'var(--info)',
     },
     {
       label: 'Divergências',
       value: String(totalDivergencias),
       sub: 'sessões com quebra',
       isCurrency: false,
-      accentGradient: 'linear-gradient(90deg, #EF4444, #FCA5A5)',
       valueColor: '#EF4444',
       icon: <AlertCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #EF4444, #DC2626)',
+      iconBg: 'var(--erro)',
     },
   ];
 
@@ -382,9 +377,7 @@ export default function HistoricoCaixa() {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.2, margin: 0,
+              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
             }}>
               Histórico de Caixa
             </h1>
@@ -422,15 +415,11 @@ export default function HistoricoCaixa() {
               style={{
                 ...glassCard,
                 padding: 24,
-                boxShadow: hoveredKpi === idx ? '0 16px 48px rgba(71,17,143,0.14)' : '0 8px 32px rgba(71,17,143,0.08)',
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
+                boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 position: 'relative', overflow: 'hidden',
               }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
             >
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: card.accentGradient, borderRadius: '20px 20px 0 0' }} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                 <p style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
                   {card.label}
@@ -759,7 +748,7 @@ export default function HistoricoCaixa() {
           }}
         >
           <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(142,95,207,0.1)', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Pencil style={{ width: 16, height: 16, color: '#fff' }} />
             </div>
             <h2 style={{ fontSize: 16, fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>Editar Caixa Fechado</h2>
@@ -890,7 +879,7 @@ export default function HistoricoCaixa() {
                   disabled={salvando}
                   style={{
                     padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none',
-                    background: salvando ? 'rgba(142,95,207,0.3)' : 'linear-gradient(135deg, #47118F, #8E5FCF)',
+                    background: salvando ? 'rgba(142,95,207,0.3)' : 'var(--acao)',
                     color: '#fff', cursor: salvando ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy',
                     display: 'flex', alignItems: 'center', gap: 8,
                   }}

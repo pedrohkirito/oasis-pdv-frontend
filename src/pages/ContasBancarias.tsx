@@ -75,25 +75,19 @@ const glassCard = {
 // ─── Card resumo KPI ──────────────────────────────────────────────────────────
 
 function CardResumo({
-  titulo, valor, icone, gradiente, negativo, borderColor,
+  titulo, valor, icone, gradiente, negativo,
 }: {
   titulo: string
   valor: number
   icone: React.ReactNode
   gradiente: string
   negativo?: boolean
-  borderColor?: string
 }) {
-  const [hovered, setHovered] = React.useState(false)
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         ...glassCard,
-        borderTop: `3px solid ${borderColor || '#8E5FCF'}`,
-        boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)',
-        transform: hovered ? 'translateY(-4px)' : 'translateY(0)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
@@ -154,14 +148,12 @@ function ContaCard({
         transform: hovered ? 'translateY(-6px)' : 'translateY(0)',
       }}
     >
-      {/* Faixa colorida topo */}
-      <div style={{ height: '6px', background: corConta }} />
 
       {/* Corpo */}
       <div style={{ padding: '20px' }}>
         {/* Linha 1: ícone + badges */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '12px' }}>
-          <div style={{ width: '44px', height: '44px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', background: `linear-gradient(135deg, ${corConta}dd, ${corConta}99)`, flexShrink: 0 }}>
+          <div style={{ width: '44px', height: '44px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', background: corConta, flexShrink: 0 }}>
             {TIPO_ICONE[conta.kind] ?? <Wallet size={20} />}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
@@ -383,7 +375,7 @@ function ModalNovaConta({
       <DialogContent className="max-w-md" style={{ borderRadius: '24px', border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(30px)', boxShadow: '0 25px 80px rgba(71,17,143,0.2)', padding: 0, overflow: 'hidden' }}>
         {/* Header */}
         <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '24px 24px 20px' }}>
-          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', color: 'var(--titulo)', margin: 0 }}>
             {passo === 1 && 'Nova Conta — Tipo'}
             {passo === 2 && 'Nova Conta — Dados'}
             {passo === 3 && 'Nova Conta — Personalização'}
@@ -632,7 +624,7 @@ function ModalNovaConta({
             {passo === 2 && (
               <button
                 onClick={() => setPasso(3)}
-                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
+                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
               >
                 Continuar
               </button>
@@ -641,7 +633,7 @@ function ModalNovaConta({
               <button
                 onClick={handleCriar}
                 disabled={salvando}
-                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: salvando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: salvando ? 0.75 : 1 }}
+                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: salvando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: salvando ? 0.75 : 1 }}
               >
                 {salvando ? 'Criando…' : 'Criar Conta'}
               </button>
@@ -716,7 +708,7 @@ function ModalImportarOFX({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md" style={{ borderRadius: '24px', border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(30px)', boxShadow: '0 25px 80px rgba(71,17,143,0.2)', padding: 0, overflow: 'hidden' }}>
         <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '24px 24px 20px' }}>
-          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', color: 'var(--titulo)', margin: 0 }}>
             Importar Extrato OFX
           </h2>
           <p style={{ fontFamily: 'Gilroy', fontSize: '0.8rem', color: '#6B7280', marginTop: '4px' }}>
@@ -766,7 +758,7 @@ function ModalImportarOFX({
                 cursor: 'pointer', transition: 'all 0.2s',
               }}
             >
-              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                 <Upload size={22} style={{ color: 'white' }} />
               </div>
               <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.9rem', color: '#374151', marginBottom: '4px' }}>
@@ -844,7 +836,7 @@ function ModalImportarOFX({
             <button
               onClick={handleImportar}
               disabled={importando}
-              style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: importando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: importando ? 0.75 : 1 }}
+              style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: importando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: importando ? 0.75 : 1 }}
             >
               {importando ? 'Importando…' : 'Importar'}
             </button>
@@ -892,7 +884,7 @@ function ModalTransferencia({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-sm" style={{ borderRadius: '24px', border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(30px)', boxShadow: '0 25px 80px rgba(71,17,143,0.2)', padding: 0, overflow: 'hidden' }}>
         <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '24px 24px 20px' }}>
-          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', color: 'var(--titulo)', margin: 0 }}>
             Transferência entre Contas
           </h2>
         </div>
@@ -970,7 +962,7 @@ function ModalTransferencia({
           <button
             onClick={handleTransferir}
             disabled={salvando || !origem || !destino || !valor}
-            style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: (salvando || !origem || !destino || !valor) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: (salvando || !origem || !destino || !valor) ? 0.65 : 1 }}
+            style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: (salvando || !origem || !destino || !valor) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: (salvando || !origem || !destino || !valor) ? 0.65 : 1 }}
           >
             {salvando ? 'Transferindo…' : 'Transferir'}
           </button>
@@ -1114,7 +1106,7 @@ export default function ContasBancarias() {
               <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
                 Oasis › Contas Bancárias
               </p>
-              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
                 Contas Bancárias
               </h1>
               <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -1139,7 +1131,7 @@ export default function ContasBancarias() {
               )}
               <button
                 onClick={() => setModalNova(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
                 onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.55)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
                 onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; e.currentTarget.style.transform = 'translateY(0)'; }}
               >
@@ -1154,23 +1146,20 @@ export default function ContasBancarias() {
               titulo="Saldo Total"
               valor={saldoTotal}
               icone={<Wallet size={20} />}
-              gradiente="linear-gradient(135deg, #10B981, #059669)"
-              borderColor="#10B981"
+              gradiente="var(--sucesso)"
             />
             <CardResumo
               titulo="Entradas do Mês"
               valor={entradasMes}
               icone={<TrendingUp size={20} />}
-              gradiente="linear-gradient(135deg, #3B82F6, #1D4ED8)"
-              borderColor="#3B82F6"
+              gradiente="var(--info)"
             />
             <CardResumo
               titulo="Saídas do Mês"
               valor={saidasMes}
               icone={<TrendingDown size={20} />}
-              gradiente="linear-gradient(135deg, #EF4444, #B91C1C)"
+              gradiente="var(--erro)"
               negativo
-              borderColor="#EF4444"
             />
           </div>
 
@@ -1193,7 +1182,7 @@ export default function ContasBancarias() {
               <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
                 <button
                   onClick={() => setModalNova(true)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
                 >
                   <Plus size={16} /> Adicionar conta
                 </button>

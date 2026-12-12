@@ -101,7 +101,6 @@ const Servicos = () => {
   const [opcoesSalvas, setOpcoesSalvas] = useState<OpcaoServico[] | null>([]);
   const [categoriasOpen, setCategoriasOpen] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<Servico | null>(null);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
 
   useEffect(() => {
     if (user && companyId) {
@@ -365,9 +364,9 @@ const Servicos = () => {
     }, 0);
 
   const kpis = [
-    { label: 'Serviços Ativos', value: ativos.length, icon: Wrench, color: '#8E5FCF', bg: 'linear-gradient(135deg, #8E5FCF, #47118F)' },
-    { label: 'Recorrentes', value: ativos.filter((s) => s.recorrente).length, icon: Repeat, color: '#0EA5E9', bg: 'linear-gradient(135deg, #0EA5E9, #0284C7)' },
-    { label: 'Tabela mensal (recorrentes)', value: formatCurrency(receitaRecorrenteMensal), icon: ShoppingCart, color: '#F59E0B', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
+    { label: 'Serviços Ativos', value: ativos.length, icon: Wrench, color: '#8E5FCF', bg: 'var(--acao)' },
+    { label: 'Recorrentes', value: ativos.filter((s) => s.recorrente).length, icon: Repeat, color: '#0EA5E9', bg: 'var(--info)' },
+    { label: 'Tabela mensal (recorrentes)', value: formatCurrency(receitaRecorrenteMensal), icon: ShoppingCart, color: '#F59E0B', bg: 'var(--aviso)' },
   ];
 
   return (
@@ -383,7 +382,7 @@ const Servicos = () => {
               <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
                 Oasis › Serviços
               </p>
-              <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+              <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, color: 'var(--titulo)', margin: 0 }}>
                 Serviços
               </h1>
               <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -393,7 +392,7 @@ const Servicos = () => {
             {podeGerenciar && (
               <button
                 onClick={abrirNovo}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: '#fff', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
               >
                 <Plus style={{ width: '16px', height: '16px' }} />
                 Novo Serviço
@@ -442,13 +441,10 @@ const Servicos = () => {
           <motion.div className="grid gap-4 md:grid-cols-3" variants={staggerContainer} initial="initial" animate="animate">
             {kpis.map((kpi, i) => {
               const Icon = kpi.icon;
-              const hovered = hoveredKpi === i;
               return (
                 <motion.div key={kpi.label} variants={staggerItem}>
                   <div
-                    onMouseEnter={() => setHoveredKpi(i)}
-                    onMouseLeave={() => setHoveredKpi(null)}
-                    style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.8)', borderTop: `3px solid ${kpi.color}`, padding: '20px', boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: hovered ? 'translateY(-4px)' : 'none', transition: 'all 0.3s ease' }}
+                    style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid hsl(var(--border))', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transform: 'none', transition: 'all 0.3s ease' }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                       <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -534,7 +530,7 @@ const Servicos = () => {
                   })}
                   {filtrados.length === 0 && (
                     <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                      <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Wrench style={{ width: '28px', height: '28px', color: 'white' }} />
                       </div>
                       <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>

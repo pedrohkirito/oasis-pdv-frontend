@@ -48,8 +48,8 @@ const cardGlassABC: React.CSSProperties = {
 
 const BadgeClasse = ({ classe }: { classe: string }) => {
   const styles: Record<string, React.CSSProperties> = {
-    A: { background: 'linear-gradient(135deg, #10B981, #059669)', color: 'white' },
-    B: { background: 'linear-gradient(135deg, #F59E0B, #D97706)', color: 'white' },
+    A: { background: 'var(--sucesso)', color: 'white' },
+    B: { background: 'var(--aviso)', color: 'white' },
     C: { background: 'rgba(156,163,175,0.2)', color: '#6B7280' },
   }
   return (
@@ -274,15 +274,13 @@ export default function CurvaABCComponent({ dataInicio, dataFim }: { dataInicio:
             {/* Classe A */}
             <div style={{
               background: 'linear-gradient(135deg, rgba(16,185,129,0.12), rgba(16,185,129,0.05))',
-              border: '1px solid rgba(16,185,129,0.25)',
+              border: '1px solid hsl(var(--border))',
               borderRadius: '20px', padding: '24px',
               transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 32px rgba(16,185,129,0.15)' }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none' }}>
+            }}>
               <div style={{
                 width: '48px', height: '48px', borderRadius: '14px',
-                background: 'linear-gradient(135deg, #10B981, #059669)',
+                background: 'var(--sucesso)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 marginBottom: '16px', fontSize: '1.5rem', fontWeight: 800,
                 fontFamily: 'Gilroy', color: 'white'
@@ -298,15 +296,13 @@ export default function CurvaABCComponent({ dataInicio, dataFim }: { dataInicio:
             {/* Classe B */}
             <div style={{
               background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.05))',
-              border: '1px solid rgba(245,158,11,0.25)',
+              border: '1px solid hsl(var(--border))',
               borderRadius: '20px', padding: '24px',
               transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 32px rgba(245,158,11,0.15)' }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none' }}>
+            }}>
               <div style={{
                 width: '48px', height: '48px', borderRadius: '14px',
-                background: 'linear-gradient(135deg, #F59E0B, #D97706)',
+                background: 'var(--aviso)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 marginBottom: '16px', fontSize: '1.5rem', fontWeight: 800,
                 fontFamily: 'Gilroy', color: 'white'
@@ -322,15 +318,13 @@ export default function CurvaABCComponent({ dataInicio, dataFim }: { dataInicio:
             {/* Classe C */}
             <div style={{
               background: 'linear-gradient(135deg, rgba(156,163,175,0.12), rgba(156,163,175,0.05))',
-              border: '1px solid rgba(156,163,175,0.25)',
+              border: '1px solid hsl(var(--border))',
               borderRadius: '20px', padding: '24px',
               transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 32px rgba(156,163,175,0.15)' }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none' }}>
+            }}>
               <div style={{
                 width: '48px', height: '48px', borderRadius: '14px',
-                background: 'linear-gradient(135deg, #9CA3AF, #6B7280)',
+                background: 'var(--ardosia)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 marginBottom: '16px', fontSize: '1.5rem', fontWeight: 800,
                 fontFamily: 'Gilroy', color: 'white'

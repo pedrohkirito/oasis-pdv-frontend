@@ -102,9 +102,9 @@ const getMargemColor = (percentual: number) => {
 };
 
 const getMargemBg = (percentual: number) => {
-  if (percentual >= 0.4) return 'bg-emerald-500/10 border-emerald-500/30';
-  if (percentual >= 0.2) return 'bg-amber-500/10 border-amber-500/30';
-  return 'bg-red-500/10 border-red-500/30';
+  if (percentual >= 0.4) return 'bg-emerald-500/10 border-transparent';
+  if (percentual >= 0.2) return 'bg-amber-500/10 border-transparent';
+  return 'bg-red-500/10 border-transparent';
 };
 
 const getEstoqueStatus = (estoque: number | null, estoqueMinimo: number | null) => {
@@ -147,7 +147,6 @@ const Produtos = () => {
   const [categoriasDialogOpen, setCategoriasDialogOpen] = useState(false);
   const [categoriasDB, setCategoriasDB] = useState<CategoriaDB[]>([]);
   const [ultimasVendas, setUltimasVendas] = useState<Record<string, string>>({});
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
 
   const getCategoriaColor = (categoria: string | null): string => {
     if (!categoria) return FALLBACK_COLORS['Outros'];
@@ -820,7 +819,7 @@ const Produtos = () => {
             <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
               Oasis › Produtos
             </p>
-            <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+            <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, color: 'var(--titulo)', margin: 0 }}>
               Produtos
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -840,7 +839,7 @@ const Produtos = () => {
             <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetCreateDialog(); }}>
               {pode('produtos', 'create') && (
                 <DialogTrigger asChild>
-                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF 0%, #47118F 100%)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
+                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
                   >
@@ -1169,19 +1168,16 @@ const Produtos = () => {
           animate="animate"
         >
           {[
-            { label: 'Produtos Ativos', value: produtosAtivos, icon: Package, color: '#8E5FCF', bg: 'linear-gradient(135deg, #8E5FCF, #47118F)' },
-            { label: 'Sem Estoque', value: produtosSemEstoque, icon: AlertCircle, color: '#EF4444', bg: 'linear-gradient(135deg, #EF4444, #DC2626)' },
-            { label: 'Estoque Baixo', value: produtosEstoqueBaixo, icon: AlertTriangle, color: '#F59E0B', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
-            { label: 'Margem Média', value: margens.length > 0 ? `${(margemMedia * 100).toFixed(1)}%` : '—', icon: TrendingUp, color: '#10B981', bg: 'linear-gradient(135deg, #10B981, #059669)' },
+            { label: 'Produtos Ativos', value: produtosAtivos, icon: Package, color: '#8E5FCF', bg: 'var(--acao)' },
+            { label: 'Sem Estoque', value: produtosSemEstoque, icon: AlertCircle, color: '#EF4444', bg: 'var(--erro)' },
+            { label: 'Estoque Baixo', value: produtosEstoqueBaixo, icon: AlertTriangle, color: '#F59E0B', bg: 'var(--aviso)' },
+            { label: 'Margem Média', value: margens.length > 0 ? `${(margemMedia * 100).toFixed(1)}%` : '—', icon: TrendingUp, color: '#10B981', bg: 'var(--sucesso)' },
           ].map((kpi, i) => {
             const KpiIcon = kpi.icon;
-            const isHovered = hoveredKpi === i;
             return (
               <motion.div key={i} variants={staggerItem}>
                 <div
-                  onMouseEnter={() => setHoveredKpi(i)}
-                  onMouseLeave={() => setHoveredKpi(null)}
-                  style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.8)', borderTop: `3px solid ${kpi.color}`, padding: '20px', boxShadow: isHovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: isHovered ? 'translateY(-4px)' : 'translateY(0)', transition: 'all 0.3s ease', cursor: 'default' }}
+                  style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid hsl(var(--border))', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transition: 'all 0.3s ease', cursor: 'default' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1256,22 +1252,22 @@ const Produtos = () => {
                         </Badge>
                       )}
                       {produto.has_variants && (
-                        <Badge variant="outline" className="bg-violet-500/10 border-violet-500 text-violet-600 gap-1">
+                        <Badge variant="outline" className="bg-violet-500/10 border-transparent text-violet-600 gap-1">
                           <Layers className="h-3 w-3" />
                           Variações
                         </Badge>
                       )}
                       <Badge variant="outline" style={{
                         backgroundColor: `${getCategoriaColor(produto.categoria)}20`,
-                        borderColor: getCategoriaColor(produto.categoria),
+                        borderColor: 'transparent',
                         color: getCategoriaColor(produto.categoria)
                       }}>
                         {produto.categoria || 'Outros'}
                       </Badge>
                       <Badge variant="outline" className={cn(
-                        estoqueStatus === 'ok' && "bg-blue-500/10 border-blue-500 text-blue-500",
-                        estoqueStatus === 'baixo' && "bg-amber-500/10 border-amber-500 text-amber-500",
-                        estoqueStatus === 'zerado' && "bg-destructive/10 border-destructive text-destructive",
+                        estoqueStatus === 'ok' && "bg-blue-500/10 border-transparent text-blue-500",
+                        estoqueStatus === 'baixo' && "bg-amber-500/10 border-transparent text-amber-500",
+                        estoqueStatus === 'zerado' && "bg-destructive/10 border-transparent text-destructive",
                       )}>
                         {estoqueStatus === 'ok' && 'Em estoque'}
                         {estoqueStatus === 'baixo' && 'Estoque baixo'}
@@ -1303,7 +1299,7 @@ const Produtos = () => {
               })}
               {filteredProdutos.length === 0 && !loading && (
                 <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Package style={{ width: '28px', height: '28px', color: 'white' }} />
                   </div>
                   <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>Nenhum produto encontrado</p>

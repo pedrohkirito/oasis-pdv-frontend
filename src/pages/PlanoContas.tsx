@@ -363,7 +363,7 @@ export default function PlanoContas() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <p className="text-xs text-muted-foreground mb-1">Oasis › Financeiro › Plano de Contas</p>
-          <h1 className="text-2xl font-bold text-brand-dark">Plano de Contas</h1>
+          <h1 className="text-2xl font-bold text-[color:var(--titulo)]">Plano de Contas</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Estrutura contábil da empresa — base para os lançamentos em partida dobrada.
           </p>

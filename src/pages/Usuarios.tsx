@@ -65,24 +65,17 @@ const getInitials = (name: string | null, email: string) => {
 };
 
 const getRoleStyle = (role: AppRole): React.CSSProperties => ({
-  admin:       { background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: '#fff',    border: 'none' },
+  admin:       { background: 'var(--acao)', color: '#fff',    border: 'none' },
   gerente:     { background: 'rgba(59,130,246,0.1)',  color: '#3B82F6',  border: '1px solid rgba(59,130,246,0.2)' },
   vendedor:    { background: 'rgba(16,185,129,0.1)',  color: '#10B981',  border: '1px solid rgba(16,185,129,0.2)' },
   visualizador:{ background: 'rgba(107,114,128,0.1)', color: '#6B7280',  border: '1px solid rgba(107,114,128,0.2)' },
 }[role] as React.CSSProperties);
 
-const getRoleStripe = (role: AppRole) => ({
-  admin:        'linear-gradient(135deg, #8E5FCF, #47118F)',
-  gerente:      'linear-gradient(135deg, #3B82F6, #1D4ED8)',
-  vendedor:     'linear-gradient(135deg, #10B981, #059669)',
-  visualizador: 'linear-gradient(135deg, #9CA3AF, #6B7280)',
-}[role]);
-
 const getRoleAvatarBg = (role: AppRole) => ({
-  admin:        'linear-gradient(135deg, #8E5FCF, #47118F)',
-  gerente:      'linear-gradient(135deg, #3B82F6, #1D4ED8)',
-  vendedor:     'linear-gradient(135deg, #10B981, #059669)',
-  visualizador: 'linear-gradient(135deg, #9CA3AF, #6B7280)',
+  admin:        'var(--acao)',
+  gerente:      'var(--info)',
+  vendedor:     'var(--sucesso)',
+  visualizador: 'var(--ardosia)',
 }[role]);
 
 // ─── Oasis Toggle ─────────────────────────────────────────────────────────────
@@ -118,11 +111,11 @@ function ModalHeader({ icon, title, subtitle, onClose }: { icon: React.ReactNode
   return (
     <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(142,95,207,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           {icon}
         </div>
         <div>
-          <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', fontFamily: 'Gilroy, sans-serif' }}>{title}</h2>
+          <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--titulo)', fontFamily: 'Gilroy, sans-serif' }}>{title}</h2>
           {subtitle && <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>{subtitle}</p>}
         </div>
       </div>
@@ -474,7 +467,7 @@ const Usuarios = () => {
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}>
           <div>
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>Oasis › Configurações › Usuários</p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Usuários</h1>
+            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, color: 'var(--titulo)' }}>Usuários</h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy, sans-serif', margin: '6px 0 0' }}>Gerencie usuários, perfis e permissões</p>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -483,7 +476,7 @@ const Usuarios = () => {
               <Link style={{ width: 14, height: 14 }} /> Vincular
             </button>
             <button onClick={() => setCreateDialogOpen(true)}
-              style={{ padding: '9px 18px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
+              style={{ padding: '9px 18px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
               <UserPlus style={{ width: 14, height: 14 }} /> + Novo Usuário
             </button>
           </div>
@@ -492,13 +485,13 @@ const Usuarios = () => {
         {/* KPI Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
           {[
-            { label: 'Total Usuários',     value: users.length,  sub: 'usuários cadastrados',     icon: <Users       style={{ width: 18, height: 18, color: '#8E5FCF' }} />, iconBg: 'rgba(142,95,207,0.12)', borderColor: '#8E5FCF', valueColor: '#8E5FCF' },
-            { label: 'Ativos',             value: activeCount,   sub: 'usuários ativos',          icon: <UserCheck   style={{ width: 18, height: 18, color: '#10B981' }} />, iconBg: 'rgba(16,185,129,0.12)',  borderColor: '#10B981', valueColor: '#10B981' },
-            { label: 'Administradores',    value: adminCount,    sub: 'com acesso total',         icon: <Shield      style={{ width: 18, height: 18, color: '#F59E0B' }} />, iconBg: 'rgba(245,158,11,0.12)',  borderColor: '#F59E0B', valueColor: '#F59E0B' },
-            { label: 'Online agora',       value: onlineCount,   sub: 'usuários online',          icon: <Activity    style={{ width: 18, height: 18, color: '#3B82F6' }} />, iconBg: 'rgba(59,130,246,0.12)',  borderColor: '#3B82F6', valueColor: '#3B82F6' },
+            { label: 'Total Usuários',     value: users.length,  sub: 'usuários cadastrados',     icon: <Users       style={{ width: 18, height: 18, color: '#8E5FCF' }} />, iconBg: 'rgba(142,95,207,0.12)', valueColor: '#8E5FCF' },
+            { label: 'Ativos',             value: activeCount,   sub: 'usuários ativos',          icon: <UserCheck   style={{ width: 18, height: 18, color: '#10B981' }} />, iconBg: 'rgba(16,185,129,0.12)', valueColor: '#10B981' },
+            { label: 'Administradores',    value: adminCount,    sub: 'com acesso total',         icon: <Shield      style={{ width: 18, height: 18, color: '#F59E0B' }} />, iconBg: 'rgba(245,158,11,0.12)', valueColor: '#F59E0B' },
+            { label: 'Online agora',       value: onlineCount,   sub: 'usuários online',          icon: <Activity    style={{ width: 18, height: 18, color: '#3B82F6' }} />, iconBg: 'rgba(59,130,246,0.12)', valueColor: '#3B82F6' },
           ].map((card, i) => (
             <motion.div key={card.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.08 }}
-              style={{ ...glassCard, padding: 24, borderTop: `4px solid ${card.borderColor}`, transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}>
+              style={{ ...glassCard, padding: 24, transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}>
               <div style={{ width: 40, height: 40, borderRadius: 12, background: card.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>{card.icon}</div>
               <div style={{ fontSize: '1.75rem', fontWeight: 700, color: card.valueColor, fontFamily: 'Gilroy, sans-serif', lineHeight: 1 }}>{card.value}</div>
               <div style={{ fontSize: '0.75rem', color: '#9CA3AF', marginTop: 6, fontFamily: 'Gilroy, sans-serif' }}>{card.sub}</div>
@@ -517,7 +510,7 @@ const Usuarios = () => {
           <div style={{ display: 'flex', gap: 6 }}>
             {(['todos', 'admin', 'manager', 'seller', 'viewer'] as const).map(r => (
               <button key={r} onClick={() => setFilterRole(r)}
-                style={{ padding: '6px 14px', borderRadius: 20, border: filterRole === r ? 'none' : '1px solid rgba(142,95,207,0.2)', background: filterRole === r ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent', color: filterRole === r ? '#fff' : '#6B7280', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600, fontFamily: 'Gilroy, sans-serif', transition: 'all 0.2s', boxShadow: filterRole === r ? '0 4px 12px rgba(142,95,207,0.3)' : 'none' }}>
+                style={{ padding: '6px 14px', borderRadius: 20, border: filterRole === r ? 'none' : '1px solid rgba(142,95,207,0.2)', background: filterRole === r ? 'var(--acao)' : 'transparent', color: filterRole === r ? '#fff' : '#6B7280', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600, fontFamily: 'Gilroy, sans-serif', transition: 'all 0.2s', boxShadow: filterRole === r ? '0 4px 12px rgba(142,95,207,0.3)' : 'none' }}>
                 {r === 'todos' ? 'Todos' : roleLabels[r]}
               </button>
             ))}
@@ -545,7 +538,7 @@ const Usuarios = () => {
             <p style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>Nenhum usuário encontrado</p>
             <p style={{ fontSize: 13, color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 20px', maxWidth: 300, marginLeft: 'auto', marginRight: 'auto' }}>Adicione usuários para sua equipe acessar o sistema</p>
             <button onClick={() => setCreateDialogOpen(true)}
-              style={{ padding: '10px 24px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Gilroy, sans-serif' }}>
+              style={{ padding: '10px 24px', borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Gilroy, sans-serif' }}>
               + Adicionar primeiro usuário
             </button>
           </div>
@@ -562,8 +555,6 @@ const Usuarios = () => {
                   initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.05 }}
                   onMouseEnter={() => setHoveredCard(userItem.id)} onMouseLeave={() => setHoveredCard(null)}
                   style={{ ...glassCard, overflow: 'hidden', transform: hoveredCard === userItem.id ? 'translateY(-4px)' : 'translateY(0)', boxShadow: hoveredCard === userItem.id ? '0 16px 48px rgba(71,17,143,0.12)' : 'none', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', display: 'flex', flexDirection: 'column' }}>
-                  {/* Top stripe */}
-                  <div style={{ height: 6, background: getRoleStripe(displayRole) }} />
                   {/* Body */}
                   <div style={{ padding: '20px 20px 16px', flex: 1 }}>
                     {/* Avatar */}
@@ -677,7 +668,7 @@ const Usuarios = () => {
         </div>
         <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(142,95,207,0.1)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={() => { setLinkDialogOpen(false); setLinkEmail(''); setLinkRole('seller'); }} disabled={linking} style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Cancelar</button>
-          <button onClick={handleLinkExistingUser} disabled={linking || !linkEmail} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: (!linking && linkEmail) ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: (!linking && linkEmail) ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button onClick={handleLinkExistingUser} disabled={linking || !linkEmail} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: (!linking && linkEmail) ? 'var(--acao)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: (!linking && linkEmail) ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
             {linking ? <><Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} /> Vinculando…</> : <><Link style={{ width: 14, height: 14 }} /> Vincular</>}
           </button>
         </div>
@@ -716,7 +707,7 @@ const Usuarios = () => {
         </div>
         <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(142,95,207,0.1)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={() => { setCreateDialogOpen(false); resetCreateForm(); }} disabled={creating} style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Cancelar</button>
-          <button onClick={handleCreateUser} disabled={creating || emailExistsPrompt} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: (!creating && !emailExistsPrompt) ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: (!creating && !emailExistsPrompt) ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button onClick={handleCreateUser} disabled={creating || emailExistsPrompt} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: (!creating && !emailExistsPrompt) ? 'var(--acao)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: (!creating && !emailExistsPrompt) ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
             {creating ? <><Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} /> Criando…</> : <><UserPlus style={{ width: 14, height: 14 }} /> Criar Usuário</>}
           </button>
         </div>
@@ -776,7 +767,7 @@ const Usuarios = () => {
         </div>
         <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(142,95,207,0.1)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={() => setEditDialogOpen(false)} disabled={updating} style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Cancelar</button>
-          <button onClick={handleUpdateUser} disabled={updating} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: !updating ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: !updating ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif' }}>
+          <button onClick={handleUpdateUser} disabled={updating} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: !updating ? 'var(--acao)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: !updating ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif' }}>
             {updating ? 'Salvando…' : 'Salvar Alterações'}
           </button>
         </div>
@@ -815,7 +806,7 @@ const Usuarios = () => {
         </div>
         <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(142,95,207,0.1)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={() => setComissaoDialogOpen(false)} disabled={savingComissao} style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Cancelar</button>
-          <button onClick={handleSalvarComissao} disabled={savingComissao} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: !savingComissao ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: !savingComissao ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif' }}>
+          <button onClick={handleSalvarComissao} disabled={savingComissao} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: !savingComissao ? 'var(--acao)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: !savingComissao ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif' }}>
             {savingComissao ? 'Salvando…' : 'Salvar Comissão'}
           </button>
         </div>
@@ -897,7 +888,7 @@ const Usuarios = () => {
               </Select>
             </div>
             <button onClick={handleVincularEmpresa} disabled={!selectedEmpresaId || savingEmpresaLink}
-              style={{ width: '100%', padding: '9px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: (selectedEmpresaId && !savingEmpresaLink) ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: (selectedEmpresaId && !savingEmpresaLink) ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              style={{ width: '100%', padding: '9px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: (selectedEmpresaId && !savingEmpresaLink) ? 'var(--acao)' : 'rgba(142,95,207,0.3)', color: '#fff', cursor: (selectedEmpresaId && !savingEmpresaLink) ? 'pointer' : 'not-allowed', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               {savingEmpresaLink ? <><Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} /> Vinculando…</> : <><Link style={{ width: 14, height: 14 }} /> Vincular</>}
             </button>
           </div>

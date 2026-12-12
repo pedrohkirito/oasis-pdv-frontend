@@ -314,9 +314,9 @@ export const RelatorioNFCe: React.FC<RelatorioNFCeProps> = ({ onClose }) => {
   };
 
   const statusConfig: Record<string, { label: string; color: string }> = {
-    autorizada: { label: 'Autorizada', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500' },
-    pendente: { label: 'Pendente', color: 'bg-yellow-500/10 text-yellow-600 border-yellow-500' },
-    rejeitada: { label: 'Rejeitada', color: 'bg-red-500/10 text-red-600 border-red-500' },
+    autorizada: { label: 'Autorizada', color: 'bg-emerald-500/10 text-emerald-600 border-transparent' },
+    pendente: { label: 'Pendente', color: 'bg-yellow-500/10 text-yellow-600 border-transparent' },
+    rejeitada: { label: 'Rejeitada', color: 'bg-red-500/10 text-red-600 border-transparent' },
     cancelada: { label: 'Cancelada', color: 'bg-muted text-muted-foreground border-border' },
   };
 

@@ -50,12 +50,6 @@ const fmtBRL = (v: number) =>
 const fmtData = (d: string) =>
   format(parseISO(d), 'dd/MM', { locale: ptBR })
 
-function corBorda(status: string, kind: string) {
-  if (status === 'conciliado') return '#8E5FCF'
-  if (status === 'ignorado') return '#9CA3AF'
-  return kind === 'credito' ? '#10B981' : '#EF4444'
-}
-
 function similaridade(a: string, b: string): number {
   const sa = a.toLowerCase()
   const sb = b.toLowerCase()
@@ -100,17 +94,12 @@ function CardStatus({
   cor: string
   badge?: React.ReactNode
 }) {
-  const [hovered, setHovered] = React.useState(false)
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         ...glassCard,
-        borderTop: `3px solid ${cor}`,
         padding: '20px',
-        boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)',
-        transform: hovered ? 'translateY(-4px)' : 'translateY(0)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -143,7 +132,6 @@ function ItemMovimentacao({
   const [hovered, setHovered] = React.useState(false)
   const conciliado = mov.reconciliation_status === 'conciliado'
   const ignorado = mov.reconciliation_status === 'ignorado'
-  const corEsq = corBorda(mov.reconciliation_status, mov.kind)
   const catStyle = mov.categoria ? (COR_CAT_INLINE[mov.categoria] ?? { background: 'rgba(107,114,128,0.1)', color: '#6B7280' }) : null
 
   return (
@@ -154,7 +142,6 @@ function ItemMovimentacao({
       style={{
         padding: '16px 20px',
         borderBottom: '1px solid rgba(142,95,207,0.06)',
-        borderLeft: `4px solid ${selecionado ? '#8E5FCF' : hovered && !conciliado ? '#8E5FCF' : corEsq}`,
         background: selecionado ? 'rgba(142,95,207,0.08)' : hovered && !conciliado ? 'rgba(142,95,207,0.04)' : 'transparent',
         cursor: 'pointer',
         transition: 'all 0.2s ease',
@@ -395,7 +382,7 @@ function SugestaoCard({ s, pct, matchColor, cores, onConciliar }: {
       </div>
       <button
         onClick={e => { e.stopPropagation(); onConciliar() }}
-        style={{ width: '100%', padding: '8px', borderRadius: '10px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: '0 3px 10px rgba(142,95,207,0.35)' }}
+        style={{ width: '100%', padding: '8px', borderRadius: '10px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: '0 3px 10px rgba(142,95,207,0.35)' }}
       >
         Conciliar este
       </button>
@@ -440,7 +427,7 @@ function ModalOFX({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-sm" style={{ borderRadius: '24px', border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(30px)', boxShadow: '0 25px 80px rgba(71,17,143,0.2)', padding: 0, overflow: 'hidden' }}>
         <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '24px 24px 20px' }}>
-          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', color: 'var(--titulo)', margin: 0 }}>
             Importar Extrato OFX
           </h2>
           <p style={{ fontFamily: 'Gilroy', fontSize: '0.8rem', color: '#6B7280', marginTop: '4px' }}>
@@ -467,7 +454,7 @@ function ModalOFX({
                 cursor: 'pointer', transition: 'all 0.2s',
               }}
             >
-              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                 <Upload size={22} style={{ color: 'white' }} />
               </div>
               {arquivo ? (
@@ -506,7 +493,7 @@ function ModalOFX({
             <button
               onClick={handleImportar}
               disabled={carregando}
-              style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: carregando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: carregando ? 0.75 : 1 }}
+              style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: carregando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: carregando ? 0.75 : 1 }}
             >
               {carregando ? 'Importando…' : 'Importar'}
             </button>
@@ -787,7 +774,7 @@ export default function Conciliacao() {
               <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
                 Oasis › Conciliação Bancária
               </p>
-              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
                 Conciliação Bancária
               </h1>
               <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -936,7 +923,7 @@ export default function Conciliacao() {
                         <Upload size={14} /> Importar OFX
                       </button>
                       <button
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
                       >
                         Conectar banco
                       </button>

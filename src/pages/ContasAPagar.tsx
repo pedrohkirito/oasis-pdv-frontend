@@ -148,7 +148,6 @@ const ContasAPagar = () => {
   const [contaParaEstender, setContaParaEstender] = useState<ContaPagar | null>(null);
   const [mesesParaEstender, setMesesParaEstender] = useState(6);
   const [modoCalendario, setModoCalendario] = useState(false);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   // Payment modal
   const [modalPagamento, setModalPagamento] = useState(false);
   const [contaSelecionada, setContaSelecionada] = useState<ContaPagar | null>(null);
@@ -942,7 +941,7 @@ const ContasAPagar = () => {
             <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
               Oasis › Contas a Pagar
             </p>
-            <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+            <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
               Contas a Pagar
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -969,7 +968,7 @@ const ContasAPagar = () => {
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               {pode('contas_pagar', 'create') && (
                 <DialogTrigger asChild>
-                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF 0%, #47118F 100%)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
+                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
                   >
@@ -1056,7 +1055,7 @@ const ContasAPagar = () => {
           {/* Status pills */}
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {(['todos', 'pendente', 'vencido', 'pago'] as const).map(status => (
-              <button key={status} onClick={() => setFilterStatus(status)} style={{ padding: '6px 16px', borderRadius: '20px', border: filterStatus === status ? 'none' : '1px solid rgba(142,95,207,0.2)', background: filterStatus === status ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent', color: filterStatus === status ? 'white' : '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: filterStatus === status ? '0 4px 12px rgba(142,95,207,0.3)' : 'none', transition: 'all 0.2s ease' }}>
+              <button key={status} onClick={() => setFilterStatus(status)} style={{ padding: '6px 16px', borderRadius: '20px', border: filterStatus === status ? 'none' : '1px solid rgba(142,95,207,0.2)', background: filterStatus === status ? 'var(--acao)' : 'transparent', color: filterStatus === status ? 'white' : '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: filterStatus === status ? '0 4px 12px rgba(142,95,207,0.3)' : 'none', transition: 'all 0.2s ease' }}>
                 {status === 'todos' ? 'Todos' : status.charAt(0).toUpperCase() + status.slice(1)}
               </button>
             ))}
@@ -1148,7 +1147,7 @@ const ContasAPagar = () => {
                                 </Badge>
                                 <Badge variant="outline" style={{
                               backgroundColor: `${getCategoriaColor(conta.categoria)}20`,
-                              borderColor: getCategoriaColor(conta.categoria),
+                              borderColor: 'transparent',
                               color: getCategoriaColor(conta.categoria)
                             }} className="text-xs">
                                   {conta.categoria}
@@ -1433,15 +1432,14 @@ const ContasAPagar = () => {
         {/* KPI Cards */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: 'A Pagar', sub: `${contasPendentesCount} contas pendentes`, value: formatCurrency(totalPendente), icon: Clock, color: '#F59E0B', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
-            { label: 'Vencidas', sub: `${contasVencidasCount} contas vencidas`, value: formatCurrency(totalVencido), icon: AlertCircle, color: '#EF4444', bg: 'linear-gradient(135deg, #EF4444, #DC2626)' },
-            { label: 'Pago', sub: 'Total pago', value: formatCurrency(totalPago), icon: CheckCircle, color: '#10B981', bg: 'linear-gradient(135deg, #10B981, #059669)' },
-            { label: 'Total em Aberto', sub: 'Pendente + Vencido', value: formatCurrency(totalEmAberto), icon: Wallet, color: '#8E5FCF', bg: 'linear-gradient(135deg, #8E5FCF, #47118F)' },
+            { label: 'A Pagar', sub: `${contasPendentesCount} contas pendentes`, value: formatCurrency(totalPendente), icon: Clock, color: '#F59E0B', bg: 'var(--aviso)' },
+            { label: 'Vencidas', sub: `${contasVencidasCount} contas vencidas`, value: formatCurrency(totalVencido), icon: AlertCircle, color: '#EF4444', bg: 'var(--erro)' },
+            { label: 'Pago', sub: 'Total pago', value: formatCurrency(totalPago), icon: CheckCircle, color: '#10B981', bg: 'var(--sucesso)' },
+            { label: 'Total em Aberto', sub: 'Pendente + Vencido', value: formatCurrency(totalEmAberto), icon: Wallet, color: '#8E5FCF', bg: 'var(--acao)' },
           ].map((kpi, i) => {
             const KpiIcon = kpi.icon;
-            const isHovered = hoveredKpi === i;
             return (
-              <div key={i} onMouseEnter={() => setHoveredKpi(i)} onMouseLeave={() => setHoveredKpi(null)} style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.8)', borderTop: `3px solid ${kpi.color}`, padding: '24px', boxShadow: isHovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: isHovered ? 'translateY(-4px)' : 'translateY(0)', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}>
+              <div key={i} style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '20px', border: '1px solid hsl(var(--border))', padding: '24px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <KpiIcon style={{ width: '20px', height: '20px', color: 'white' }} />
@@ -1563,7 +1561,7 @@ const ContasAPagar = () => {
                             <div key={conta.id}
                               onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateX(4px)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 4px 20px rgba(71,17,143,0.08)'; (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(142,95,207,0.2)'; }}
                               onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateX(0)'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'none'; (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(142,95,207,0.1)'; }}
-                              style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.1)', borderLeft: `4px solid ${sColor}`, borderRadius: '16px', marginBottom: '8px', overflow: 'hidden', transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)', cursor: 'default', opacity: conta.status === 'pago' ? 0.85 : 1 }}>
+                              style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.1)', borderRadius: '16px', marginBottom: '8px', overflow: 'hidden', transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)', cursor: 'default', opacity: conta.status === 'pago' ? 0.85 : 1 }}>
 
                               {/* 1. Date block */}
                               <div style={{ width: '72px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px 8px', background: sBg, gap: '1px' }}>
@@ -1656,7 +1654,7 @@ const ContasAPagar = () => {
                                     onClick={() => abrirModalPagamento(conta)}
                                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(16,185,129,0.3)'; }}
                                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
-                                    style={{ background: 'linear-gradient(135deg, #10B981, #059669)', color: 'white', borderRadius: '10px', padding: '7px 0', width: '88px', fontSize: '0.78rem', fontFamily: 'Gilroy', fontWeight: 700, border: 'none', cursor: 'pointer', transition: 'all 0.2s' }}>
+                                    style={{ background: 'var(--sucesso)', color: 'white', borderRadius: '10px', padding: '7px 0', width: '88px', fontSize: '0.78rem', fontFamily: 'Gilroy', fontWeight: 700, border: 'none', cursor: 'pointer', transition: 'all 0.2s' }}>
                                     Pagar
                                   </button>
                                 )}
@@ -2150,7 +2148,7 @@ const ContasAPagar = () => {
               {/* Total preview */}
               <div style={{ background: 'linear-gradient(135deg, rgba(142,95,207,0.08), rgba(71,17,143,0.06))', borderRadius: '14px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.85rem', color: '#6B7280', fontWeight: 600 }}>Total a pagar</span>
-                <span style={{ fontSize: '1.4rem', fontWeight: 800, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                <span style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--titulo)' }}>
                   {formatCurrency(Number((contaSelecionada as any).original_amount ?? contaSelecionada.valor) + pagJuros + pagMulta - pagDesconto)}
                 </span>
               </div>
@@ -2165,7 +2163,7 @@ const ContasAPagar = () => {
               </button>
               <button
                 onClick={confirmarPagamento}
-                style={{ flex: 2, padding: '12px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #10B981, #059669)', color: 'white', fontSize: '0.9rem', fontFamily: 'Gilroy', fontWeight: 700, cursor: 'pointer' }}>
+                style={{ flex: 2, padding: '12px', borderRadius: '12px', border: 'none', background: 'var(--sucesso)', color: 'white', fontSize: '0.9rem', fontFamily: 'Gilroy', fontWeight: 700, cursor: 'pointer' }}>
                 Confirmar Pagamento
               </button>
             </div>

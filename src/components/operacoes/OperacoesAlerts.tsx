@@ -11,21 +11,18 @@ const ALERT_STYLES = {
   destructive: {
     background: 'rgba(239,68,68,0.05)',
     border: '1px solid rgba(239,68,68,0.2)',
-    borderLeft: '3px solid #EF4444',
     iconColor: '#EF4444',
     textColor: '#B91C1C',
   },
   info: {
     background: 'rgba(59,130,246,0.05)',
     border: '1px solid rgba(59,130,246,0.2)',
-    borderLeft: '3px solid #3B82F6',
     iconColor: '#3B82F6',
     textColor: '#1D4ED8',
   },
   warning: {
     background: 'rgba(245,158,11,0.05)',
     border: '1px solid rgba(245,158,11,0.2)',
-    borderLeft: '3px solid #F59E0B',
     iconColor: '#F59E0B',
     textColor: '#92400E',
   },
@@ -92,7 +89,6 @@ export function OperacoesAlerts({ operacoes }: OperacoesAlertsProps) {
             style={{
               background: s.background,
               border: s.border,
-              borderLeft: s.borderLeft,
               borderRadius: 10,
               padding: '10px 14px',
               display: 'flex',

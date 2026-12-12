@@ -155,7 +155,6 @@ export default function Caixa() {
   const [fechando, setFechando] = useState(false);
 
   const [modalVenda, setModalVenda] = useState(false);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
 
   // ── Busca dados do dia ──────────────────────────────────────────────────────
@@ -359,7 +358,7 @@ export default function Caixa() {
             style={{
               width: '100%', padding: '14px 32px', fontSize: '1rem', fontWeight: 700,
               fontFamily: 'Gilroy', borderRadius: 14, border: 'none', cursor: abrindo ? 'not-allowed' : 'pointer',
-              background: abrindo ? 'rgba(16,185,129,0.4)' : 'linear-gradient(135deg, #10B981, #059669)',
+              background: abrindo ? 'rgba(16,185,129,0.4)' : 'var(--sucesso)',
               color: '#fff', boxShadow: abrindo ? 'none' : '0 4px 15px rgba(16,185,129,0.35)',
               transition: 'all 0.2s',
             }}
@@ -389,37 +388,33 @@ export default function Caixa() {
       label: 'Vendas no Caixa',
       value: fmtBRL(totais.total),
       sub: `${vendas.length} ${vendas.length === 1 ? 'venda realizada' : 'vendas realizadas'}`,
-      accentGradient: 'linear-gradient(90deg, #8E5FCF, #B987FF)',
       valueColor: '#8E5FCF',
       icon: <ShoppingBag style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+      iconBg: 'var(--acao)',
     },
     {
       label: 'Sangrias',
       value: fmtBRL(totalSangrias),
       sub: `${movimentacoes.filter(m => m.kind === 'sangria').length} retirada${movimentacoes.filter(m => m.kind === 'sangria').length !== 1 ? 's' : ''}`,
-      accentGradient: 'linear-gradient(90deg, #EF4444, #FCA5A5)',
       valueColor: '#EF4444',
       icon: <ArrowDownCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #EF4444, #DC2626)',
+      iconBg: 'var(--erro)',
     },
     {
       label: 'Suprimentos',
       value: fmtBRL(totalSuprimentos),
       sub: `${movimentacoes.filter(m => m.kind === 'suprimento').length} suprimento${movimentacoes.filter(m => m.kind === 'suprimento').length !== 1 ? 's' : ''}`,
-      accentGradient: 'linear-gradient(90deg, #10B981, #6EE7B7)',
       valueColor: '#10B981',
       icon: <ArrowUpCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #10B981, #059669)',
+      iconBg: 'var(--sucesso)',
     },
     {
       label: 'Quebra de Caixa',
       value: fmtBRL(0),
       sub: 'disponível no fechamento',
-      accentGradient: 'linear-gradient(90deg, #F59E0B, #FCD34D)',
       valueColor: '#F59E0B',
       icon: <Scale style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #F59E0B, #D97706)',
+      iconBg: 'var(--aviso)',
     },
   ];
 
@@ -459,9 +454,7 @@ export default function Caixa() {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.2, margin: 0,
+              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
             }}>
               Controle de Caixa
             </h1>
@@ -509,7 +502,7 @@ export default function Caixa() {
                 style={{
                   padding: '10px 18px', borderRadius: 12, cursor: 'pointer',
                   fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
-                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: '#fff',
+                  background: 'var(--acao)', color: '#fff',
                   border: 'none', boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
                   display: 'flex', alignItems: 'center', gap: 6,
                   transition: 'transform 0.2s ease',
@@ -622,9 +615,7 @@ export default function Caixa() {
             </p>
             <p style={{
               fontSize: '3rem', fontWeight: 800, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.1, margin: 0,
+              color: 'var(--titulo)', lineHeight: 1.1, margin: 0,
             }}>
               {fmtBRL(saldoEstimado)}
             </p>
@@ -648,15 +639,11 @@ export default function Caixa() {
               style={{
                 ...glassCard,
                 padding: 24,
-                boxShadow: hoveredKpi === idx ? '0 16px 48px rgba(71,17,143,0.14)' : '0 8px 32px rgba(71,17,143,0.08)',
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
+                boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 position: 'relative', overflow: 'hidden',
               }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
             >
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: card.accentGradient, borderRadius: '20px 20px 0 0' }} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                 <p style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
                   {card.label}
@@ -684,7 +671,7 @@ export default function Caixa() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{
                 width: 44, height: 44, borderRadius: 14,
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                background: 'var(--acao)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 boxShadow: '0 6px 18px rgba(142,95,207,0.35)',
               }}>
@@ -705,8 +692,7 @@ export default function Caixa() {
                   Total vendido
                 </p>
                 <p style={{ fontSize: '1.4rem', fontWeight: 800, fontFamily: 'Gilroy', margin: '2px 0 0',
-                  background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-                  WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                  color: 'var(--titulo)' }}>
                   {fmtBRL(totais.total)}
                 </p>
               </div>
@@ -921,7 +907,7 @@ export default function Caixa() {
               disabled={salvandoMov}
               style={{
                 padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none',
-                background: salvandoMov ? 'rgba(0,0,0,0.2)' : modalMov === 'sangria' ? 'linear-gradient(135deg, #EF4444, #DC2626)' : 'linear-gradient(135deg, #10B981, #059669)',
+                background: salvandoMov ? 'rgba(0,0,0,0.2)' : modalMov === 'sangria' ? 'var(--erro)' : 'var(--sucesso)',
                 color: '#fff', cursor: salvandoMov ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy',
               }}
             >{salvandoMov ? 'Salvando...' : 'Confirmar'}</button>
@@ -1053,7 +1039,7 @@ export default function Caixa() {
               disabled={fechando}
               style={{
                 padding: '14px 24px', fontSize: 13, fontWeight: 700, borderRadius: 14, border: 'none',
-                background: fechando ? 'rgba(239,68,68,0.4)' : 'linear-gradient(135deg, #EF4444, #DC2626)',
+                background: fechando ? 'rgba(239,68,68,0.4)' : 'var(--erro)',
                 color: '#fff', cursor: fechando ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy',
                 width: '100%',
               }}

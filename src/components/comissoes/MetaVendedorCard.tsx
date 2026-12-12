@@ -23,9 +23,7 @@ const MetaVendedorCard: React.FC<MetaVendedorCardProps> = ({ vendedorNome, meta,
 
   return (
     <motion.div variants={staggerItem}>
-      <Card className={`hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 border-l-4 ${
-        atingiu ? 'border-l-emerald-500' : percentualReal >= 70 ? 'border-l-amber-500' : 'border-l-muted'
-      }`}>
+      <Card>
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

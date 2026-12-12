@@ -142,7 +142,7 @@ function Pill({ active, onClick, label }: { active: boolean; onClick: () => void
       style={{
         padding: '6px 14px', borderRadius: 10,
         border: active ? 'none' : '1px solid rgba(142,95,207,0.2)',
-        background: active ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : 'rgba(255,255,255,0.8)',
+        background: active ? 'var(--acao)' : 'rgba(255,255,255,0.8)',
         color: active ? '#fff' : '#6B7280',
         cursor: 'pointer', fontSize: 12, fontWeight: 600,
         fontFamily: 'Gilroy, sans-serif', transition: 'all 0.15s',
@@ -419,7 +419,7 @@ function TabProdutos({
           disabled={totalSelecionados === 0}
           style={{
             padding: '9px 20px', borderRadius: 12, border: 'none',
-            background: totalSelecionados > 0 ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : '#E5E7EB',
+            background: totalSelecionados > 0 ? 'var(--acao)' : '#E5E7EB',
             color: totalSelecionados > 0 ? '#fff' : '#9CA3AF',
             cursor: totalSelecionados > 0 ? 'pointer' : 'not-allowed',
             fontSize: 13, fontWeight: 700, fontFamily: 'Gilroy, sans-serif',
@@ -695,7 +695,7 @@ function TabConfiguracoes({
                   <button key={n} onClick={() => set('colunas', n)} style={{
                     width: 36, height: 34, borderRadius: 8,
                     border: config.colunas === n ? 'none' : '1px solid rgba(142,95,207,0.2)',
-                    background: config.colunas === n ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : 'rgba(255,255,255,0.8)',
+                    background: config.colunas === n ? 'var(--acao)' : 'rgba(255,255,255,0.8)',
                     color: config.colunas === n ? '#fff' : '#6B7280',
                     cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Gilroy, sans-serif',
                   }}>{n}</button>
@@ -784,7 +784,7 @@ function TabConfiguracoes({
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <label style={{ ...labelSt, marginBottom: 0 }}>Tamanho</label>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#fff', background: 'linear-gradient(135deg,#47118F,#8E5FCF)', padding: '2px 8px', borderRadius: 99, fontFamily: 'Gilroy, sans-serif' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#fff', background: 'var(--acao)', padding: '2px 8px', borderRadius: 99, fontFamily: 'Gilroy, sans-serif' }}>
                 {config.tamFonte}px
               </span>
             </div>
@@ -943,7 +943,7 @@ function TabImprimir({
           disabled={gerando || !produtosParaImprimir.length}
           style={{
             padding: '11px 24px', borderRadius: 12, border: 'none',
-            background: !produtosParaImprimir.length ? '#E5E7EB' : 'linear-gradient(135deg,#47118F,#8E5FCF)',
+            background: !produtosParaImprimir.length ? '#E5E7EB' : 'var(--acao)',
             color: !produtosParaImprimir.length ? '#9CA3AF' : '#fff',
             cursor: !produtosParaImprimir.length ? 'not-allowed' : 'pointer',
             fontSize: 14, fontWeight: 700, fontFamily: 'Gilroy, sans-serif',
@@ -1134,8 +1134,7 @@ export default function ConfigEtiquetas() {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0,
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+              color: 'var(--titulo)',
             }}>
               Etiquetas de Produto
             </h1>
@@ -1158,7 +1157,7 @@ export default function ConfigEtiquetas() {
               disabled={gerando || !produtosParaImprimir.length}
               style={{
                 padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none',
-                background: !produtosParaImprimir.length ? '#E5E7EB' : 'linear-gradient(135deg,#47118F,#8E5FCF)',
+                background: !produtosParaImprimir.length ? '#E5E7EB' : 'var(--acao)',
                 color: !produtosParaImprimir.length ? '#9CA3AF' : '#fff',
                 cursor: !produtosParaImprimir.length ? 'not-allowed' : 'pointer',
                 fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6,
@@ -1203,7 +1202,7 @@ export default function ConfigEtiquetas() {
                 style={{
                   display: 'flex', alignItems: 'center', gap: 7,
                   padding: '9px 18px', borderRadius: 12, border: 'none',
-                  background: ativa ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : 'transparent',
+                  background: ativa ? 'var(--acao)' : 'transparent',
                   color: ativa ? '#fff' : '#6B7280',
                   cursor: 'pointer', fontSize: 13, fontWeight: ativa ? 700 : 600,
                   fontFamily: 'Gilroy, sans-serif', transition: 'all 0.2s',

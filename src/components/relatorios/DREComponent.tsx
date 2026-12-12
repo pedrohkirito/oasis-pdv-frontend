@@ -126,9 +126,7 @@ const RowIgual = ({
   const cor = destaque ? (pos ? '#10B981' : '#EF4444') : '#1F2937'
   const size = destaque ? '1.15rem' : '1rem'
   const weight = destaque ? 800 : 700
-  const borderColor = destaque
-    ? (pos ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)')
-    : 'rgba(142,95,207,0.15)'
+  const borderColor = 'hsl(var(--border))'
 
   const tdIgual = (right = false, muted = false): React.CSSProperties => ({
     padding: '13px 20px',
@@ -196,12 +194,12 @@ const RowSub = ({ label, atual, anterior }: { label: string; atual: number; ante
 // ─── Summary Card ─────────────────────────────────────────────────────────────
 
 const SummaryCard = ({
-  titulo, valor, margem, varPct, icon: Icon, corBorda, corIcone, corIconeBg,
+  titulo, valor, margem, varPct, icon: Icon, corIcone, corIconeBg,
 }: {
   titulo: string; valor: number; margem?: number
   varPct?: number | null
   icon: React.ElementType
-  corBorda: string; corIcone: string; corIconeBg: string
+  corIcone: string; corIconeBg: string
 }) => {
   const IC = Icon as any
   const pos = valor >= 0
@@ -215,20 +213,7 @@ const SummaryCard = ({
         cursor: 'default',
         transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
       }}
-      onMouseEnter={e => {
-        e.currentTarget.style.transform = 'translateY(-4px)'
-        e.currentTarget.style.boxShadow = '0 16px 48px rgba(71,17,143,0.14)'
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.transform = 'translateY(0)'
-        e.currentTarget.style.boxShadow = '0 8px 32px rgba(71,17,143,0.08)'
-      }}
     >
-      {/* Borda superior */}
-      <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0,
-        height: '4px', background: corBorda, borderRadius: '20px 20px 0 0',
-      }} />
 
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
         <div style={{
@@ -341,7 +326,6 @@ export function DREComponent({ dataInicio, dataFim }: { dataInicio: string; data
               valor={atual.receitaLiquida}
               varPct={hasComparativo ? variacao(atual.receitaLiquida, anterior!.receitaLiquida) : null}
               icon={TrendingUp}
-              corBorda="linear-gradient(90deg, #10B981, #059669)"
               corIcone="#10B981"
               corIconeBg="linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.1))"
             />
@@ -351,7 +335,6 @@ export function DREComponent({ dataInicio, dataFim }: { dataInicio: string; data
               margem={atual.margemBruta}
               varPct={hasComparativo ? variacao(atual.lucroBruto, anterior!.lucroBruto) : null}
               icon={BarChart2}
-              corBorda="linear-gradient(90deg, #8E5FCF, #47118F)"
               corIcone="#8E5FCF"
               corIconeBg="linear-gradient(135deg, rgba(142,95,207,0.15), rgba(71,17,143,0.1))"
             />
@@ -362,7 +345,6 @@ export function DREComponent({ dataInicio, dataFim }: { dataInicio: string; data
                 ? variacao(anterior!.totalDespesas + anterior!.totalComissoes, atual.totalDespesas + atual.totalComissoes)
                 : null}
               icon={TrendingDown}
-              corBorda="linear-gradient(90deg, #EF4444, #DC2626)"
               corIcone="#EF4444"
               corIconeBg="linear-gradient(135deg, rgba(239,68,68,0.15), rgba(220,38,38,0.1))"
             />
@@ -372,9 +354,6 @@ export function DREComponent({ dataInicio, dataFim }: { dataInicio: string; data
               margem={atual.margemLiquida}
               varPct={hasComparativo ? variacao(atual.resultadoOperacional, anterior!.resultadoOperacional) : null}
               icon={DollarSign}
-              corBorda={atual.resultadoOperacional >= 0
-                ? 'linear-gradient(90deg, #10B981, #059669)'
-                : 'linear-gradient(90deg, #EF4444, #DC2626)'}
               corIcone={atual.resultadoOperacional >= 0 ? '#10B981' : '#EF4444'}
               corIconeBg={atual.resultadoOperacional >= 0
                 ? 'linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.1))'

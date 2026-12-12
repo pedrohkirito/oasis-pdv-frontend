@@ -38,7 +38,7 @@ interface MetricCardProps {
 
 function MetricCard({ label, value, sub, icon: Icon, iconBg, iconColor, variation, badge }: MetricCardProps) {
   return (
-    <Card className="hover:-translate-y-0.5 transition-transform duration-200">
+    <Card>
       <CardContent className="p-6">
         <div className="flex items-start justify-between mb-4">
           <div className={cn('p-3 rounded-xl', iconBg)}>

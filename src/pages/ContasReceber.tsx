@@ -171,7 +171,6 @@ export default function ContasReceber() {
 
   const [editConta, setEditConta] = useState({ ...NOVA_INICIAL, installment_number: '', installment_count: '' });
   const [recebimento, setRecebimento] = useState(RECEBER_INICIAL);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
 
   // ─── Preview parcelas ────────────────────────────────────────────────────────
@@ -419,37 +418,33 @@ export default function ContasReceber() {
       label: 'A Receber',
       value: formatCurrency(totalAReceber),
       sub: 'vence nos próximos 30 dias',
-      accentGradient: 'linear-gradient(90deg, #10B981, #6EE7B7)',
       valueColor: '#10B981',
       icon: <TrendingUp style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #10B981, #059669)',
+      iconBg: 'var(--sucesso)',
     },
     {
       label: 'Vencidas',
       value: formatCurrency(totalVencido),
       sub: `${contas.filter(c => c.status === 'vencido').length} contas em atraso`,
-      accentGradient: 'linear-gradient(90deg, #EF4444, #FCA5A5)',
       valueColor: '#EF4444',
       icon: <AlertCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #EF4444, #DC2626)',
+      iconBg: 'var(--erro)',
     },
     {
       label: 'Recebido no Mês',
       value: formatCurrency(totalRecebidoMes),
       sub: format(hoje, "MMMM 'de' yyyy", { locale: ptBR }),
-      accentGradient: 'linear-gradient(90deg, #8B5CF6, #C4B5FD)',
       valueColor: '#8B5CF6',
       icon: <CheckCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #8B5CF6, #7C3AED)',
+      iconBg: 'var(--acao)',
     },
     {
       label: 'Total em Aberto',
       value: formatCurrency(totalEmAberto),
       sub: 'pendente + parcial + vencido',
-      accentGradient: 'linear-gradient(90deg, #3B82F6, #93C5FD)',
       valueColor: '#3B82F6',
       icon: <Wallet style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #3B82F6, #2563EB)',
+      iconBg: 'var(--info)',
     },
   ];
 
@@ -486,9 +481,7 @@ export default function ContasReceber() {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.2, margin: 0,
+              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
             }}>
               Contas a Receber
             </h1>
@@ -517,7 +510,7 @@ export default function ContasReceber() {
               <button
                 onClick={() => setNovaDialogOpen(true)}
                 style={{
-                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                  background: 'var(--acao)',
                   color: '#fff', borderRadius: 12, padding: '10px 20px',
                   border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
                   boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
@@ -540,7 +533,6 @@ export default function ContasReceber() {
             ...glassCard,
             padding: '14px 20px',
             marginBottom: 24,
-            borderLeft: '3px solid #F59E0B',
             display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#D97706' }}>
@@ -580,20 +572,11 @@ export default function ContasReceber() {
               style={{
                 ...glassCard,
                 padding: 24,
-                boxShadow: hoveredKpi === idx
-                  ? '0 16px 48px rgba(71,17,143,0.14)'
-                  : '0 8px 32px rgba(71,17,143,0.08)',
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
+                boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 position: 'relative', overflow: 'hidden',
               }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
             >
-              <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, height: 4,
-                background: card.accentGradient, borderRadius: '20px 20px 0 0',
-              }} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                 <p style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
                   {card.label}
@@ -722,7 +705,7 @@ export default function ContasReceber() {
                   <button
                     onClick={() => setNovaDialogOpen(true)}
                     style={{
-                      background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                      background: 'var(--acao)',
                       color: '#fff', borderRadius: 12, padding: '10px 20px',
                       border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
                       cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
@@ -846,7 +829,7 @@ export default function ContasReceber() {
                           <button
                             onClick={() => openReceber(conta)}
                             style={{
-                              background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                              background: 'var(--acao)',
                               color: '#fff', borderRadius: 8, padding: '5px 12px',
                               border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem',
                               cursor: 'pointer',
@@ -1049,7 +1032,7 @@ export default function ContasReceber() {
             >Cancelar</button>
             <button
               onClick={handleCriar}
-              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
+              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >{parcelar ? `Criar ${numParcelas} parcelas` : 'Salvar'}</button>
           </div>
         </DialogContent>
@@ -1133,7 +1116,7 @@ export default function ContasReceber() {
               style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Cancelar</button>
             <button onClick={handleEditar}
-              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
+              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Salvar</button>
           </div>
         </DialogContent>
@@ -1223,7 +1206,7 @@ export default function ContasReceber() {
               style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Cancelar</button>
             <button onClick={handleReceber}
-              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
+              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Confirmar Recebimento</button>
           </div>
         </DialogContent>

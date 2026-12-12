@@ -959,8 +959,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.95rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937' }}>TOTAL</span>
                     <span style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'Gilroy',
-                      background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-                      WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                      color: 'var(--titulo)' }}>
                       {formatCurrency(valorFinalCalc)}
                     </span>
                   </div>

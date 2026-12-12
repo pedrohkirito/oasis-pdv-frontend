@@ -222,8 +222,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
         <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '20px 24px', flexShrink: 0 }}>
           <h2 style={{
             fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.25rem',
-            background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            color: 'var(--titulo)',
             margin: 0,
           }}>
             Novo Orçamento
@@ -490,7 +489,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
               onClick={() => salvar(true)}
               disabled={salvando}
               style={{
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                background: 'var(--acao)',
                 color: 'white', border: 'none',
                 borderRadius: 10, padding: '10px 20px',
                 fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem',

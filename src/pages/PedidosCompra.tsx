@@ -388,7 +388,6 @@ export default function PedidosCompra() {
   const [search, setSearch] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<StatusPedido | 'todos'>('todos');
   const [filtroFornecedor, setFiltroFornecedor] = useState('');
-  const [hovKpi, setHovKpi] = useState<number | null>(null);
 
   const [pedidoSelecionado, setPedidoSelecionado] = useState<PedidoCompra | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -489,7 +488,7 @@ export default function PedidosCompra() {
               <p style={{ fontSize: 12, color: '#8E5FCF', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>
                 PDV › Pedidos de Compra
               </p>
-              <h1 style={{ fontSize: '2rem', fontWeight: 700, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0, lineHeight: 1.2 }}>
+              <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--titulo)', margin: 0, lineHeight: 1.2 }}>
                 Pedidos de Compra
               </h1>
               <p style={{ fontSize: 14, color: '#6B7280', marginTop: 6 }}>
@@ -506,7 +505,7 @@ export default function PedidosCompra() {
                   <button
                     key={id}
                     onClick={() => setView(id)}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', fontSize: 12, borderRadius: 9, border: 'none', cursor: 'pointer', fontWeight: 600, transition: 'all 0.2s', background: view === id ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'transparent', color: view === id ? '#fff' : '#6B7280' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', fontSize: 12, borderRadius: 9, border: 'none', cursor: 'pointer', fontWeight: 600, transition: 'all 0.2s', background: view === id ? 'var(--acao)' : 'transparent', color: view === id ? '#fff' : '#6B7280' }}
                   >
                     <Icon style={{ width: 13, height: 13 }} />
                     {label}
@@ -516,7 +515,7 @@ export default function PedidosCompra() {
 
               <button
                 onClick={() => setNovoPedidoOpen(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', fontSize: 13, fontWeight: 600, borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', fontSize: 13, fontWeight: 600, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', transition: 'all 0.2s' }}
               >
                 <Plus style={{ width: 16, height: 16 }} />
                 Novo Pedido
@@ -529,15 +528,11 @@ export default function PedidosCompra() {
             {kpiCards.map((card, i) => (
               <div
                 key={card.label}
-                onMouseEnter={() => setHovKpi(i)}
-                onMouseLeave={() => setHovKpi(null)}
                 style={{
                   ...glassCard,
-                  borderTop: `3px solid ${card.color}`,
                   padding: 24,
                   display: 'flex', alignItems: 'center', gap: 16,
-                  transform: hovKpi === i ? 'translateY(-4px)' : 'translateY(0)',
-                  boxShadow: hovKpi === i ? `0 12px 32px ${card.color}22` : '0 2px 8px rgba(142,95,207,0.06)',
+                  boxShadow: '0 2px 8px rgba(142,95,207,0.06)',
                   transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                   cursor: 'default',
                 }}
@@ -569,7 +564,7 @@ export default function PedidosCompra() {
                     style={{
                       padding: '6px 16px', borderRadius: 20, fontSize: 12, fontWeight: 600,
                       cursor: 'pointer', border: 'none', transition: 'all 0.2s',
-                      background: active ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent',
+                      background: active ? 'var(--acao)' : 'transparent',
                       color: active ? '#fff' : '#6B7280',
                       boxShadow: active ? '0 4px 12px rgba(142,95,207,0.3)' : 'none',
                       outline: active ? 'none' : '1px solid rgba(142,95,207,0.2)',

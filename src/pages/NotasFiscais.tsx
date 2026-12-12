@@ -304,7 +304,6 @@ const NotasFiscais = () => {
   const [showRelatorio, setShowRelatorio] = useState(false);
 
   // UI state
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
 
   useEffect(() => {
     if (user && companyId) {
@@ -572,7 +571,7 @@ const NotasFiscais = () => {
   ];
 
   const pillActive: React.CSSProperties = {
-    background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: '#fff',
+    background: 'var(--acao)', color: '#fff',
     boxShadow: '0 4px 12px rgba(142,95,207,0.3)',
     border: 'none', borderRadius: 20, padding: '6px 16px',
     fontFamily: 'Gilroy, sans-serif', fontWeight: 600, fontSize: '0.8rem',
@@ -607,7 +606,7 @@ const NotasFiscais = () => {
             <p style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500, marginBottom: 4, fontFamily: 'Gilroy, sans-serif' }}>
               Oasis › Notas Fiscais
             </p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, margin: '0 0 4px 0', fontFamily: 'Gilroy, sans-serif', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h1 style={{ fontSize: '2rem', fontWeight: 700, margin: '0 0 4px 0', fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
               Notas Fiscais
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
@@ -624,7 +623,7 @@ const NotasFiscais = () => {
             </button>
             <button
               onClick={() => setShowRelatorio(!showRelatorio)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}
             >
               <BarChart3 style={{ width: 14, height: 14 }} />
               Relatório
@@ -640,12 +639,8 @@ const NotasFiscais = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.1, duration: 0.4 }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
               style={{
                 ...glassCard, padding: 24,
-                borderTop: `4px solid ${card.color}`,
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 cursor: 'default',
               }}
@@ -705,7 +700,7 @@ const NotasFiscais = () => {
               {/* Card header */}
               <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(142,95,207,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <FileText style={{ width: 16, height: 16, color: '#fff' }} />
                   </div>
                   <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>Notas Fiscais</h3>
@@ -839,7 +834,7 @@ const NotasFiscais = () => {
                 <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(142,95,207,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <FileText style={{ width: 16, height: 16, color: '#8E5FCF' }} />
                 </div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
                   Detalhes da NFC-e
                 </h2>
               </div>
@@ -913,7 +908,7 @@ const NotasFiscais = () => {
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 16 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.25 }}
             style={{ background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(30px)', WebkitBackdropFilter: 'blur(30px)', border: '1px solid rgba(142,95,207,0.15)', borderRadius: 24, boxShadow: '0 25px 80px rgba(71,17,143,0.2)', width: '100%', maxWidth: 440, overflow: 'hidden' }}>
             <div style={{ padding: '24px 24px 20px', borderBottom: '1px solid rgba(142,95,207,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
                 Cancelar Nota Fiscal
               </h2>
               <button onClick={() => setConfirmarCancelarOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.6)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6B7280' }}>
@@ -937,7 +932,7 @@ const NotasFiscais = () => {
               <button onClick={() => setConfirmarCancelarOpen(false)} style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 600, borderRadius: 12, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
                 Não, manter
               </button>
-              <button onClick={handleConfirmarCancelar} style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #EF4444, #DC2626)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
+              <button onClick={handleConfirmarCancelar} style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--erro)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
                 Sim, cancelar
               </button>
             </div>
@@ -955,7 +950,7 @@ const NotasFiscais = () => {
                 <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(239,68,68,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <XCircle style={{ width: 16, height: 16, color: '#EF4444' }} />
                 </div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', background: 'linear-gradient(135deg, #EF4444, #DC2626)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', color: 'hsl(var(--destructive))' }}>
                   Cancelar NFC-e
                 </h2>
               </div>
@@ -964,7 +959,7 @@ const NotasFiscais = () => {
               </button>
             </div>
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ background: 'rgba(239,68,68,0.06)', borderLeft: '4px solid #EF4444', borderRadius: 12, padding: '12px 16px' }}>
+              <div style={{ background: 'rgba(239,68,68,0.06)', borderRadius: 12, padding: '12px 16px' }}>
                 <p style={{ fontSize: '0.875rem', color: '#EF4444', margin: '0 0 4px', fontWeight: 700, fontFamily: 'Gilroy, sans-serif' }}>Esta ação não pode ser desfeita.</p>
                 <p style={{ fontSize: '0.8rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
                   Você está prestes a cancelar a NFC-e {selectedNota.numero}/{selectedNota.serie}
@@ -991,7 +986,7 @@ const NotasFiscais = () => {
               <button
                 onClick={handleCancelar}
                 disabled={cancelando || motivoCancelamento.trim().length < 15}
-                style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: cancelando || motivoCancelamento.trim().length < 15 ? 'rgba(239,68,68,0.3)' : 'linear-gradient(135deg, #EF4444, #DC2626)', color: '#fff', cursor: cancelando || motivoCancelamento.trim().length < 15 ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: cancelando || motivoCancelamento.trim().length < 15 ? 'rgba(239,68,68,0.3)' : 'var(--erro)', color: '#fff', cursor: cancelando || motivoCancelamento.trim().length < 15 ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
                 {cancelando && <Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} />}
                 Confirmar Cancelamento
@@ -1011,7 +1006,7 @@ const NotasFiscais = () => {
                 <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(245,158,11,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Ban style={{ width: 16, height: 16, color: '#F59E0B' }} />
                 </div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
                   Inutilizar Numeração
                 </h2>
               </div>
@@ -1020,7 +1015,7 @@ const NotasFiscais = () => {
               </button>
             </div>
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ background: 'rgba(245,158,11,0.06)', borderLeft: '4px solid #F59E0B', borderRadius: 12, padding: '12px 16px' }}>
+              <div style={{ background: 'rgba(245,158,11,0.06)', borderRadius: 12, padding: '12px 16px' }}>
                 <p style={{ fontSize: '0.875rem', color: '#F59E0B', fontWeight: 700, margin: '0 0 4px', fontFamily: 'Gilroy, sans-serif' }}>Esta ação não pode ser desfeita.</p>
                 <p style={{ fontSize: '0.8rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
                   A inutilização informa à SEFAZ os números que não serão utilizados por quebra de sequência.
@@ -1063,7 +1058,7 @@ const NotasFiscais = () => {
               <button
                 onClick={handleInutilizar}
                 disabled={inutilizando || !numeroInicial || !numeroFinal || justificativaInut.trim().length < 15}
-                style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: inutilizando || !numeroInicial || !numeroFinal || justificativaInut.trim().length < 15 ? 'rgba(142,95,207,0.3)' : 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: inutilizando || !numeroInicial || !numeroFinal || justificativaInut.trim().length < 15 ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: inutilizando || !numeroInicial || !numeroFinal || justificativaInut.trim().length < 15 ? 'rgba(142,95,207,0.3)' : 'var(--acao)', color: '#fff', cursor: inutilizando || !numeroInicial || !numeroFinal || justificativaInut.trim().length < 15 ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
                 {inutilizando && <Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} />}
                 Confirmar Inutilização
@@ -1083,7 +1078,7 @@ const NotasFiscais = () => {
                 <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(245,158,11,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <RefreshCw style={{ width: 16, height: 16, color: '#F59E0B' }} />
                 </div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, fontFamily: 'Gilroy, sans-serif', color: 'var(--titulo)' }}>
                   Reemitir NFC-e Rejeitada
                 </h2>
               </div>
@@ -1098,7 +1093,7 @@ const NotasFiscais = () => {
                 </div>
               ) : (
                 <>
-                  <div style={{ background: 'rgba(245,158,11,0.06)', borderLeft: '4px solid #F59E0B', borderRadius: 12, padding: '12px 16px' }}>
+                  <div style={{ background: 'rgba(245,158,11,0.06)', borderRadius: 12, padding: '12px 16px' }}>
                     <p style={{ fontSize: '0.875rem', color: '#F59E0B', fontWeight: 700, margin: '0 0 4px', fontFamily: 'Gilroy, sans-serif' }}>
                       NFC-e Original: {notaParaReemitir.numero}/{notaParaReemitir.serie}
                     </p>
@@ -1166,7 +1161,7 @@ const NotasFiscais = () => {
               <button
                 onClick={handleReemitir}
                 disabled={reemitindo || !vendaOriginal || !empresaFiscal}
-                style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: reemitindo || !vendaOriginal || !empresaFiscal ? 'rgba(142,95,207,0.3)' : 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: reemitindo || !vendaOriginal || !empresaFiscal ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                style={{ flex: 1, padding: '11px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: reemitindo || !vendaOriginal || !empresaFiscal ? 'rgba(142,95,207,0.3)' : 'var(--acao)', color: '#fff', cursor: reemitindo || !vendaOriginal || !empresaFiscal ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
                 {reemitindo && <Loader2 style={{ width: 14, height: 14, animation: 'spin 1s linear infinite' }} />}
                 <RefreshCw style={{ width: 13, height: 13 }} />

@@ -71,12 +71,11 @@ interface KPICardProps {
   variacao: string;
   positivo: boolean;
   icone: ReactNode;
-  corBorda: string;
   corIcone: string;
   sparkData: { v: number }[];
 }
 
-const KPICard = ({ titulo, valor, variacao, positivo, icone, corBorda, corIcone, sparkData }: KPICardProps) => (
+const KPICard = ({ titulo, valor, variacao, positivo, icone, corIcone, sparkData }: KPICardProps) => (
   <div
     style={{
       ...cardGlass,
@@ -86,22 +85,7 @@ const KPICard = ({ titulo, valor, variacao, positivo, icone, corBorda, corIcone,
       cursor: 'default',
       transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)'
     }}
-    onMouseEnter={e => {
-      e.currentTarget.style.transform = 'translateY(-4px)';
-      e.currentTarget.style.boxShadow = '0 16px 48px rgba(71,17,143,0.14)';
-    }}
-    onMouseLeave={e => {
-      e.currentTarget.style.transform = 'translateY(0)';
-      e.currentTarget.style.boxShadow = '0 8px 32px rgba(71,17,143,0.08)';
-    }}
   >
-    {/* Borda superior colorida */}
-    <div style={{
-      position: 'absolute', top: 0, left: 0, right: 0,
-      height: '4px',
-      background: corBorda,
-      borderRadius: '20px 20px 0 0'
-    }} />
 
     {/* Ícone */}
     <div style={{
@@ -596,9 +580,7 @@ const Relatorios = () => {
               fontSize: '2rem',
               fontWeight: 700,
               fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: 'var(--titulo)',
               margin: 0
             }}>
               Central de Relatórios
@@ -629,7 +611,7 @@ const Relatorios = () => {
                     borderRadius: '20px',
                     border: active ? 'none' : '1px solid rgba(142,95,207,0.2)',
                     background: active
-                      ? 'linear-gradient(135deg, #8E5FCF, #47118F)'
+                      ? 'var(--acao)'
                       : 'rgba(255,255,255,0.7)',
                     color: active ? '#fff' : '#6B7280',
                     boxShadow: active ? '0 4px 12px rgba(142,95,207,0.3)' : 'none',
@@ -663,7 +645,7 @@ const Relatorios = () => {
                 <button
                   onClick={() => aplicarPeriodo('Personalizado', customFrom, customTo)}
                   disabled={!customFrom || !customTo}
-                  style={{ padding: '6px 14px', borderRadius: 8, background: 'linear-gradient(135deg,#8E5FCF,#47118F)', color: '#fff', border: 'none', fontSize: '0.8rem', fontFamily: 'Gilroy', fontWeight: 700, cursor: 'pointer' }}
+                  style={{ padding: '6px 14px', borderRadius: 8, background: 'var(--acao)', color: '#fff', border: 'none', fontSize: '0.8rem', fontFamily: 'Gilroy', fontWeight: 700, cursor: 'pointer' }}
                 >
                   Aplicar
                 </button>
@@ -714,7 +696,7 @@ const Relatorios = () => {
                 fontSize: '0.875rem',
                 transition: 'all 0.25s cubic-bezier(0.4,0,0.2,1)',
                 ...(activeTab === tab.value ? {
-                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                  background: 'var(--acao)',
                   color: 'white',
                   boxShadow: '0 4px 15px rgba(142,95,207,0.4)',
                   transform: 'translateY(-1px)'
@@ -815,7 +797,6 @@ const Relatorios = () => {
                         valor={formatCurrency(totalVendas)}
                         variacao={`${variacaoFat}%`}
                         positivo={fatPositivo}
-                        corBorda="linear-gradient(90deg, #8E5FCF, #47118F)"
                         corIcone="linear-gradient(135deg, rgba(142,95,207,0.15), rgba(71,17,143,0.1))"
                         icone={<TrendingUp size={20} color="#8E5FCF" />}
                         sparkData={sparkDataVendas}
@@ -827,7 +808,6 @@ const Relatorios = () => {
                         valor={String(vendas.length)}
                         variacao={`${variacaoQtd}%`}
                         positivo={qtdPositivo}
-                        corBorda="linear-gradient(90deg, #3B82F6, #1D4ED8)"
                         corIcone="linear-gradient(135deg, rgba(59,130,246,0.15), rgba(29,78,216,0.1))"
                         icone={<FileBarChart size={20} color="#3B82F6" />}
                         sparkData={sparkDataQtd}
@@ -839,7 +819,6 @@ const Relatorios = () => {
                         valor={formatCurrency(ticketMedio)}
                         variacao="período"
                         positivo={true}
-                        corBorda="linear-gradient(90deg, #10B981, #059669)"
                         corIcone="linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.1))"
                         icone={<DollarSign size={20} color="#10B981" />}
                         sparkData={sparkDataTicket}
@@ -851,7 +830,6 @@ const Relatorios = () => {
                         valor={formatCurrency(maiorVenda)}
                         variacao="no período"
                         positivo={true}
-                        corBorda="linear-gradient(90deg, #F59E0B, #D97706)"
                         corIcone="linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.1))"
                         icone={<TrendingUp size={20} color="#F59E0B" />}
                         sparkData={sparkDataVendas}
@@ -1054,7 +1032,7 @@ const Relatorios = () => {
                             width: '28px', height: '28px',
                             borderRadius: '8px',
                             background: i < 3
-                              ? 'linear-gradient(135deg, #8E5FCF, #47118F)'
+                              ? 'var(--acao)'
                               : 'rgba(142,95,207,0.1)',
                             color: i < 3 ? 'white' : '#8E5FCF',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',

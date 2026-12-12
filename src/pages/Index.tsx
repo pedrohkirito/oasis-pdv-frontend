@@ -254,7 +254,6 @@ interface MetricCardProps {
   iconBg: string;
   iconColor: string;
   iconGradient?: string;
-  accentGradient?: string;
   variation?: number | null;
   badge?: React.ReactNode;
   loading?: boolean;
@@ -262,22 +261,16 @@ interface MetricCardProps {
 
 
 function MetricCard({
-  label, value, sub, icon: Icon, iconBg, iconColor, iconGradient, accentGradient, variation, badge, loading,
+  label, value, sub, icon: Icon, iconBg, iconColor, iconGradient, variation, badge, loading,
 }: MetricCardProps) {
-  const [hovered, setHovered] = React.useState(false);
-
   const cardStyle: React.CSSProperties = {
     background: 'rgba(255,255,255,0.7)',
     backdropFilter: 'blur(20px)',
     WebkitBackdropFilter: 'blur(20px)',
     border: '1px solid rgba(142,95,207,0.12)',
     borderRadius: '20px',
-    boxShadow: hovered
-      ? '0 16px 48px rgba(71,17,143,0.14)'
-      : '0 8px 32px rgba(71,17,143,0.08)',
+    boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
     padding: '24px',
-    transform: hovered ? 'translateY(-4px)' : 'translateY(0)',
-    transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
     position: 'relative',
     overflow: 'hidden',
     height: '100%',
@@ -285,10 +278,7 @@ function MetricCard({
 
   if (loading) {
     return (
-      <div style={{ ...cardStyle, transform: 'none' }}>
-        {accentGradient && (
-          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: accentGradient, borderRadius: '20px 20px 0 0' }} />
-        )}
+      <div style={cardStyle}>
         <div className="flex items-start justify-between mb-3">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="h-10 w-10 rounded-xl" />
@@ -300,14 +290,7 @@ function MetricCard({
   }
 
   return (
-    <div
-      style={cardStyle}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {accentGradient && (
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: accentGradient, borderRadius: '20px 20px 0 0' }} />
-      )}
+    <div style={cardStyle}>
       {/* Linha 1: label + ícone */}
       <div className="flex items-start justify-between">
         <p className="text-muted-foreground" style={{
@@ -694,7 +677,7 @@ const Index = () => {
               </p>
               <h1 style={{
                 fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-                color: '#32066D', lineHeight: 1.2,
+                color: 'var(--titulo)', lineHeight: 1.2,
               }}>
                 {saudacao}
               </h1>
@@ -729,8 +712,7 @@ const Index = () => {
                 icon={ShoppingCart}
                 iconBg="bg-primary/10"
                 iconColor="text-primary"
-                iconGradient="linear-gradient(135deg, #8E5FCF, #B987FF)"
-                accentGradient="linear-gradient(90deg, #8E5FCF, #B987FF)"
+                iconGradient="var(--acao)"
                 variation={variacaoHoje}
               />
             </motion.div>
@@ -746,8 +728,7 @@ const Index = () => {
                   icon={AlertCircle}
                   iconBg="bg-destructive/10"
                   iconColor="text-destructive"
-                  iconGradient="linear-gradient(135deg, #F59E0B, #FCD34D)"
-                  accentGradient="linear-gradient(90deg, #3B82F6, #93C5FD)"
+                  iconGradient="var(--aviso)"
                   badge={
                     contasVencidas.length > 0 ? (
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
@@ -771,7 +752,6 @@ const Index = () => {
                   icon={TrendingUp}
                   iconBg="bg-success/10"
                   iconColor="text-success"
-                  accentGradient="linear-gradient(90deg, #3B82F6, #93C5FD)"
                 />
               </motion.div>
             )}
@@ -787,8 +767,7 @@ const Index = () => {
                   icon={Wallet}
                   iconBg={currentBalance >= 0 ? 'bg-success/10' : 'bg-destructive/10'}
                   iconColor={currentBalance >= 0 ? 'text-success' : 'text-destructive'}
-                  iconGradient="linear-gradient(135deg, #10B981, #6EE7B7)"
-                  accentGradient="linear-gradient(90deg, #10B981, #6EE7B7)"
+                  iconGradient="var(--sucesso)"
                 />
               </motion.div>
             ) : (
@@ -802,7 +781,6 @@ const Index = () => {
                   icon={ClipboardList}
                   iconBg="bg-warning/10"
                   iconColor="text-warning"
-                  accentGradient="linear-gradient(90deg, #10B981, #6EE7B7)"
                 />
               </motion.div>
             )}
@@ -818,8 +796,7 @@ const Index = () => {
                   icon={lucroMes >= 0 ? TrendingUp : TrendingDown}
                   iconBg={lucroMes >= 0 ? 'bg-success/10' : 'bg-destructive/10'}
                   iconColor={lucroMes >= 0 ? 'text-success' : 'text-destructive'}
-                  iconGradient="linear-gradient(135deg, #3B82F6, #93C5FD)"
-                  accentGradient="linear-gradient(90deg, #F59E0B, #FCD34D)"
+                  iconGradient="var(--info)"
                   badge={<MiniGauge value={23} color="#8E5FCF" />}
                 />
               </motion.div>
@@ -834,7 +811,6 @@ const Index = () => {
                   icon={Target}
                   iconBg="bg-primary/10"
                   iconColor="text-primary"
-                  accentGradient="linear-gradient(90deg, #F59E0B, #FCD34D)"
                 />
               </motion.div>
             )}
@@ -940,7 +916,7 @@ const Index = () => {
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <div style={{
                       width: 28, height: 28, borderRadius: 8,
-                      background: 'linear-gradient(135deg, #F59E0B, #FCD34D)',
+                      background: 'var(--aviso)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                     }}>
                       <ClipboardList size={14} color="white" strokeWidth={1.5} />
@@ -1009,7 +985,7 @@ const Index = () => {
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
                       <div style={{
                         width: 28, height: 28, borderRadius: 8,
-                        background: 'linear-gradient(135deg, #EF4444, #F87171)',
+                        background: 'var(--erro)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                       }}>
                         <AlertCircle size={14} color="white" strokeWidth={1.5} />
@@ -1076,7 +1052,7 @@ const Index = () => {
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
                       <div style={{
                         width: 28, height: 28, borderRadius: 8,
-                        background: 'linear-gradient(135deg, #10B981, #059669)',
+                        background: 'var(--sucesso)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                       }}>
                         <TrendingUp size={14} color="white" strokeWidth={1.5} />

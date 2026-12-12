@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Operacao } from '@/hooks/useOperacoes';
 import { Package, AlertTriangle, Truck, Wrench } from 'lucide-react';
 import { isToday, isPast, parseISO } from 'date-fns';
@@ -7,12 +7,10 @@ interface OperacoesStatsProps {
   operacoes: Operacao[];
 }
 
-const BORDER_COLORS = ['#8E5FCF', '#EF4444', '#10B981', '#8B5CF6'];
 const ICON_BGS = ['rgba(142,95,207,0.1)', 'rgba(239,68,68,0.1)', 'rgba(16,185,129,0.1)', 'rgba(139,92,246,0.1)'];
 const ICON_COLORS = ['#8E5FCF', '#EF4444', '#10B981', '#8B5CF6'];
 
 export function OperacoesStats({ operacoes }: OperacoesStatsProps) {
-  const [hovIdx, setHovIdx] = useState<number | null>(null);
 
   const stats = useMemo(() => {
     const ativas = operacoes.filter(o => o.status !== 'finalizado');
@@ -47,21 +45,17 @@ export function OperacoesStats({ operacoes }: OperacoesStatsProps) {
       {items.map((item, i) => (
         <div
           key={item.label}
-          onMouseEnter={() => setHovIdx(i)}
-          onMouseLeave={() => setHovIdx(null)}
           style={{
             background: 'rgba(255,255,255,0.7)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
             border: '1px solid rgba(142,95,207,0.12)',
             borderRadius: 16,
-            borderTop: `3px solid ${BORDER_COLORS[i]}`,
             padding: '16px 20px',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
-            transform: hovIdx === i ? 'translateY(-4px)' : 'translateY(0)',
-            boxShadow: hovIdx === i ? '0 8px 24px rgba(142,95,207,0.13)' : '0 2px 8px rgba(142,95,207,0.05)',
+            boxShadow: '0 2px 8px rgba(142,95,207,0.05)',
             transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
             cursor: 'default',
           }}

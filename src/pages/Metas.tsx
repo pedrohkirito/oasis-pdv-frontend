@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -85,23 +85,17 @@ function BadgeStatus({ pct }: { pct: number }) {
 
 // ─── Card de período ──────────────────────────────────────────────────────────
 
-function CardPeriodo({ titulo, borderColor, progresso, onDefinir }: {
+function CardPeriodo({ titulo, progresso, onDefinir }: {
   titulo: string
-  borderColor: string
   progresso: any
   onDefinir: () => void
 }) {
-  const [hovered, setHovered] = React.useState(false)
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         ...glassCard,
-        borderTop: `3px solid ${borderColor}`,
         padding: '24px',
-        boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)',
-        transform: hovered ? 'translateY(-4px)' : 'translateY(0)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
         animation: progresso && progresso.percentual >= 100 ? 'metaAtingida 1.5s ease 3' : undefined,
       }}
     >
@@ -220,7 +214,7 @@ function ModalNovaMeta({ open, onOpenChange, onSalvo }: {
       <DialogContent className="max-w-lg" style={{ borderRadius: '24px', border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(30px)', boxShadow: '0 25px 80px rgba(71,17,143,0.2)', padding: 0, overflow: 'hidden' }}>
         {/* Header */}
         <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '24px 24px 20px' }}>
-          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+          <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', color: 'var(--titulo)', margin: 0 }}>
             Nova Meta — Passo {passo} de 3
           </h2>
         </div>
@@ -301,7 +295,7 @@ function ModalNovaMeta({ open, onOpenChange, onSalvo }: {
                       flex: 1, padding: '9px', borderRadius: '10px',
                       fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem',
                       cursor: 'pointer', transition: 'all 0.2s', border: 'none',
-                      background: periodo === p ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'rgba(142,95,207,0.06)',
+                      background: periodo === p ? 'var(--acao)' : 'rgba(142,95,207,0.06)',
                       color: periodo === p ? 'white' : '#6B7280',
                       boxShadow: periodo === p ? '0 4px 12px rgba(142,95,207,0.35)' : 'none',
                     }}
@@ -386,7 +380,7 @@ function ModalNovaMeta({ open, onOpenChange, onSalvo }: {
               <button
                 onClick={() => setPasso(p => (p + 1) as any)}
                 disabled={passo === 1 ? !kind : !valor}
-                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: (passo === 1 ? !kind : !valor) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: (passo === 1 ? !kind : !valor) ? 0.6 : 1 }}
+                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: (passo === 1 ? !kind : !valor) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: (passo === 1 ? !kind : !valor) ? 0.6 : 1 }}
               >
                 Próximo
               </button>
@@ -395,7 +389,7 @@ function ModalNovaMeta({ open, onOpenChange, onSalvo }: {
               <button
                 onClick={confirmar}
                 disabled={salvando}
-                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: salvando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: salvando ? 0.75 : 1 }}
+                style={{ padding: '9px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: salvando ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', opacity: salvando ? 0.75 : 1 }}
               >
                 {salvando ? 'Salvando…' : 'Criar Meta'}
               </button>
@@ -526,7 +520,7 @@ const Metas = () => {
               <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
                 Oasis › Metas de Vendas
               </p>
-              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
                 Metas de Vendas
               </h1>
               <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -535,7 +529,7 @@ const Metas = () => {
             </div>
             <button
               onClick={() => setNovaOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transition: 'all 0.2s' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transition: 'all 0.2s' }}
               onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
               onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.35)'; }}
             >
@@ -559,7 +553,7 @@ const Metas = () => {
                     padding: '10px 20px', borderRadius: '12px', border: 'none',
                     fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
                     cursor: 'pointer', transition: 'all 0.25s ease',
-                    background: tabAtual === tab.value ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent',
+                    background: tabAtual === tab.value ? 'var(--acao)' : 'transparent',
                     color: tabAtual === tab.value ? 'white' : '#6B7280',
                     boxShadow: tabAtual === tab.value ? '0 4px 15px rgba(142,95,207,0.4)' : 'none',
                     transform: tabAtual === tab.value ? 'translateY(-1px)' : 'none',
@@ -592,7 +586,7 @@ const Metas = () => {
                     <p style={{ fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#9CA3AF', marginBottom: '24px' }}>Defina metas para acompanhar o desempenho da sua equipe</p>
                     <button
                       onClick={() => setNovaOpen(true)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '11px 22px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '11px 22px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
                     >
                       <Plus size={16} /> Criar primeira meta
                     </button>
@@ -602,7 +596,6 @@ const Metas = () => {
                     {/* Cards de período */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       {(() => {
-                        const cores = ['#8E5FCF', '#3B82F6', '#10B981']
                         const tituloLojaPeriodo: Record<string, string> = { diario: 'Meta do Dia', semanal: 'Esta Semana', mensal: 'Este Mês' }
                         const ativas = [...progressos].sort((a, b) => {
                           const ordemTipo: Record<string, number> = { loja: 0, vendedora: 1, categoria: 2 }
@@ -623,7 +616,6 @@ const Metas = () => {
                             <CardPeriodo
                               key={p?.meta.id ?? `vazio-${i}`}
                               titulo={titulo}
-                              borderColor={cores[i]}
                               progresso={p}
                               onDefinir={() => setNovaOpen(true)}
                             />
@@ -727,7 +719,7 @@ const Metas = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {metaVend.map(p => (
                         <div key={p.meta.id} style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '12px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                          <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             <span style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem', color: 'white' }}>
                               {(p.meta.user_name || 'V')[0].toUpperCase()}
                             </span>

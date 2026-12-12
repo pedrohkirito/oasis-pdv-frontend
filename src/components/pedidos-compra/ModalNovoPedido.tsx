@@ -179,7 +179,7 @@ export function ModalNovoPedido({ open, onOpenChange, onCriado }: Props) {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <ShoppingCart style={{ width: 16, height: 16, color: '#fff' }} />
               </div>
               <div>
@@ -202,7 +202,7 @@ export function ModalNovoPedido({ open, onOpenChange, onCriado }: Props) {
                 <div style={{
                   width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 12, fontWeight: 700, transition: 'all 0.2s',
-                  background: passo === n ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : passo > n ? '#10B981' : 'rgba(142,95,207,0.1)',
+                  background: passo === n ? 'var(--acao)' : passo > n ? '#10B981' : 'rgba(142,95,207,0.1)',
                   color: passo >= n ? '#fff' : '#6B7280',
                   boxShadow: passo === n ? '0 4px 12px rgba(142,95,207,0.3)' : 'none',
                 }}>
@@ -464,7 +464,7 @@ export function ModalNovoPedido({ open, onOpenChange, onCriado }: Props) {
                 </div>
                 <button
                   onClick={() => setCriarComoConfirmado(v => !v)}
-                  style={{ position: 'relative', width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer', transition: 'background 0.25s', background: criarComoConfirmado ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'rgba(142,95,207,0.2)', padding: 0, flexShrink: 0 }}
+                  style={{ position: 'relative', width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer', transition: 'background 0.25s', background: criarComoConfirmado ? 'var(--acao)' : 'rgba(142,95,207,0.2)', padding: 0, flexShrink: 0 }}
                 >
                   <span style={{ position: 'absolute', top: 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,0.2)', transition: 'left 0.25s', left: criarComoConfirmado ? 23 : 3 }} />
                 </button>
@@ -494,7 +494,7 @@ export function ModalNovoPedido({ open, onOpenChange, onCriado }: Props) {
             <button
               onClick={() => setPasso(p => (p + 1) as 1 | 2 | 3)}
               disabled={passo === 2 && itens.every(i => !i.product_name && !i.product_id)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: (passo === 2 && itens.every(i => !i.product_name && !i.product_id)) ? 'rgba(142,95,207,0.3)' : 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: (passo === 2 && itens.every(i => !i.product_name && !i.product_id)) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: (passo === 2 && itens.every(i => !i.product_name && !i.product_id)) ? 'rgba(142,95,207,0.3)' : 'var(--acao)', color: '#fff', cursor: (passo === 2 && itens.every(i => !i.product_name && !i.product_id)) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
             >
               Próximo <ChevronRight style={{ width: 14, height: 14 }} />
             </button>
@@ -502,7 +502,7 @@ export function ModalNovoPedido({ open, onOpenChange, onCriado }: Props) {
             <button
               onClick={handleCriar}
               disabled={salvando}
-              style={{ padding: '9px 24px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: salvando ? 'rgba(142,95,207,0.4)' : 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: salvando ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
+              style={{ padding: '9px 24px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: salvando ? 'rgba(142,95,207,0.4)' : 'var(--acao)', color: '#fff', cursor: salvando ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
             >
               {salvando ? 'Criando...' : 'Criar Pedido'}
             </button>

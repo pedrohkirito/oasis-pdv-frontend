@@ -529,7 +529,7 @@ function FornecedorCard({ fornecedor, podeEditar, podeExcluir, onEdit, onDelete,
           <button
             onClick={() => onEdit(fornecedor)}
             style={{
-              background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white',
+              background: 'var(--acao)', color: 'white',
               border: 'none', borderRadius: 8, padding: '7px 14px',
               fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem',
               cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4,
@@ -593,7 +593,6 @@ const Fornecedores = () => {
   // UI state
   const [viewMode,         setViewMode]         = useState<'lista' | 'grid'>('lista');
   const [detalheFornecedor,setDetalheFornecedor]= useState<Fornecedor | null>(null);
-  const [hovKpi,           setHovKpi]           = useState<number | null>(null);
   const [hovNovo,          setHovNovo]          = useState(false);
 
   const emptyForm = {
@@ -780,10 +779,10 @@ const Fornecedores = () => {
   // ── KPI cards ──────────────────────────────────────────────────────────────
 
   const kpiCards = [
-    { label: 'Total Fornecedores', value: fornecedores.length, sub: 'cadastrados', Icon: Truck, iconBg: 'rgba(142,95,207,0.12)', iconColor: '#8E5FCF', valueColor: '#1F2937', borderColor: '#8E5FCF' },
-    { label: 'Fornecedores Ativos', value: fornecedores.filter(f => f.active).length, sub: 'em operação', Icon: CheckCircle, iconBg: 'rgba(16,185,129,0.12)', iconColor: '#10B981', valueColor: '#10B981', borderColor: '#10B981' },
-    { label: 'Fornecedores Inativos', value: fornecedores.filter(f => !f.active).length, sub: 'desativados', Icon: XCircle, iconBg: 'rgba(245,158,11,0.12)', iconColor: '#F59E0B', valueColor: '#F59E0B', borderColor: '#F59E0B' },
-    { label: 'Com Categoria', value: fornecedores.filter(f => f.categoria).length, sub: 'categorizados', Icon: Tag, iconBg: 'rgba(59,130,246,0.12)', iconColor: '#3B82F6', valueColor: '#3B82F6', borderColor: '#3B82F6' },
+    { label: 'Total Fornecedores', value: fornecedores.length, sub: 'cadastrados', Icon: Truck, iconBg: 'rgba(142,95,207,0.12)', iconColor: '#8E5FCF', valueColor: '#1F2937' },
+    { label: 'Fornecedores Ativos', value: fornecedores.filter(f => f.active).length, sub: 'em operação', Icon: CheckCircle, iconBg: 'rgba(16,185,129,0.12)', iconColor: '#10B981', valueColor: '#10B981' },
+    { label: 'Fornecedores Inativos', value: fornecedores.filter(f => !f.active).length, sub: 'desativados', Icon: XCircle, iconBg: 'rgba(245,158,11,0.12)', iconColor: '#F59E0B', valueColor: '#F59E0B' },
+    { label: 'Com Categoria', value: fornecedores.filter(f => f.categoria).length, sub: 'categorizados', Icon: Tag, iconBg: 'rgba(59,130,246,0.12)', iconColor: '#3B82F6', valueColor: '#3B82F6' },
   ]
 
   const inputStyle: React.CSSProperties = {
@@ -819,8 +818,7 @@ const Fornecedores = () => {
       <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '20px 24px', flexShrink: 0 }}>
         <h2 style={{
           fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.2rem',
-          background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: 0,
+          color: 'var(--titulo)', margin: 0,
         }}>
           {titulo}
         </h2>
@@ -832,7 +830,7 @@ const Fornecedores = () => {
         <button onClick={onClose} style={{ background: 'rgba(107,114,128,0.08)', color: '#6B7280', border: '1px solid rgba(107,114,128,0.15)', borderRadius: 10, padding: '10px 20px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
           Cancelar
         </button>
-        <button onClick={onSalvar} style={{ background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', border: 'none', borderRadius: 10, padding: '10px 20px', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)' }}>
+        <button onClick={onSalvar} style={{ background: 'var(--acao)', color: 'white', border: 'none', borderRadius: 10, padding: '10px 20px', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)' }}>
           Salvar
         </button>
       </div>
@@ -856,7 +854,7 @@ const Fornecedores = () => {
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: '0 0 4px' }}>
               Oasis › Fornecedores
             </p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: '0 0 4px' }}>
+            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy', color: 'var(--titulo)', margin: '0 0 4px' }}>
               Fornecedores
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', margin: 0 }}>
@@ -870,7 +868,7 @@ const Fornecedores = () => {
             {pode('fornecedores', 'create') && (
               <button
                 onClick={() => setDialogOpen(true)}
-                style={{ background: hovNovo ? 'linear-gradient(135deg, #7A4FB8, #3A0E7A)' : 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', borderRadius: 12, padding: '10px 20px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transform: hovNovo ? 'translateY(-2px)' : 'translateY(0)', transition: 'all 0.2s ease', display: 'flex', alignItems: 'center', gap: 8 }}
+                style={{ background: hovNovo ? 'var(--acao)' : 'var(--acao)', color: 'white', borderRadius: 12, padding: '10px 20px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transform: hovNovo ? 'translateY(-2px)' : 'translateY(0)', transition: 'all 0.2s ease', display: 'flex', alignItems: 'center', gap: 8 }}
                 onMouseEnter={() => setHovNovo(true)}
                 onMouseLeave={() => setHovNovo(false)}
               >
@@ -885,9 +883,7 @@ const Fornecedores = () => {
           {kpiCards.map((card, idx) => (
             <div
               key={idx}
-              style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderTop: `3px solid ${card.borderColor}`, borderRadius: 20, padding: 24, transform: hovKpi === idx ? 'translateY(-4px)' : 'translateY(0)', boxShadow: hovKpi === idx ? '0 12px 32px rgba(71,17,143,0.1)' : '0 2px 8px rgba(71,17,143,0.04)', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}
-              onMouseEnter={() => setHovKpi(idx)}
-              onMouseLeave={() => setHovKpi(null)}
+              style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: 20, padding: 24, boxShadow: '0 2px 8px rgba(71,17,143,0.04)', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                 <p style={{ fontSize: '0.8rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, margin: 0 }}>{card.label}</p>
@@ -964,7 +960,7 @@ const Fornecedores = () => {
             {pode('fornecedores', 'create') && (
               <button
                 onClick={() => setDialogOpen(true)}
-                style={{ background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', borderRadius: 12, padding: '12px 24px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                style={{ background: 'var(--acao)', color: 'white', borderRadius: 12, padding: '12px 24px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', display: 'inline-flex', alignItems: 'center', gap: 8 }}
               >
                 <Plus size={16} /> Adicionar fornecedor
               </button>
@@ -1119,7 +1115,7 @@ const Fornecedores = () => {
                 )}
                 <button
                   onClick={() => setDetalheFornecedor(null)}
-                  style={{ flex: 1, background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', border: 'none', borderRadius: 10, padding: '12px', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                  style={{ flex: 1, background: 'var(--acao)', color: 'white', border: 'none', borderRadius: 10, padding: '12px', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                 >
                   <Plus size={15} /> Novo Pedido
                 </button>

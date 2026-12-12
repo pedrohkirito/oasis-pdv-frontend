@@ -315,7 +315,6 @@ export function OrcamentosPanel() {
   const [marcarConcluida, setMarcarConcluida] = useState(false)
   const [convertendo,     setConvertendo]     = useState(false)
 
-  const [hovKpi,  setHovKpi]  = useState<number | null>(null)
   const [hovNovo, setHovNovo] = useState(false)
 
   // ── Filtros ──────────────────────────────────────────────────────────────
@@ -381,7 +380,6 @@ export function OrcamentosPanel() {
       iconBg: 'rgba(142,95,207,0.12)',
       iconColor: '#8E5FCF',
       valueColor: '#1F2937',
-      borderColor: '#8E5FCF',
     },
     {
       label: 'Valor em Aberto',
@@ -391,7 +389,6 @@ export function OrcamentosPanel() {
       iconBg: 'rgba(59,130,246,0.12)',
       iconColor: '#3B82F6',
       valueColor: '#3B82F6',
-      borderColor: '#3B82F6',
     },
     {
       label: 'Aprovados este mês',
@@ -401,7 +398,6 @@ export function OrcamentosPanel() {
       iconBg: 'rgba(16,185,129,0.12)',
       iconColor: '#10B981',
       valueColor: '#10B981',
-      borderColor: '#10B981',
     },
     {
       label: 'Taxa de Conversão',
@@ -411,7 +407,6 @@ export function OrcamentosPanel() {
       iconBg: 'rgba(245,158,11,0.12)',
       iconColor: '#F59E0B',
       valueColor: '#F59E0B',
-      borderColor: '#F59E0B',
     },
   ]
 
@@ -451,8 +446,7 @@ export function OrcamentosPanel() {
           </p>
           <h1 style={{
             fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-            background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            color: 'var(--titulo)',
             margin: '0 0 4px',
           }}>
             Orçamentos
@@ -465,7 +459,7 @@ export function OrcamentosPanel() {
           <button
             onClick={() => setNovoOpen(true)}
             style={{
-              background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+              background: 'var(--acao)',
               color: 'white', borderRadius: 12, padding: '10px 20px',
               border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
               fontSize: '0.9rem', cursor: 'pointer',
@@ -491,15 +485,11 @@ export function OrcamentosPanel() {
               background: 'rgba(255,255,255,0.7)',
               backdropFilter: 'blur(20px)',
               border: '1px solid rgba(142,95,207,0.12)',
-              borderTop: `3px solid ${card.borderColor}`,
               borderRadius: 20, padding: 24,
-              transform: hovKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
-              boxShadow: hovKpi === idx ? '0 12px 32px rgba(71,17,143,0.1)' : '0 2px 8px rgba(71,17,143,0.04)',
+              boxShadow: '0 2px 8px rgba(71,17,143,0.04)',
               transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
               cursor: 'default',
             }}
-            onMouseEnter={() => setHovKpi(idx)}
-            onMouseLeave={() => setHovKpi(null)}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
               <p style={{ fontSize: '0.8rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, margin: 0 }}>
@@ -541,7 +531,7 @@ export function OrcamentosPanel() {
                 key={s}
                 onClick={() => setFiltroStatus(s)}
                 style={{
-                  background: active ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent',
+                  background: active ? 'var(--acao)' : 'transparent',
                   color: active ? 'white' : '#6B7280',
                   border: active ? 'none' : '1px solid rgba(142,95,207,0.2)',
                   borderRadius: 20, padding: '6px 16px',
@@ -605,7 +595,7 @@ export function OrcamentosPanel() {
             <button
               onClick={() => setNovoOpen(true)}
               style={{
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                background: 'var(--acao)',
                 color: 'white', borderRadius: 12, padding: '12px 24px',
                 border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
                 fontSize: '0.9rem', cursor: 'pointer',
@@ -658,8 +648,7 @@ export function OrcamentosPanel() {
           <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '20px 24px' }}>
             <h2 style={{
               fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+              color: 'var(--titulo)',
               margin: 0,
             }}>
               Aprovar e Converter em Venda
@@ -736,7 +725,7 @@ export function OrcamentosPanel() {
               onClick={handleConverter}
               disabled={convertendo}
               style={{
-                flex: 2, background: 'linear-gradient(135deg, #10B981, #059669)',
+                flex: 2, background: 'var(--sucesso)',
                 color: 'white', border: 'none',
                 borderRadius: 10, padding: '10px 16px',
                 fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem',
@@ -920,7 +909,7 @@ export function OrcamentosPanel() {
                   <button
                     onClick={() => { atualizarStatus(detalhesOrc.id, 'enviado'); setDetalhesOrc(null) }}
                     style={{
-                      flex: 1, background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                      flex: 1, background: 'var(--acao)',
                       color: 'white', border: 'none', borderRadius: 10,
                       padding: '12px 16px', fontFamily: 'Gilroy', fontWeight: 700,
                       fontSize: '0.875rem', cursor: 'pointer',
@@ -948,7 +937,7 @@ export function OrcamentosPanel() {
                       <button
                         onClick={() => { setAprovarOrc(detalhesOrc); setDetalhesOrc(null) }}
                         style={{
-                          flex: 1, background: 'linear-gradient(135deg, #10B981, #059669)',
+                          flex: 1, background: 'var(--sucesso)',
                           color: 'white', border: 'none', borderRadius: 10,
                           padding: '12px 16px', fontFamily: 'Gilroy', fontWeight: 700,
                           fontSize: '0.875rem', cursor: 'pointer',
@@ -964,7 +953,7 @@ export function OrcamentosPanel() {
                   <button
                     onClick={() => { setAprovarOrc(detalhesOrc); setDetalhesOrc(null) }}
                     style={{
-                      flex: 1, background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                      flex: 1, background: 'var(--acao)',
                       color: 'white', border: 'none', borderRadius: 10,
                       padding: '12px 16px', fontFamily: 'Gilroy', fontWeight: 700,
                       fontSize: '0.875rem', cursor: 'pointer',
@@ -1006,8 +995,7 @@ export function OrcamentosPanel() {
           <div style={{ borderBottom: '1px solid rgba(142,95,207,0.1)', padding: '16px 24px' }}>
             <h2 style={{
               fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+              color: 'var(--titulo)',
               margin: 0,
             }}>
               Pré-visualização PDF

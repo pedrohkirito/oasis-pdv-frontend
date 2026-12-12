@@ -100,7 +100,7 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
     padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 10, cursor: busy ? 'default' : 'pointer',
     fontFamily: 'Gilroy', display: 'inline-flex', alignItems: 'center', gap: 6,
     border: primario ? 'none' : '1px solid rgba(142,95,207,0.25)',
-    background: primario ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'transparent',
+    background: primario ? 'var(--acao)' : 'transparent',
     color: primario ? '#fff' : '#6B7280',
     opacity: busy ? 0.6 : 1,
   });

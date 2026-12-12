@@ -151,7 +151,7 @@ export default function Balancete() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <p className="text-xs text-muted-foreground mb-1">Oasis › Financeiro › Balancete</p>
-          <h1 className="text-2xl font-bold text-brand-dark">Balancete</h1>
+          <h1 className="text-2xl font-bold text-[color:var(--titulo)]">Balancete</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Totais de débito, crédito e saldo por conta no período.
           </p>

@@ -232,7 +232,6 @@ export default function ConfigTaxas() {
   };
 
   // ── UI-only states ─────────────────────────────────────────────────────────
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [chartPeriodo, setChartPeriodo] = useState<'semanal' | 'mensal' | 'anual'>('mensal');
   const [simValorRaw, setSimValorRaw] = useState('100,00');
@@ -561,7 +560,7 @@ export default function ConfigTaxas() {
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
               Oasis › Configurações › Taxa Maquininha
             </p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, color: 'var(--titulo)' }}>
               Taxa da Maquininha
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy, sans-serif', margin: '6px 0 0' }}>
@@ -570,7 +569,7 @@ export default function ConfigTaxas() {
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button onClick={() => setModalOpen(true)}
-              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
+              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
               + Nova Taxa
             </button>
             <button onClick={handleSalvar} disabled={saving}
@@ -583,19 +582,16 @@ export default function ConfigTaxas() {
         {/* KPI Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
           {[
-            { label: 'Custo Médio Débito',     value: custoDebito    > 0 ? formatCurrency(custoDebito)    : '—', sub: 'taxa débito no mês',     icon: <CreditCard style={{ width: 18, height: 18, color: '#3B82F6' }} />, iconBg: 'rgba(59,130,246,0.12)',    borderColor: '#3B82F6', valueColor: '#3B82F6' },
-            { label: 'Custo Médio Crédito 1x', value: custoCredito1x > 0 ? formatCurrency(custoCredito1x) : '—', sub: 'taxa crédito à vista',   icon: <Percent style={{ width: 18, height: 18, color: '#8E5FCF' }} />,    iconBg: 'rgba(142,95,207,0.12)', borderColor: '#8E5FCF', valueColor: '#8E5FCF' },
-            { label: 'Custo Médio Parcelado',  value: custoParcelado > 0 ? formatCurrency(custoParcelado) : '—', sub: 'taxa parcelado no mês',  icon: <BarChart2 style={{ width: 18, height: 18, color: '#F59E0B' }} />,   iconBg: 'rgba(245,158,11,0.12)',    borderColor: '#F59E0B', valueColor: '#F59E0B' },
-            { label: 'Custo no Mês',           value: custoTotalMes  > 0 ? formatCurrency(custoTotalMes)  : '—', sub: 'em taxas este mês',      icon: <TrendingDown style={{ width: 18, height: 18, color: '#EF4444' }} />, iconBg: 'rgba(239,68,68,0.12)',     borderColor: '#EF4444', valueColor: '#EF4444' },
+            { label: 'Custo Médio Débito',     value: custoDebito    > 0 ? formatCurrency(custoDebito)    : '—', sub: 'taxa débito no mês',     icon: <CreditCard style={{ width: 18, height: 18, color: '#3B82F6' }} />, iconBg: 'rgba(59,130,246,0.12)', valueColor: '#3B82F6' },
+            { label: 'Custo Médio Crédito 1x', value: custoCredito1x > 0 ? formatCurrency(custoCredito1x) : '—', sub: 'taxa crédito à vista',   icon: <Percent style={{ width: 18, height: 18, color: '#8E5FCF' }} />,    iconBg: 'rgba(142,95,207,0.12)', valueColor: '#8E5FCF' },
+            { label: 'Custo Médio Parcelado',  value: custoParcelado > 0 ? formatCurrency(custoParcelado) : '—', sub: 'taxa parcelado no mês',  icon: <BarChart2 style={{ width: 18, height: 18, color: '#F59E0B' }} />,   iconBg: 'rgba(245,158,11,0.12)', valueColor: '#F59E0B' },
+            { label: 'Custo no Mês',           value: custoTotalMes  > 0 ? formatCurrency(custoTotalMes)  : '—', sub: 'em taxas este mês',      icon: <TrendingDown style={{ width: 18, height: 18, color: '#EF4444' }} />, iconBg: 'rgba(239,68,68,0.12)', valueColor: '#EF4444' },
           ].map((card, i) => (
             <motion.div key={card.label}
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.08 }}
-              onMouseEnter={() => setHoveredKpi(i)} onMouseLeave={() => setHoveredKpi(null)}
               style={{
                 background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
                 border: '1px solid rgba(142,95,207,0.12)', borderRadius: 20, padding: 24,
-                borderTop: `4px solid ${card.borderColor}`,
-                transform: hoveredKpi === i ? 'translateY(-4px)' : 'translateY(0)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default',
               }}>
               <div style={{ width: 40, height: 40, borderRadius: 12, background: card.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
@@ -791,11 +787,11 @@ export default function ConfigTaxas() {
             {/* Header */}
             <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(142,95,207,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <CreditCard style={{ width: 16, height: 16, color: '#fff' }} />
                 </div>
                 <div>
-                  <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', fontFamily: 'Gilroy, sans-serif' }}>Nova Taxa</h2>
+                  <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--titulo)', fontFamily: 'Gilroy, sans-serif' }}>Nova Taxa</h2>
                   <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>Adicionar nova configuração de taxa</p>
                 </div>
               </div>
@@ -837,7 +833,7 @@ export default function ConfigTaxas() {
             {/* Footer */}
             <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(142,95,207,0.1)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button onClick={() => setModalOpen(false)} style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Cancelar</button>
-              <button onClick={() => setModalOpen(false)} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Salvar</button>
+              <button onClick={() => setModalOpen(false)} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Salvar</button>
             </div>
           </motion.div>
         </div>

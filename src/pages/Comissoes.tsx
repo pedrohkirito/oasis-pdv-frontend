@@ -198,7 +198,6 @@ const Comissoes = () => {
   });
 
   // UI state
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const [hoveredRankRow, setHoveredRankRow] = useState<string | null>(null);
 
@@ -478,9 +477,9 @@ const Comissoes = () => {
   const maxRankComissao = ranking[0]?.total_commission || 1;
 
   const getMedalStyle = (idx: number): React.CSSProperties => {
-    if (idx === 0) return { background: 'linear-gradient(135deg, #F59E0B, #D97706)' };
-    if (idx === 1) return { background: 'linear-gradient(135deg, #9CA3AF, #6B7280)' };
-    if (idx === 2) return { background: 'linear-gradient(135deg, #CD7F32, #A0522D)' };
+    if (idx === 0) return { background: 'var(--aviso)' };
+    if (idx === 1) return { background: 'var(--ardosia)' };
+    if (idx === 2) return { background: 'var(--oasis-dourado-oasis)' };
     return { background: 'rgba(142,95,207,0.1)' };
   };
 
@@ -504,7 +503,6 @@ const Comissoes = () => {
       value: formatCurrency(totalComissao),
       sub: `${totalRecords} comissões no período`,
       color: '#F59E0B',
-      borderGradient: 'linear-gradient(135deg, #F59E0B, #D97706)',
       icon: <DollarSign style={{ width: 18, height: 18, color: '#F59E0B' }} />,
       iconBg: 'rgba(245,158,11,0.12)',
     },
@@ -513,7 +511,6 @@ const Comissoes = () => {
       value: formatCurrency(totalVendido),
       sub: 'volume total no período',
       color: '#10B981',
-      borderGradient: 'linear-gradient(135deg, #10B981, #059669)',
       icon: <CheckCircle style={{ width: 18, height: 18, color: '#10B981' }} />,
       iconBg: 'rgba(16,185,129,0.12)',
     },
@@ -522,7 +519,6 @@ const Comissoes = () => {
       value: melhorVendedora,
       sub: 'maior comissão do período',
       color: '#8E5FCF',
-      borderGradient: 'linear-gradient(135deg, #8E5FCF, #47118F)',
       icon: <Trophy style={{ width: 18, height: 18, color: '#8E5FCF' }} />,
       iconBg: 'rgba(142,95,207,0.12)',
       smallValue: true,
@@ -532,7 +528,6 @@ const Comissoes = () => {
       value: formatCurrency(ticketMedio),
       sub: 'média por comissão',
       color: '#3B82F6',
-      borderGradient: 'linear-gradient(135deg, #3B82F6, #2563EB)',
       icon: <BarChart2 style={{ width: 18, height: 18, color: '#3B82F6' }} />,
       iconBg: 'rgba(59,130,246,0.12)',
     },
@@ -565,8 +560,7 @@ const Comissoes = () => {
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, margin: '0 0 4px 0',
               fontFamily: 'Gilroy, sans-serif',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+              color: 'var(--titulo)',
             }}>
               {isAdmin ? 'Comissões' : 'Minhas Comissões'}
             </h1>
@@ -629,13 +623,9 @@ const Comissoes = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.1, duration: 0.4 }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
               style={{
                 ...glassCard,
                 padding: 24,
-                borderTop: `4px solid ${card.color}`,
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 cursor: 'default',
               }}
@@ -756,7 +746,7 @@ const Comissoes = () => {
               borderBottom: '1px solid rgba(142,95,207,0.08)',
               display: 'flex', alignItems: 'center', gap: 10,
             }}>
-              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <TrendingUp style={{ width: 16, height: 16, color: '#fff' }} />
               </div>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
@@ -807,7 +797,7 @@ const Comissoes = () => {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #F59E0B, #D97706)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--aviso)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Award style={{ width: 16, height: 16, color: '#fff' }} />
                 </div>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
@@ -858,7 +848,7 @@ const Comissoes = () => {
                   {/* Avatar */}
                   <div style={{
                     width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                    background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                    background: 'var(--acao)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: 13, fontWeight: 700, color: '#fff', fontFamily: 'Gilroy, sans-serif',
                   }}>
@@ -911,7 +901,7 @@ const Comissoes = () => {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <ShoppingCart style={{ width: 16, height: 16, color: '#fff' }} />
               </div>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>

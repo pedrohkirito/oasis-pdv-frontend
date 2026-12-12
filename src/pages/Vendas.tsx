@@ -223,7 +223,6 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   // Cliente dropdown state
   const [editClientePopoverOpen, setEditClientePopoverOpen] = useState(false);
   const [expandedVendaId, setExpandedVendaId] = useState<string | null>(null);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
 
   // Items selecionados para edição
   const [editItensVenda, setEditItensVenda] = useState<ItemVenda[]>([]);
@@ -1589,9 +1588,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.2,
+              color: 'var(--titulo)', lineHeight: 1.2,
             }}>
               Vendas
             </h1>
@@ -1604,7 +1601,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               <button
                 onClick={() => setDialogOpen(true)}
                 style={{
-                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                  background: 'var(--acao)',
                   color: 'white', borderRadius: '12px',
                   padding: '10px 20px', border: 'none',
                   fontFamily: 'Gilroy', fontWeight: 600,
@@ -1733,21 +1730,18 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               label: 'Total de Vendas',
               value: formatCurrency(totalVendas),
               sub: 'no período selecionado',
-              accentGradient: 'linear-gradient(90deg, #8E5FCF, #B987FF)',
               valueColor: '#8E5FCF',
             },
             {
               label: 'Quantidade',
               value: `${filteredVendas.length} ${filteredVendas.length === 1 ? 'venda' : 'vendas'}`,
               sub: 'registradas',
-              accentGradient: 'linear-gradient(90deg, #3B82F6, #93C5FD)',
               valueColor: '#3B82F6',
             },
             {
               label: 'Ticket Médio',
               value: filteredVendas.length > 0 ? formatCurrency(totalVendas / filteredVendas.length) : formatCurrency(0),
               sub: 'por venda',
-              accentGradient: 'linear-gradient(90deg, #10B981, #6EE7B7)',
               valueColor: '#10B981',
             },
           ].map((card, idx) => (
@@ -1759,19 +1753,13 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                   WebkitBackdropFilter: 'blur(20px)',
                   border: '1px solid rgba(142,95,207,0.12)',
                   borderRadius: '20px',
-                  boxShadow: hoveredKpi === idx
-                    ? '0 16px 48px rgba(71,17,143,0.14)'
-                    : '0 8px 32px rgba(71,17,143,0.08)',
+                  boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
                   padding: '24px',
-                  transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
                   transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                   position: 'relative',
                   overflow: 'hidden',
                 }}
-                onMouseEnter={() => setHoveredKpi(idx)}
-                onMouseLeave={() => setHoveredKpi(null)}
               >
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: card.accentGradient, borderRadius: '20px 20px 0 0' }} />
                 <p style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
                   {card.label}
                 </p>
@@ -1842,14 +1830,14 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end" onClick={(e) => e.stopPropagation()}>
                           {venda.seller && <Badge variant="outline" style={{
                             backgroundColor: `${vendedorColors[venda.seller] || '#6b7280'}20`,
-                            borderColor: vendedorColors[venda.seller] || '#6b7280',
+                            borderColor: 'transparent',
                             color: vendedorColors[venda.seller] || '#6b7280'
                           }}>
                             {venda.seller}
                           </Badge>}
                           <Badge variant="outline" style={{
                             backgroundColor: `${getMetodoColor(venda.payment_method)}20`,
-                            borderColor: getMetodoColor(venda.payment_method),
+                            borderColor: 'transparent',
                             color: getMetodoColor(venda.payment_method)
                           }} className="flex items-center gap-1">
                             {getMetodoIcon(venda.payment_method)}
@@ -1891,9 +1879,9 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                                 variant="outline" 
                                 className={cn(
                                   "flex items-center gap-1",
-                                  isAutorizada && "bg-emerald-500/20 border-emerald-500 text-emerald-600",
-                                  isCancelada && "bg-destructive/20 border-destructive text-destructive",
-                                  isRejeitada && "bg-amber-500/20 border-amber-500 text-amber-600"
+                                  isAutorizada && "bg-emerald-500/20 border-transparent text-emerald-600",
+                                  isCancelada && "bg-destructive/20 border-transparent text-destructive",
+                                  isRejeitada && "bg-amber-500/20 border-transparent text-amber-600"
                                 )}
                               >
                                 {isAutorizada && <CheckCircle className="h-3 w-3" />}

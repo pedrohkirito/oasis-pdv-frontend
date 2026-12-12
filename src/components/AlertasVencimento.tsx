@@ -102,8 +102,7 @@ export const AlertasVencimento = () => {
     <div className="space-y-3">
       {contasVencidas.length > 0 && (
         <div
-          className="liquid-glass p-4"
-          style={{ borderColor: 'rgba(239,68,68,0.35)', borderTopColor: 'rgba(255,255,255,0.80)' }}
+          className="liquid-glass-static p-4"
         >
           {/* Tint de cor semântica por cima do glass */}
           <div
@@ -157,8 +156,7 @@ export const AlertasVencimento = () => {
 
       {contasProximas.length > 0 && (
         <div
-          className="liquid-glass p-4"
-          style={{ borderColor: 'rgba(245,158,11,0.35)', borderTopColor: 'rgba(255,255,255,0.80)' }}
+          className="liquid-glass-static p-4"
         >
           <div
             className="absolute inset-0 rounded-[inherit] pointer-events-none"

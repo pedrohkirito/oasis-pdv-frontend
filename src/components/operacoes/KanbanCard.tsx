@@ -35,11 +35,7 @@ export function KanbanCard({ operacao, onClick, isDragging }: KanbanCardProps) {
   const isOverdue = operacao.expected_on && operacao.status !== 'finalizado'
     && isPast(parseISO(operacao.expected_on)) && !isToday(parseISO(operacao.expected_on));
 
-  const borderColor = isOverdue
-    ? 'rgba(239,68,68,0.4)'
-    : isUrgent
-    ? 'rgba(249,115,22,0.35)'
-    : hov
+  const borderColor = hov
     ? 'rgba(142,95,207,0.25)'
     : 'rgba(142,95,207,0.1)';
 

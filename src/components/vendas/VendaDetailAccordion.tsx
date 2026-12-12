@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Package, CreditCard, Truck, ClipboardList, Percent, MessageSquare, ChevronDown } from 'lucide-react';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
+import { descreverRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 
 interface VendaDetailProps {
   saleId: string;
@@ -34,6 +35,7 @@ interface ItemVendaDetail {
   observacao?: string;
   options?: RetratoServico | null;
   periodos?: number | null;
+  regra?: RegraRecorrencia | null;
 }
 
 interface OperacaoDetail {
@@ -106,7 +108,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
       const [itensRes, operacaoRes, comissaoRes, periodosRes] = await Promise.all([
         api
           .from('sale_item')
-          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options, recurrence_periods')
+          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options, recurrence_periods, recurrence_rule')
           .eq('sale_id', saleId),
         api
           .from('operation')
@@ -153,6 +155,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
             observacao: item.note || '',
             options: item.options ?? null,
             periodos: Number(item.recurrence_periods) || null,
+            regra: (item.recurrence_rule ?? null) as RegraRecorrencia | null,
             product_name: produtoMap.get(item.product_id) || 'Produto não encontrado',
           }))
         );
@@ -243,6 +246,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {item.quantidade}x {formatCurrency(item.unit_price)}
                         {item.periodos > 1 && ` · cobrado por ${item.periodos} períodos`}
+                        {item.regra && ` · ${descreverRegra(item.regra)}`}
                       </p>
                     </div>
                     {/* Right: original (struck) + final (green), or just final */}

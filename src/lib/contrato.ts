@@ -8,6 +8,8 @@ export interface ItemContrato {
   /** Valor do item já com o desconto do próprio item. */
   liquido: number;
   periodos?: number | null;
+  /** Datas das cobranças, quando se sabe: itens com agendas diferentes não caem na mesma conta. */
+  datas?: string[];
 }
 
 export interface DadosContrato {
@@ -21,14 +23,17 @@ export interface DadosContrato {
 /** null quando nenhum item cobra mais de um período. */
 export function resumoContrato({ valorVenda, antesDoGeral, itens }: DadosContrato) {
   const fator = antesDoGeral > 0 ? Math.min(1, Math.max(0, valorVenda / antesDoGeral)) : 1;
-  const porPeriodo = new Map<number, number>();
+  const porPeriodo = new Map<number | string, number>();
   let maximo = 1;
   for (const item of itens) {
     const periodos = Number(item.periodos) || 1;
     maximo = Math.max(maximo, periodos);
     // Arredonda por item, como o servidor: as linhas do mesmo serviço são somadas depois.
     const cobrado = centavos(item.liquido * fator);
-    for (let n = 2; n <= periodos; n += 1) porPeriodo.set(n, centavos((porPeriodo.get(n) ?? 0) + cobrado));
+    for (let n = 2; n <= periodos; n += 1) {
+      const chave = item.datas?.[n - 1] ?? n;
+      porPeriodo.set(chave, centavos((porPeriodo.get(chave) ?? 0) + cobrado));
+    }
   }
   if (maximo <= 1) return null;
 

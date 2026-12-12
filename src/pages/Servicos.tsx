@@ -29,6 +29,8 @@ import { api } from '@/lib/api';
 import { GerenciarCategoriasDialog, CategoriaDB } from '@/components/produtos/GerenciarCategoriasDialog';
 import { RECORRENCIA_OPCOES, RecorrenciaTipo, labelRecorrencia, sufixoRecorrencia, type OpcaoServico } from '@/lib/servicos';
 import { buscarOpcoes, salvarOpcoes } from '@/lib/opcoes-servico';
+import { RecorrenciaEditor } from '@/components/recorrencia/RecorrenciaEditor';
+import { cobrancasPorMes, regraDoTipo, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 import { EditorOpcoes } from '@/components/servicos/EditorOpcoes';
 
 interface Servico {
@@ -41,6 +43,7 @@ interface Servico {
   ativo: boolean | null;
   recorrente: boolean;
   recurrence_kind: string | null;
+  recurrence_rule?: RegraRecorrencia | null;
   created_at: string;
 }
 
@@ -52,7 +55,8 @@ interface FormServico {
   categoria: string;
   ativo: boolean;
   recorrente: boolean;
-  recurrence_kind: RecorrenciaTipo | '';
+  recurrence_kind: RecorrenciaTipo | 'personalizado' | '';
+  recurrence_rule: RegraRecorrencia | null;
 }
 
 const FORM_VAZIO: FormServico = {
@@ -64,6 +68,7 @@ const FORM_VAZIO: FormServico = {
   ativo: true,
   recorrente: false,
   recurrence_kind: '',
+  recurrence_rule: null,
 };
 
 const formatCurrency = (value: number) =>
@@ -121,7 +126,7 @@ const Servicos = () => {
     setLoading(true);
     const { data, error } = await api
       .from('produtos')
-      .select('id, nome, codigo, descricao, preco, categoria, ativo, recorrente, recurrence_kind, created_at')
+      .select('id, nome, codigo, descricao, preco, categoria, ativo, recorrente, recurrence_kind, recurrence_rule, created_at')
       .eq('company_id', companyId)
       .eq('tipo', 'servico')
       .order('nome', { ascending: true });
@@ -198,7 +203,8 @@ const Servicos = () => {
       categoria: s.categoria || '',
       ativo: s.ativo ?? true,
       recorrente: s.recorrente,
-      recurrence_kind: (s.recurrence_kind as RecorrenciaTipo) || '',
+      recurrence_kind: (s.recurrence_kind as FormServico['recurrence_kind']) || '',
+      recurrence_rule: s.recurrence_rule ?? null,
     });
     setOpcoes([]);
     setOpcoesSalvas(null);
@@ -230,6 +236,14 @@ const Servicos = () => {
       return;
     }
 
+    if (form.recorrente && form.recurrence_kind === 'personalizado') {
+      const erro = form.recurrence_rule ? validarRegra(form.recurrence_rule) : 'Defina como o serviço se repete.';
+      if (erro) {
+        toast({ title: 'Confira a repetição', description: erro, variant: 'destructive' });
+        return;
+      }
+    }
+
     if (opcoes.some((o) => !o.name.trim())) {
       toast({ title: 'Erro', description: 'Dê um nome a cada item e subserviço.', variant: 'destructive' });
       return;
@@ -258,6 +272,7 @@ const Servicos = () => {
         ativo: form.ativo,
         recorrente: form.recorrente,
         recurrence_kind: form.recorrente ? form.recurrence_kind || null : null,
+        recurrence_rule: form.recorrente && form.recurrence_kind === 'personalizado' ? form.recurrence_rule : null,
       };
 
       const { data: criado, error } = (editando
@@ -308,6 +323,7 @@ const Servicos = () => {
       ativo: true,
       recorrente: s.recorrente,
       recurrence_kind: s.recurrence_kind,
+      recurrence_rule: s.recurrence_rule ?? null,
       estoque: null,
       has_variants: false,
     }).select().single() as any);
@@ -362,6 +378,7 @@ const Servicos = () => {
   const receitaRecorrenteMensal = ativos
     .filter((s) => s.recorrente)
     .reduce((soma, s) => {
+      if (s.recurrence_rule) return soma + Number(s.preco) * cobrancasPorMes(s.recurrence_rule);
       const meses = { mensal: 1, trimestral: 3, semestral: 6, anual: 12 }[s.recurrence_kind as RecorrenciaTipo] ?? 0;
       return meses ? soma + Number(s.preco) / meses : soma;
     }, 0);
@@ -603,7 +620,7 @@ const Servicos = () => {
                 <div>
                   <Label htmlFor="srv-recorrente">Serviço recorrente</Label>
                   <p className="text-xs text-muted-foreground">
-                    Ao vender, o sistema gera uma conta a receber por período.
+                    Ao vender, o sistema gera uma conta a receber por cobrança.
                   </p>
                 </div>
                 <Switch
@@ -615,13 +632,21 @@ const Servicos = () => {
               {form.recorrente && (
                 <div className="space-y-2">
                   <Label>Periodicidade *</Label>
-                  <Select value={form.recurrence_kind} onValueChange={(v) => setForm({ ...form, recurrence_kind: v as RecorrenciaTipo })}>
+                  <Select value={form.recurrence_kind} onValueChange={(v) => setForm({
+                    ...form,
+                    recurrence_kind: v as FormServico['recurrence_kind'],
+                    recurrence_rule: v === 'personalizado' ? form.recurrence_rule ?? regraDoTipo(form.recurrence_kind, 12) : form.recurrence_rule,
+                  })}>
                     <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                     <SelectContent>
                       {RECORRENCIA_OPCOES.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                      <SelectItem value="personalizado">Personalizada…</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">O preço informado vale para cada período.</p>
+                  {form.recurrence_kind === 'personalizado' && form.recurrence_rule && (
+                    <RecorrenciaEditor value={form.recurrence_rule} onChange={(regra) => setForm({ ...form, recurrence_rule: regra })} />
+                  )}
+                  <p className="text-xs text-muted-foreground">O preço informado vale para cada cobrança.</p>
                 </div>
               )}
             </div>

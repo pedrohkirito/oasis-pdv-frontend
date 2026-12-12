@@ -28,8 +28,8 @@ export function ResumoContrato({ proximasGravadas, ...dados }: DadosContrato & {
         <span className="tabular-nums">{brl(dados.valorVenda + proximas)}</span>
       </div>
       <p className="text-xs text-muted-foreground">
-        O total da venda inclui só o primeiro período dos serviços recorrentes.
-        {confere && temDescontoGeral && ' O desconto geral vale em todos os períodos.'}
+        O total da venda inclui só a primeira cobrança dos serviços recorrentes.
+        {confere && temDescontoGeral && ' O desconto geral vale em todas as cobranças.'}
       </p>
     </div>
   );

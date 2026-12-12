@@ -26,6 +26,8 @@ import { useFormasPagamento } from '@/hooks/useFormasPagamento';
 import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque';
 import { descontoDoItem } from '@/lib/contrato';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
+import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem';
+import { agendaDoItem, primeiroVencimento, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -42,6 +44,7 @@ interface Produto {
   tipo: string;
   recorrente: boolean;
   recurrence_kind: string | null;
+  recurrence_rule?: RegraRecorrencia | null;
 }
 
 interface ItemVenda {
@@ -63,6 +66,7 @@ interface ItemVenda {
   /** Serviço recorrente: quantos períodos cobrar (gera 1 conta a receber por período). */
   recurrence_periods?: number;
   recurrence_kind?: string | null;
+  recurrence_rule?: RegraRecorrencia | null;
 }
 
 const chaveDoItem = (item: ItemVenda) => item.linha || item.variant_id || item.product_id;
@@ -101,7 +105,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [vendedores, setVendedores] = useState<{ id: string; name: string; email: string }[]>([]);
-  const [taxasPagamento, setTaxasPagamento] = useState<{ metodo: string; parcelas: number; bandeira: string; taxa: number; fee_kind: string }[]>([]);
+  const [taxasPagamento, setTaxasPagamento] = useState<{ metodo: string; parcelas: number; bandeira: string; taxa: number; fee_kind: string; prazo?: string | null }[]>([]);
 
   // Form state
   const [novaVenda, setNovaVenda] = useState({
@@ -163,6 +167,13 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
   }, [novaVenda.desconto, descontoTipo, valorTotalItens]);
 
   const valorFinalCalc = useMemo(() => valorTotalItens - descontoGeralEmReais, [valorTotalItens, descontoGeralEmReais]);
+  // A repetição conta a partir do 1º vencimento, que depende da forma de pagamento.
+  const inicioCobrancas = primeiroVencimento(
+    format(soldOn, 'yyyy-MM-dd'),
+    novaVenda.payment_method,
+    (taxasPagamento.find(t => t.metodo === novaVenda.payment_method && t.parcelas === 0 && t.bandeira === novaVenda.bandeira)
+      ?? taxasPagamento.find(t => t.metodo === novaVenda.payment_method && t.parcelas === 0 && t.bandeira === ''))?.prazo,
+  );
 
   // ── Fetch data ──────────────────────────────────────────────────────────────
 
@@ -177,7 +188,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     while (hasMore) {
       const { data } = await api
         .from('product')
-        .select('id, name, code, price, stock, active, category, has_variants, kind, recurring, recurrence_kind')
+        .select('id, name, code, price, stock, active, category, has_variants, kind, recurring, recurrence_kind, recurrence_rule')
         .eq('active', true)
         .eq('company_id', companyId)
         .order('name')
@@ -199,11 +210,11 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     // Fetch taxas de pagamento
     const { data: taxasData } = await api
       .from('payment_fee')
-      .select('payment_method, fee_percent, parcelas, bandeira, fee_kind')
+      .select('payment_method, fee_percent, parcelas, bandeira, fee_kind, receipt_term')
       .eq('company_id', companyId);
     if (taxasData) {
       setTaxasPagamento(
-        (taxasData as any[]).map(t => ({ metodo: t.payment_method, parcelas: Number(t.parcelas), bandeira: t.bandeira || '', taxa: Number(t.fee_percent), fee_kind: t.fee_kind || 'percentual' }))
+        (taxasData as any[]).map(t => ({ metodo: t.payment_method, parcelas: Number(t.parcelas), bandeira: t.bandeira || '', taxa: Number(t.fee_percent), fee_kind: t.fee_kind || 'percentual', prazo: t.receipt_term as string | null }))
       );
     }
 
@@ -282,6 +293,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           obs_aberta: false,
           servico: true,
           recurrence_kind: produto.recorrente ? produto.recurrence_kind : null,
+          recurrence_rule: produto.recorrente ? produto.recurrence_rule ?? null : null,
           recurrence_periods: produto.recorrente
             ? PERIODOS_PADRAO[produto.recurrence_kind as RecorrenciaTipo] ?? 1
             : undefined,
@@ -381,6 +393,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
       obs_aberta: false,
       servico: true,
       recurrence_kind: produto.recorrente ? produto.recurrence_kind : null,
+      recurrence_rule: produto.recorrente ? produto.recurrence_rule ?? null : null,
       recurrence_periods: produto.recorrente
         ? PERIODOS_PADRAO[produto.recurrence_kind as RecorrenciaTipo] ?? 1
         : undefined,
@@ -460,7 +473,16 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
       ? clientes.find(c => c.id === clienteIdResolvido)
       : clienteByName;
 
-    const temRecorrente = itensVenda.some(i => (i.recurrence_periods ?? 0) > 1);
+    const erroRecorrencia = itensVenda
+      .map(i => (i.recurrence_rule ? validarRegra(i.recurrence_rule, inicioCobrancas) : null))
+      .find(Boolean);
+    if (erroRecorrencia) {
+      toast({ title: 'Confira a repetição', description: erroRecorrencia, variant: 'destructive' });
+      setSaving(false);
+      return;
+    }
+
+    const temRecorrente = itensVenda.some(i => agendaDoItem(i, inicioCobrancas).periodos > 1);
     if (temRecorrente && !clienteIdResolvido) {
       toast({
         title: 'Cliente obrigatório',
@@ -506,7 +528,10 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           discount: item.desconto > 0 ? discValorItem : 0,
           discount_kind: item.desconto > 0 ? item.discount_kind : null,
           note: item.observacao || null,
-          recurrence_periods: item.recurrence_periods ?? null,
+          recurrence_periods: item.recurrence_rule
+            ? agendaDoItem(item, inicioCobrancas).periodos
+            : item.recurrence_periods ?? null,
+          recurrence_rule: item.recurrence_rule ?? null,
           options: selecaoDoRetrato(item.options),
         };
       }),
@@ -788,7 +813,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
 
             {/* Lista de itens */}
             {itensVenda.length > 0 && (
-              <div className="border rounded-lg overflow-hidden" style={{ maxHeight: '300px', overflowY: 'auto', overflowX: 'hidden' }}>
+              <div className="border rounded-lg overflow-hidden" style={{ maxHeight: 'min(560px, 60vh)', overflowY: 'auto', overflowX: 'hidden' }}>
                 {itensVenda.map(item => {
                   const itemKey = chaveDoItem(item);
                   const discValor = item.discount_kind === 'percentual'
@@ -816,17 +841,12 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                             <p className="text-xs text-muted-foreground">{resumoOpcoes(item.options).join(' · ')}</p>
                           )}
                           {item.recurrence_kind && (
-                            <label className="flex flex-wrap items-center gap-1.5 whitespace-nowrap text-xs text-sky-700 mt-1">
-                              <Repeat className="h-3 w-3" />
-                              Cobrar por
-                              <input
-                                type="number" min={1} max={120}
-                                value={item.recurrence_periods ?? 1}
-                                onChange={e => updateItemField(itemKey, { recurrence_periods: Math.max(1, Math.min(120, parseInt(e.target.value) || 1)) })}
-                                style={{ width: '52px', border: '1px solid rgba(14,165,233,0.4)', borderRadius: '6px', padding: '1px 4px', textAlign: 'center' }}
-                              />
-                              períodos ({labelRecorrencia(item.recurrence_kind).toLowerCase()})
-                            </label>
+                            <RecorrenciaItem
+                              item={item}
+                              inicio={inicioCobrancas}
+                              regraDoCadastro={produtos.find(p => p.id === item.product_id)?.recurrence_rule}
+                              onChange={parte => updateItemField(itemKey, parte)}
+                            />
                           )}
                         </div>
                         {/* Per-item discount */}
@@ -969,7 +989,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                   antesDoGeral={valorTotalItens}
                   itens={itensVenda.map(item => ({
                     liquido: item.subtotal - descontoDoItem(item),
-                    periodos: item.recurrence_periods,
+                    ...agendaDoItem(item, inicioCobrancas),
                   }))}
                 />
                 {novaVenda.payment_method && (() => {

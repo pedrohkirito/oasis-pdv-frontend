@@ -462,7 +462,7 @@ export default function Financeiro() {
                 </div>
                 <ResponsiveContainer width="100%" height={300}>
                   <ComposedChart data={diasGrafico} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="dia" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                     <YAxis tickFormatter={fmtK} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={60} />
                     <Tooltip content={<TooltipDia />} />
@@ -591,7 +591,7 @@ export default function Financeiro() {
                         <stop offset="95%" stopColor="#EF4444" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="semana" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                     <YAxis tickFormatter={fmtK} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={60} />
                     <Tooltip content={<TooltipSemana />} />
@@ -808,7 +808,7 @@ export default function Financeiro() {
                           <stop offset="95%" stopColor="#EF4444" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                       <XAxis dataKey="semana" tick={{ fontSize: 10, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                       <YAxis tickFormatter={fmtK} tick={{ fontSize: 10, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={55} />
                       <Tooltip content={<TooltipSemana />} />
@@ -960,7 +960,7 @@ export default function Financeiro() {
                     ]}
                     margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="mes" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                     <YAxis yAxisId="left" tickFormatter={fmtK} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={60} />
                     <YAxis yAxisId="right" orientation="right" tickFormatter={v => `${v.toFixed(0)}%`} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={40} />

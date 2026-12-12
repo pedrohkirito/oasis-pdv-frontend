@@ -564,7 +564,7 @@ export default function ContasReceber() {
         )}
 
         {/* ── KPI Cards ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 24 }}
           className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((card, idx) => (
             <div

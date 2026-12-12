@@ -632,7 +632,7 @@ const NotasFiscais = () => {
         </div>
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 20, marginBottom: 24 }}>
           {kpiCards.map((card, idx) => (
             <motion.div
               key={card.label}

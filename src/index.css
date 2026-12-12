@@ -43,6 +43,7 @@
     --app-canvas: 240 20% 98%;
     --app-surface: 0 0% 100%;
     --app-surface-muted: 240 17% 96%;
+    --brilho-vidro: rgba(255, 255, 255, 0.9);
     --titulo: var(--roxo-900);       /* título de tela e de diálogo */
     --acao: var(--roxo-900);         /* botão primário: Roxo Noite */
 
@@ -119,6 +120,7 @@
     --app-canvas: 240 14% 7%;
     --app-surface: 240 17% 14%;
     --app-surface-muted: 240 18% 18%;
+    --brilho-vidro: transparent;
     --titulo: hsl(var(--foreground));
     --acao: var(--roxo-500);         /* Roxo Noite some no fundo escuro */
 
@@ -854,7 +856,9 @@
   [style^="color: rgb(31, 41, 55)"],
   [style*="; color: rgb(31, 41, 55)"],
   [style^="color: rgb(55, 65, 81)"],
-  [style*="; color: rgb(55, 65, 81)"]
+  [style*="; color: rgb(55, 65, 81)"],
+  [style^="color: rgb(26, 26, 26)"],
+  [style*="; color: rgb(26, 26, 26)"]
 ):not([data-papel], [data-papel] *) {
   color: hsl(var(--foreground)) !important;
 }
@@ -862,7 +866,9 @@
 /* Texto secundário */
 .dark :is(.app-content, [data-app-theme-surface]) :is(
   [style^="color: rgb(107, 114, 128)"],
-  [style*="; color: rgb(107, 114, 128)"]
+  [style*="; color: rgb(107, 114, 128)"],
+  [style^="color: rgb(75, 85, 99)"],
+  [style*="; color: rgb(75, 85, 99)"]
 ):not([data-papel], [data-papel] *) {
   color: hsl(var(--muted-foreground)) !important;
 }

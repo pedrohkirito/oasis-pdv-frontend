@@ -640,7 +640,7 @@ const Metas = () => {
                                 <stop offset="95%" stopColor="#8E5FCF" stopOpacity={0} />
                               </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                             <XAxis dataKey="dia" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} interval={4} />
                             <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
                             <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => fmtBRL(v)} />

@@ -76,7 +76,7 @@ const getRoleAvatarBg = (role: AppRole) => ({
   gerente:      'var(--info)',
   vendedor:     'var(--sucesso)',
   visualizador: 'var(--ardosia)',
-}[role]);
+}[role] ?? 'var(--ardosia)');
 
 // ─── Oasis Toggle ─────────────────────────────────────────────────────────────
 
@@ -464,7 +464,7 @@ const Usuarios = () => {
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}>
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
           <div>
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>Oasis › Configurações › Usuários</p>
             <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, color: 'var(--titulo)' }}>Usuários</h1>
@@ -483,7 +483,7 @@ const Usuarios = () => {
         </motion.div>
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 24 }}>
           {[
             { label: 'Total Usuários',     value: users.length,  sub: 'usuários cadastrados',     icon: <Users       style={{ width: 18, height: 18, color: '#8E5FCF' }} />, iconBg: 'rgba(142,95,207,0.12)', valueColor: '#8E5FCF' },
             { label: 'Ativos',             value: activeCount,   sub: 'usuários ativos',          icon: <UserCheck   style={{ width: 18, height: 18, color: '#10B981' }} />, iconBg: 'rgba(16,185,129,0.12)', valueColor: '#10B981' },
@@ -543,7 +543,7 @@ const Usuarios = () => {
             </button>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16, marginBottom: 24 }}>
             {filteredUsers.map((userItem, i) => {
               const empresaRole = getUserEmpresaRole(userItem.id);
               const displayRole = empresaRole || userItem.role;

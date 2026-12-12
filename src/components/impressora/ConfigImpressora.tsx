@@ -24,7 +24,7 @@ const cardStyle: React.CSSProperties = {
   border: '1px solid rgba(255,255,255,0.6)',
   borderRadius: '20px',
   padding: '28px',
-  boxShadow: '0 8px 32px rgba(142,95,207,0.08), 0 1px 0 rgba(255,255,255,0.8) inset',
+  boxShadow: '0 8px 32px rgba(142,95,207,0.08), 0 1px 0 var(--brilho-vidro) inset',
 };
 
 const btnPrimaryStyle: React.CSSProperties = {

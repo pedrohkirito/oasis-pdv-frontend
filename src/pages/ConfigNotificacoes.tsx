@@ -255,7 +255,7 @@ export default function ConfigNotificacoes() {
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}>
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
           <div>
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
               Oasis › Configurações › Notificações
@@ -273,7 +273,7 @@ export default function ConfigNotificacoes() {
         </motion.div>
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 28 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 28 }}>
           {kpiCards.map((card, i) => (
             <motion.div key={card.label}
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.08 }}
@@ -304,7 +304,7 @@ export default function ConfigNotificacoes() {
         {/* Tabs */}
         <div style={{ marginBottom: 24 }}>
           <div style={{
-            display: 'inline-flex', gap: 4, padding: 6,
+            display: 'inline-flex', flexWrap: 'wrap', gap: 4, padding: 6,
             background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
             border: '1px solid rgba(142,95,207,0.12)', borderRadius: 16,
           }}>

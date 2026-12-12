@@ -473,7 +473,7 @@ function TabModelo({
         {/* Grid de modelos */}
         <div style={glass}>
           <p style={{ ...labelSt, marginBottom: 16 }}>Modelos prontos</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16 }}>
             {MODELOS_ETIQUETA.map(modelo => {
               const active = config.modeloId === modelo.id;
               return (
@@ -687,7 +687,7 @@ function TabConfiguracoes({
         </div>
 
         {(config.tipoPapel === 'A4' || config.tipoPapel === 'Carta') && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, paddingTop: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12, paddingTop: 12 }}>
             <div>
               <label style={labelSt}>Colunas</label>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -1126,7 +1126,7 @@ export default function ConfigEtiquetas() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}
         >
           <div>
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
@@ -1142,7 +1142,7 @@ export default function ConfigEtiquetas() {
               Configure e imprima etiquetas
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {/* Badge resumo */}
             {totalEtiquetas > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 12, background: 'rgba(142,95,207,0.08)', border: '1px solid rgba(142,95,207,0.15)' }}>
@@ -1185,7 +1185,7 @@ export default function ConfigEtiquetas() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
           style={{
-            display: 'flex', gap: 0, marginBottom: 28,
+            display: 'flex', flexWrap: 'wrap', gap: 0, marginBottom: 28,
             background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)',
             borderRadius: 16, padding: 4,
             border: '1px solid rgba(142,95,207,0.1)',

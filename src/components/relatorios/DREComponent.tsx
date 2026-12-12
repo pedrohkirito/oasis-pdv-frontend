@@ -46,7 +46,7 @@ const cardGlassDRE: React.CSSProperties = {
   backdropFilter: 'blur(20px)',
   border: '1px solid rgba(142,95,207,0.12)',
   borderRadius: '20px',
-  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 rgba(255,255,255,0.9) inset',
+  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 var(--brilho-vidro) inset',
 }
 
 const cellBorder = '1px solid rgba(142,95,207,0.06)'
@@ -320,7 +320,7 @@ export function DREComponent({ dataInicio, dataFim }: { dataInicio: string; data
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
           {/* ── Cards de resumo ──────────────────────────────────────── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }} className="print:grid print:grid-cols-4">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px' }} className="print:grid print:grid-cols-4">
             <SummaryCard
               titulo="Receita Líquida"
               valor={atual.receitaLiquida}

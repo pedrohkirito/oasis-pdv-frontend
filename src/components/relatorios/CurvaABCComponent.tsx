@@ -41,7 +41,7 @@ const cardGlassABC: React.CSSProperties = {
   backdropFilter: 'blur(20px)',
   border: '1px solid rgba(142,95,207,0.12)',
   borderRadius: '20px',
-  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 rgba(255,255,255,0.9) inset',
+  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 var(--brilho-vidro) inset',
 }
 
 // ─── Badge de classe premium ──────────────────────────────────────────────────
@@ -269,7 +269,7 @@ export default function CurvaABCComponent({ dataInicio, dataFim }: { dataInicio:
       {!loading && temDados && (
         <>
           {/* ── Cards resumo por classe ───────────────────────────────── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px' }}>
 
             {/* Classe A */}
             <div style={{
@@ -367,7 +367,7 @@ export default function CurvaABCComponent({ dataInicio, dataFim }: { dataInicio:
 
             <ResponsiveContainer width="100%" height={320}>
               <ComposedChart data={dadosGrafico} margin={{ top: 5, right: 30, left: 10, bottom: 60 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fontFamily: 'Gilroy', fill: '#9CA3AF' }} angle={-40} textAnchor="end" interval={0} />
                 <YAxis yAxisId="left" tick={{ fontSize: 11, fontFamily: 'Gilroy', fill: '#9CA3AF' }} tickFormatter={v => `R$${(v / 1000).toFixed(0)}k`} />
                 <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tick={{ fontSize: 11, fontFamily: 'Gilroy', fill: '#9CA3AF' }} tickFormatter={v => `${v}%`} />

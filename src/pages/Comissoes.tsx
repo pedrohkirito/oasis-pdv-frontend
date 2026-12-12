@@ -616,7 +616,7 @@ const Comissoes = () => {
         </div>
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 20, marginBottom: 24 }}>
           {kpiCards.map((card, idx) => (
             <motion.div
               key={card.label}
@@ -705,7 +705,7 @@ const Comissoes = () => {
             </h2>
             <div style={{
               display: 'grid',
-              gridTemplateColumns: isAdmin ? 'repeat(3, 1fr)' : '1fr',
+              gridTemplateColumns: isAdmin ? 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' : '1fr',
               gap: 16,
               maxWidth: isAdmin ? undefined : 400,
             }}>
@@ -766,7 +766,7 @@ const Comissoes = () => {
                       <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="mes" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy, sans-serif' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy, sans-serif' }} tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} />
                   <Tooltip

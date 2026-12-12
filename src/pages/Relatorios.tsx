@@ -61,7 +61,7 @@ const cardGlass: React.CSSProperties = {
   backdropFilter: 'blur(20px)',
   border: '1px solid rgba(142,95,207,0.12)',
   borderRadius: '20px',
-  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 rgba(255,255,255,0.9) inset'
+  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 var(--brilho-vidro) inset'
 };
 
 // ── KPI Card ──────────────────────────────────────────────
@@ -563,6 +563,8 @@ const Relatorios = () => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-start',
+          flexWrap: 'wrap',
+          gap: '12px',
           padding: '32px 32px 0'
         }}>
 
@@ -675,6 +677,7 @@ const Relatorios = () => {
           borderRadius: '16px',
           padding: '6px',
           display: 'inline-flex',
+          flexWrap: 'wrap',
           gap: '4px'
         }}>
           {[
@@ -732,7 +735,7 @@ const Relatorios = () => {
               {loading ? (
                 <>
                   {/* Skeleton KPI cards */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px' }}>
                     {[0,1,2,3].map(i => (
                       <div key={i} style={{ ...cardGlass, padding: '24px', height: '160px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <Skeleton width={44} height={44} radius={12} />
@@ -788,7 +791,7 @@ const Relatorios = () => {
                   {/* KPI Cards */}
                   <div style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(4, 1fr)',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
                     gap: '16px'
                   }}>
                     <div style={{ animation: 'fadeInUp 0.4s ease forwards', animationDelay: '0s' }}>
@@ -842,7 +845,7 @@ const Relatorios = () => {
                     {/* Header do card */}
                     <div style={{
                       display: 'flex',
-                      justifyContent: 'space-between',
+                      justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px',
                       alignItems: 'flex-start',
                       marginBottom: '24px'
                     }}>
@@ -862,7 +865,7 @@ const Relatorios = () => {
                       </div>
 
                       {/* Seletor de kind + período */}
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {/* Pills kind gráfico */}
                         <div style={{ display: 'flex', gap: '4px' }}>
                           {(['area', 'barras', 'linha'] as const).map(kind => (
@@ -930,7 +933,7 @@ const Relatorios = () => {
                                   <stop offset="95%" stopColor="#8E5FCF" stopOpacity={0} />
                                 </linearGradient>
                               </defs>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                               <XAxis dataKey="periodo" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                               <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} tickFormatter={v => `R$${(v / 1000).toFixed(0)}k`} />
                               <Tooltip content={<TooltipVendas />} />
@@ -946,7 +949,7 @@ const Relatorios = () => {
                             </AreaChart>
                           ) : tipoGrafico === 'barras' ? (
                             <BarChart data={vendasPorPeriodo}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                               <XAxis dataKey="periodo" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                               <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} tickFormatter={v => `R$${(v / 1000).toFixed(0)}k`} />
                               <Tooltip content={<TooltipVendas />} />
@@ -954,7 +957,7 @@ const Relatorios = () => {
                             </BarChart>
                           ) : (
                             <AreaChart data={vendasPorPeriodo}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                               <XAxis dataKey="periodo" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                               <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} tickFormatter={v => `R$${(v / 1000).toFixed(0)}k`} />
                               <Tooltip content={<TooltipVendas />} />
@@ -984,7 +987,7 @@ const Relatorios = () => {
                   {/* Grid inferior */}
                   <div style={{
                     display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
                     gap: '16px',
                     marginTop: '16px'
                   }}>

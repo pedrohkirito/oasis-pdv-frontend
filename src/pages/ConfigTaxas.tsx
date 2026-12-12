@@ -555,7 +555,7 @@ export default function ConfigTaxas() {
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}>
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
           <div>
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
               Oasis › Configurações › Taxa Maquininha
@@ -567,7 +567,7 @@ export default function ConfigTaxas() {
               Configure as taxas por bandeira e parcelamento
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button onClick={() => setModalOpen(true)}
               style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
               + Nova Taxa
@@ -580,7 +580,7 @@ export default function ConfigTaxas() {
         </motion.div>
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 24 }}>
           {[
             { label: 'Custo Médio Débito',     value: custoDebito    > 0 ? formatCurrency(custoDebito)    : '—', sub: 'taxa débito no mês',     icon: <CreditCard style={{ width: 18, height: 18, color: '#3B82F6' }} />, iconBg: 'rgba(59,130,246,0.12)', valueColor: '#3B82F6' },
             { label: 'Custo Médio Crédito 1x', value: custoCredito1x > 0 ? formatCurrency(custoCredito1x) : '—', sub: 'taxa crédito à vista',   icon: <Percent style={{ width: 18, height: 18, color: '#8E5FCF' }} />,    iconBg: 'rgba(142,95,207,0.12)', valueColor: '#8E5FCF' },
@@ -617,7 +617,7 @@ export default function ConfigTaxas() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginBottom: 20 }}>
+          <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: 16, marginBottom: 20 }}>
             <div>
               <label style={labelStyle}>Valor da venda</label>
               <input
@@ -687,7 +687,7 @@ export default function ConfigTaxas() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, background: 'rgba(142,95,207,0.04)', borderRadius: 14, padding: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, background: 'rgba(142,95,207,0.04)', borderRadius: 14, padding: 20 }}>
             {[
               { label: 'Taxa aplicada',  value: `${simTaxaPerc.toFixed(2).replace('.', ',')}%`, color: '#8E5FCF' },
               { label: 'Valor da taxa',  value: `- ${formatCurrency(simCusto)}`,                color: '#EF4444' },
@@ -763,7 +763,7 @@ export default function ConfigTaxas() {
                   <stop offset="95%" stopColor="#EF4444" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="mes" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy, sans-serif' }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy, sans-serif' }} axisLine={false} tickLine={false} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
               <Tooltip content={<ChartTooltip />} />

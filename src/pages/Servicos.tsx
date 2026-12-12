@@ -109,6 +109,7 @@ const Servicos = () => {
   const [editando, setEditando] = useState<Servico | null>(null);
   const [form, setForm] = useState<FormServico>(FORM_VAZIO);
   const [salvando, setSalvando] = useState(false);
+  const [nomeRepetido, setNomeRepetido] = useState<Servico | null>(null);
   const [opcoes, setOpcoes] = useState<OpcaoServico[]>([]);
   // null enquanto as opções do serviço em edição não carregaram: salvar não pode apagá-las.
   const [opcoesSalvas, setOpcoesSalvas] = useState<OpcaoServico[] | null>([]);
@@ -223,7 +224,15 @@ const Servicos = () => {
     setFormOpen(true);
   };
 
-  const handleSalvar = async () => {
+  const homonimo = () => {
+    const normalizar = (nome: string) =>
+      nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const nome = normalizar(form.nome);
+    if (editando && normalizar(editando.nome) === nome) return null;
+    return servicos.find((s) => s.id !== editando?.id && normalizar(s.nome) === nome) ?? null;
+  };
+
+  const handleSalvar = async (aceitarRepetido = false) => {
     if (!user || !companyId) return;
     if (!form.nome.trim() || !form.preco) {
       toast({ title: 'Erro', description: 'Preencha nome e preço.', variant: 'destructive' });
@@ -236,6 +245,12 @@ const Servicos = () => {
 
     if (opcoes.some((o) => !o.name.trim())) {
       toast({ title: 'Erro', description: 'Dê um nome a cada item e subserviço.', variant: 'destructive' });
+      return;
+    }
+
+    const repetido = aceitarRepetido ? null : homonimo();
+    if (repetido) {
+      setNomeRepetido(repetido);
       return;
     }
 
@@ -655,7 +670,7 @@ const Servicos = () => {
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setFormOpen(false)}>Cancelar</Button>
-              <Button onClick={handleSalvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</Button>
+              <Button onClick={() => handleSalvar()} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</Button>
             </div>
           </div>
         </DialogContent>
@@ -672,6 +687,21 @@ const Servicos = () => {
       )}
 
       {/* Exclusão: serviço já vendido não é excluído, para não deixar vendas sem item. */}
+      <AlertDialog open={!!nomeRepetido} onOpenChange={(open) => !open && setNomeRepetido(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Já existe um serviço com este nome</AlertDialogTitle>
+            <AlertDialogDescription>
+              "{nomeRepetido?.nome}"{nomeRepetido?.codigo ? ` (código ${nomeRepetido.codigo})` : ''} já está cadastrado{nomeRepetido?.ativo === false ? ', mas inativo' : ''}. Com nomes iguais, fica difícil saber qual escolher na venda.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button variant="outline" onClick={() => { setNomeRepetido(null); handleSalvar(true); }}>Salvar mesmo assim</Button>
+            <Button onClick={() => setNomeRepetido(null)}>Mudar o nome</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={!!paraExcluir} onOpenChange={(open) => !open && setParaExcluir(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

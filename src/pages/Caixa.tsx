@@ -5,10 +5,13 @@ import {
   ArrowDownCircle, ArrowUpCircle, Plus, ShoppingBag,
   Scale, Banknote, LockKeyhole, Unlock, Lock,
   ArrowDown, ArrowUp,
+  AlertTriangle,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCaixa } from '@/hooks/useCaixa';
+import { deOutroDia } from '@/lib/datas';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { useUserRole } from '@/hooks/useUserRole';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { NovaVendaDialog } from '@/components/vendas/NovaVendaDialog';
@@ -131,6 +134,7 @@ function PageOrbs() {
 export default function Caixa() {
   const { sessaoAtiva, loading, abrirCaixa, fecharCaixa, registrarMovimentacao } = useCaixa();
   const { companyId } = useEmpresa();
+  const { pode } = useUserRole();
   const { toast } = useToast();
 
   const [valorAbertura, setValorAbertura] = useState('');
@@ -440,6 +444,8 @@ export default function Caixa() {
     })),
   ].sort((a, b) => b.hora.localeCompare(a.hora));
 
+  const abertoOutroDia = deOutroDia(sessaoAtiva.opened_at);
+
   return (
     <div style={pageBg}>
       <PageOrbs />
@@ -497,21 +503,23 @@ export default function Caixa() {
             >
               <ArrowUp style={{ width: 14, height: 14 }} /> Suprimento
             </button>
-            <button
-              onClick={() => setModalVenda(true)}
-              style={{
-                padding: '10px 18px', borderRadius: 12, cursor: 'pointer',
-                fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: '#fff',
-                border: 'none', boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-                display: 'flex', alignItems: 'center', gap: 6,
-                transition: 'transform 0.2s ease',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
-              onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
-            >
-              <Plus style={{ width: 16, height: 16 }} /> Nova Venda
-            </button>
+            {pode('vendas', 'create') && (
+              <button
+                onClick={() => setModalVenda(true)}
+                style={{
+                  padding: '10px 18px', borderRadius: 12, cursor: 'pointer',
+                  fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
+                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: '#fff',
+                  border: 'none', boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  transition: 'transform 0.2s ease',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
+              >
+                <Plus style={{ width: 16, height: 16 }} /> Nova Venda
+              </button>
+            )}
             <button
               onClick={() => setModalFechar(true)}
               style={{
@@ -530,6 +538,20 @@ export default function Caixa() {
             </button>
           </div>
         </div>
+
+        {abertoOutroDia && (
+          <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+            <div className="text-sm">
+              <p className="font-semibold text-foreground">
+                Este caixa está aberto desde {new Date(sessaoAtiva.opened_at).toLocaleDateString('pt-BR')}
+              </p>
+              <p className="text-muted-foreground">
+                Os totais abaixo somam todas as vendas desde a abertura. Para começar o dia separado, feche este caixa e abra um novo.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* ── Status Card (Caixa Aberto) ── */}
         <div className="p-5 sm:p-8" style={{ ...glassCard, marginBottom: 24 }}>
@@ -610,7 +632,7 @@ export default function Caixa() {
               Abertura {fmtBRL(Number(sessaoAtiva.opening_amount))} + Vendas em Dinheiro {fmtBRL(totais.dinheiro)} + Suprimentos {fmtBRL(totalSuprimentos)} − Sangrias {fmtBRL(totalSangrias)}
             </p>
             <p style={{ fontSize: '0.8rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginTop: 6 }}>
-              Aberto em {new Date(sessaoAtiva.opened_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às {fmtHora(sessaoAtiva.opened_at)}
+              Aberto em {new Date(sessaoAtiva.opened_at).toLocaleDateString('pt-BR')} às {fmtHora(sessaoAtiva.opened_at)}
               {sessaoAtiva.operator_name ? ` — ${sessaoAtiva.operator_name}` : ''}
             </p>
           </div>
@@ -670,7 +692,7 @@ export default function Caixa() {
               </div>
               <div>
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'Gilroy', color: '#1F2937', margin: 0, lineHeight: 1.2 }}>
-                  Vendas de Hoje
+                  {abertoOutroDia ? 'Vendas desde a abertura' : 'Vendas de hoje'}
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: '#6B7280', fontFamily: 'Gilroy', margin: '4px 0 0' }}>
                   Movimentações da sessão atual em tempo real

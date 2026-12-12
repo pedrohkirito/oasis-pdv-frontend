@@ -396,13 +396,18 @@ const NotasFiscais = () => {
       if (itensProduto.length === 0) {
         throw new Error('Esta venda só tem serviços. A NFC-e cobre apenas produtos; serviços exigem NFS-e.');
       }
+      const semNcm = [...new Set(itensProduto.filter(item => !item.produtos?.ncm).map(item => item.produtos?.name || 'produto não encontrado'))];
+      if (semNcm.length > 0) {
+        const nomes = semNcm.slice(0, 3).join(', ') + (semNcm.length > 3 ? ` e mais ${semNcm.length - 3}` : '');
+        throw new Error(`A nota não foi reemitida porque falta o NCM em: ${nomes}. Corrija em Produtos e tente de novo.`);
+      }
       const temServico = itensProduto.length !== itensVenda.length;
       const totalProdutos = Math.round(itensProduto.reduce((acc, i) => acc + Number(i.subtotal), 0) * 100) / 100;
       const itensFormatados = itensProduto.map(item => ({
         id: item.product_id,
         code: item.produtos?.code || item.product_id,
         name: item.produtos?.name || 'Produto',
-        ncm: item.produtos?.ncm || '00000000',
+        ncm: item.produtos.ncm,
         cfop: item.produtos?.cfop || '5102',
         commercial_unit: item.produtos?.commercial_unit || 'UN',
         origem: item.produtos?.origem || '0',

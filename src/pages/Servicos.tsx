@@ -100,6 +100,8 @@ const Servicos = () => {
   // null enquanto as opções do serviço em edição não carregaram: salvar não pode apagá-las.
   const [opcoesSalvas, setOpcoesSalvas] = useState<OpcaoServico[] | null>([]);
   const [categoriasOpen, setCategoriasOpen] = useState(false);
+  // Categorias abertas pelo formulário do serviço: a criada já fica selecionada.
+  const [categoriaDoForm, setCategoriaDoForm] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<Servico | null>(null);
 
   useEffect(() => {
@@ -575,6 +577,8 @@ const Servicos = () => {
             </div>
             <div className="space-y-2">
               <Label>Categoria</Label>
+              <div className="flex flex-wrap gap-2">
+              <div className="min-w-[12rem] flex-1">
               <Select value={form.categoria || 'nenhuma'} onValueChange={(v) => setForm({ ...form, categoria: v === 'nenhuma' ? '' : v })}>
                 <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
@@ -582,6 +586,14 @@ const Servicos = () => {
                   {categoriasUsadas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
+              </div>
+              {podeGerenciar && companyId && (
+                <Button type="button" variant="outline" className="gap-2" onClick={() => { setCategoriaDoForm(true); setCategoriasOpen(true); }}>
+                  <Plus className="h-4 w-4" />
+                  Nova categoria
+                </Button>
+              )}
+              </div>
             </div>
 
             <div className="rounded-lg border p-3 sm:p-4">
@@ -637,7 +649,17 @@ const Servicos = () => {
       {companyId && (
         <GerenciarCategoriasDialog
           open={categoriasOpen}
-          onOpenChange={setCategoriasOpen}
+          onOpenChange={(aberto) => {
+            setCategoriasOpen(aberto);
+            if (!aberto) setCategoriaDoForm(false);
+          }}
+          iniciarAdicionando={categoriaDoForm}
+          onCriada={(nome) => {
+            if (!categoriaDoForm) return;
+            setForm((atual) => ({ ...atual, categoria: nome }));
+            setCategoriaDoForm(false);
+            setCategoriasOpen(false);
+          }}
           companyId={companyId}
           tipo="servico"
           onCategoriasChange={() => { fetchCategorias(); fetchServicos(); }}

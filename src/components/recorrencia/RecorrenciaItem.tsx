@@ -26,7 +26,8 @@ export function RecorrenciaItem({ item, inicio, onChange, regraDoCadastro, semQu
     setAberto(true);
   };
   const voltar = () => {
-    onChange({ recurrence_rule: regraDoCadastro ?? null, recurrence_periods: item.recurrence_periods });
+    // Sem a quantidade, o servidor mantém a regra gravada (inclusive a sem término).
+    onChange({ recurrence_rule: regraDoCadastro ?? null, recurrence_periods: item.recurrence_periods ?? 1 });
     setAberto(false);
   };
 

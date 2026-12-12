@@ -12,10 +12,13 @@ export interface RegraRecorrencia {
   weekdays?: number[];
   /** Só mensal: mesmo dia do mês ou mesma posição (ex.: 2ª terça). */
   monthly?: 'day' | 'weekday';
-  end: { count: number } | { until: string };
+  end: { count: number } | { until: string } | { never: true };
 }
 
 export const MAX_COBRANCAS = 120;
+/** Sem término: o servidor mantém 12 meses de contas à frente. */
+export const semFim = (regra?: RegraRecorrencia | null) => !!regra && 'never' in regra.end;
+
 export const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
 const DIA = 86_400_000;
@@ -89,6 +92,11 @@ export function validarRegra(regra: RegraRecorrencia, inicio?: string): string |
     if (!Number.isInteger(count) || count < 2 || count > MAX_COBRANCAS) return `Informe de 2 a ${MAX_COBRANCAS} cobranças.`;
     return null;
   }
+  if ('never' in regra.end) {
+    return cobrancasPorMes(regra) * 12 > MAX_COBRANCAS
+      ? `Sem término, a repetição não pode passar de ${MAX_COBRANCAS} cobranças por ano.`
+      : null;
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(regra.end.until)) return 'Informe a data em que a repetição termina.';
   if (inicio && datasDaRecorrencia(inicio, regra).length > MAX_COBRANCAS) {
     return `Essa repetição passa de ${MAX_COBRANCAS} cobranças. Escolha uma data mais próxima.`;
@@ -118,7 +126,11 @@ export interface ItemRecorrente {
 export function agendaDoItem(item: ItemRecorrente, inicio: string) {
   if (item.recurrence_rule) {
     const datas = datasDaRecorrencia(inicio, item.recurrence_rule);
-    return { periodos: datas.length, datas };
+    // Sem término, `periodos` e `datas` são só uma amostra; quem mostra ou grava olha `semFim`.
+    const frequencia = semFim(item.recurrence_rule)
+      ? descreverRegra(item.recurrence_rule, inicio).replace(', sem término', '')
+      : null;
+    return { periodos: datas.length, datas, semFim: frequencia };
   }
   const periodos = Number(item.recurrence_periods) || 1;
   if (periodos <= 1) return { periodos, datas: [inicio] };
@@ -169,5 +181,6 @@ export function descreverRegra(regra: RegraRecorrencia, inicio?: string): string
     if (regra.monthly === 'weekday') texto += inicio ? ` (${descreverPosicao(inicio)})` : ' (mesma semana e dia)';
     else texto += inicio ? ` (dia ${Number(inicio.slice(8, 10))})` : ' (mesmo dia)';
   }
+  if ('never' in regra.end) return `${texto}, sem término`;
   return 'count' in regra.end ? `${texto}, ${regra.end.count} cobranças` : `${texto}, até ${dataBR(regra.end.until)}`;
 }

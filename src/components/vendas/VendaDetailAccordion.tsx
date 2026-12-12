@@ -8,7 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Package, CreditCard, Truck, ClipboardList, Percent, MessageSquare, ChevronDown } from 'lucide-react';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
-import { descreverRegra, type RegraRecorrencia } from '@/lib/recorrencia';
+import { ContratosDaVenda } from '@/components/vendas/ContratosDaVenda';
+import { descreverRegra, semFim, type RegraRecorrencia } from '@/lib/recorrencia';
 
 interface VendaDetailProps {
   saleId: string;
@@ -301,8 +302,13 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
               valorVenda={finalAmount ?? valor}
               antesDoGeral={(finalAmount ?? valor) + Math.max(0, (desconto || 0) - itens.reduce((soma, i) => soma + (i.desconto || 0), 0))}
               proximasGravadas={proximasGravadas}
-              itens={itens.map(i => ({ liquido: i.subtotal, periodos: i.periodos }))}
+              itens={itens.map(i => ({
+                liquido: i.subtotal,
+                periodos: i.periodos,
+                semFim: semFim(i.regra) ? descreverRegra(i.regra!).replace(', sem término', '') : null,
+              }))}
             />
+            <ContratosDaVenda saleId={saleId} />
                 {desconto != null && desconto > 0 && (
                   <div className="flex justify-between p-3 text-sm text-destructive">
                     <span>Desconto</span>

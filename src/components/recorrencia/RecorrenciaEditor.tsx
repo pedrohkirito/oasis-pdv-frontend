@@ -29,6 +29,7 @@ export function RecorrenciaEditor({ value, onChange, inicio }: Props) {
   const mudar = (parte: Partial<RegraRecorrencia>) => onChange({ ...value, ...parte });
   const erro = validarRegra(value, inicio);
   const porData = 'until' in value.end;
+  const nunca = 'never' in value.end;
   const datas = inicio && !erro ? datasDaRecorrencia(inicio, value) : [];
 
   const trocarUnidade = (unit: Unidade) => {
@@ -95,17 +96,17 @@ export function RecorrenciaEditor({ value, onChange, inicio }: Props) {
         <legend className="mb-1 font-medium">Termina</legend>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-h-11 items-center gap-2">
-            <input type="radio" name={`${id}-fim`} checked={!porData} onChange={() => mudar({ end: { count: 12 } })} />
+            <input type="radio" name={`${id}-fim`} checked={'count' in value.end} onChange={() => mudar({ end: { count: 12 } })} />
             Após
           </label>
           <Input
             type="number" inputMode="numeric" min={2} max={MAX_COBRANCAS} aria-label="Número de cobranças"
-            disabled={porData}
+            disabled={porData || nunca}
             value={'count' in value.end ? value.end.count || '' : ''}
             onChange={(e) => mudar({ end: { count: parseInt(e.target.value) || 0 } })}
             className="h-11 w-20 text-center tabular-nums"
           />
-          <span className={cn(porData && 'text-muted-foreground')}>cobranças</span>
+          <span className={cn((porData || nunca) && 'text-muted-foreground')}>cobranças</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-h-11 items-center gap-2">
@@ -119,6 +120,10 @@ export function RecorrenciaEditor({ value, onChange, inicio }: Props) {
             className="h-11 w-44"
           />
         </div>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="radio" name={`${id}-fim`} checked={nunca} onChange={() => mudar({ end: { never: true } })} />
+          Sem término
+        </label>
       </fieldset>
 
       {erro ? (
@@ -130,7 +135,7 @@ export function RecorrenciaEditor({ value, onChange, inicio }: Props) {
           {datas.length > 1 && (
             <>
               . Datas: {datas.slice(0, 4).map(dataBR).join(', ')}
-              {datas.length > 4 && ` … ${dataBR(datas[datas.length - 1]!)}`}
+              {datas.length > 4 && (nunca ? ' …' : ` … ${dataBR(datas[datas.length - 1]!)}`)}
             </>
           )}
         </p>

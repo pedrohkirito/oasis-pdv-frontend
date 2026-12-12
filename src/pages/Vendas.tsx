@@ -58,7 +58,7 @@ import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque'
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
 import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem';
 import { usePrimeiroVencimento } from '@/hooks/usePrimeiroVencimento';
-import { agendaDoItem, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
+import { agendaDoItem, semFim, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 import { VendaDetailAccordion } from '@/components/vendas/VendaDetailAccordion';
 interface Venda {
@@ -1021,7 +1021,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           note: item.observacao || null,
           unit_cost: item.unit_cost ?? null,
           options: item.options ?? null,
-          recurrence_periods: item.recurrence_rule
+          recurrence_periods: semFim(item.recurrence_rule) ? null : item.recurrence_rule
             ? agendaDoItem(item, inicioCobrancasEdit).periodos
             : item.recurrence_periods ?? null,
           recurrence_rule: item.recurrence_rule ?? null,

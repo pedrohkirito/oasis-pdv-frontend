@@ -72,3 +72,20 @@ test('agendas diferentes não somam na mesma cobrança', () => {
   assert.equal(resumo?.valorPeriodo, 100);
   assert.equal(resumo?.total, 400);
 });
+
+test('sem término: descreve, valida a frequência e não soma total de contrato', () => {
+  const mensal: RegraRecorrencia = { every: 1, unit: 'month', monthly: 'day', end: { never: true } };
+  assert.equal(validarRegra(mensal, '2026-12-12'), null);
+  assert.equal(descreverRegra(mensal), 'Todo mês (mesmo dia), sem término');
+  assert.match(validarRegra({ every: 1, unit: 'day', end: { never: true } })!, /120/);
+  assert.equal(validarRegra({ every: 1, unit: 'week', weekdays: [1, 3], end: { never: true } }), null);
+  assert.match(validarRegra({ every: 1, unit: 'week', weekdays: [1, 3, 5], end: { never: true } })!, /120/);
+  assert.equal(agendaDoItem({ recurrence_rule: mensal }, '2026-12-12').semFim, 'Todo mês (dia 12)');
+  const resumo = resumoContrato({
+    valorVenda: 90, antesDoGeral: 100,
+    itens: [{ liquido: 100, periodos: 121, semFim: 'Todo mês' }],
+  })!;
+  assert.equal(resumo.total, null);
+  assert.equal(resumo.quantidade, 0);
+  assert.deepEqual(resumo.semTermino, [{ frequencia: 'Todo mês', valor: 90 }]);
+});

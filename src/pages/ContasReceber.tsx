@@ -17,6 +17,7 @@ import {
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { useContasReceber, type ContaReceber } from '@/hooks/useContasReceber';
+import { brutoDaConta, taxaDaConta } from '@/lib/contas-receber';
 import { api } from '@/lib/api';
 import CobrancaAsaasDialog, { podeGerarCobranca } from '@/components/asaas/CobrancaAsaasDialog';
 import { useEmpresa } from '@/hooks/useEmpresa';
@@ -371,11 +372,13 @@ export default function ContasReceber() {
     }
   };
 
+  const taxaAtiva = contaAtiva ? taxaDaConta(contaAtiva) : null;
+
   const handleExportarCSV = () => {
-    const header = 'Cliente,Descrição,Status,Valor,Recebido,Vencimento,Recebimento\n';
+    const header = 'Cliente,Descrição,Status,Valor,Bruto,Taxa,Recebido,Vencimento,Recebimento\n';
     const rows = filteredContas.map(c =>
       [c.customer_name || '', c.descricao, STATUS_CFG[c.status].label,
-        Number(c.valor).toFixed(2), Number(c.received_amount || 0).toFixed(2),
+        Number(c.valor).toFixed(2), brutoDaConta(c).toFixed(2), Number(c.fee_amount || 0).toFixed(2), Number(c.received_amount || 0).toFixed(2),
         c.due_on, c.received_on || ''].join(',')
     ).join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
@@ -738,6 +741,7 @@ export default function ContasReceber() {
                 {filteredContas.map(conta => {
                   const saldo = Number(conta.valor) - Number(conta.received_amount || 0);
                   const progresso = conta.valor > 0 ? (Number(conta.received_amount || 0) / Number(conta.valor)) * 100 : 0;
+                  const cartao = taxaDaConta(conta);
                   const isVencida = conta.status === 'vencido';
                   const isParcial = conta.status === 'recebido_parcial';
                   const canReceber = ['pendente', 'recebido_parcial', 'vencido'].includes(conta.status);
@@ -801,6 +805,11 @@ export default function ContasReceber() {
                           <span style={{ fontSize: '0.875rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937' }}>
                             {formatCurrency(Number(conta.valor))}
                           </span>
+                          {cartao && (
+                            <span style={{ fontSize: '0.75rem', color: '#6B7280', fontFamily: 'Gilroy' }}>
+                              Bruto {formatCurrency(cartao.bruto)} − taxa {formatCurrency(cartao.taxa)}
+                            </span>
+                          )}
                           {isParcial && (
                             <span style={{ fontSize: '0.75rem', color: '#3B82F6', fontWeight: 600, fontFamily: 'Gilroy' }}>
                               Recebido: {formatCurrency(Number(conta.received_amount))} — Saldo: {formatCurrency(saldo)}
@@ -1085,6 +1094,11 @@ export default function ContasReceber() {
                 <label style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>Valor *</label>
                 <input type="text" inputMode="numeric" placeholder="0,00" value={formatMaskedValue(editConta.valor)}
                   onChange={e => setEditConta(p => ({ ...p, valor: parseMaskedValue(e.target.value) }))} style={inputStyle} />
+                {taxaAtiva && (
+                  <p style={{ fontSize: 11, color: '#6B7280', margin: '4px 0 0' }}>
+                    Líquido de {formatCurrency(taxaAtiva.bruto)}, com taxa de {formatCurrency(taxaAtiva.taxa)}. Se você mudar o valor, a conta perde o registro da taxa.
+                  </p>
+                )}
               </div>
               <div>
                 <label style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>Vencimento *</label>
@@ -1159,8 +1173,14 @@ export default function ContasReceber() {
               <div style={{ padding: 14, borderRadius: 12, background: 'rgba(142,95,207,0.05)', border: '1px solid rgba(142,95,207,0.1)' }}>
                 <p style={{ fontSize: '0.875rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', marginBottom: 2 }}>{contaAtiva.customer_name || '—'}</p>
                 <p style={{ fontSize: '0.75rem', color: '#6B7280', fontFamily: 'Gilroy', marginBottom: 8 }}>{contaAtiva.descricao}</p>
-                <div style={{ display: 'flex', gap: 16, fontSize: '0.75rem', fontFamily: 'Gilroy' }}>
-                  <span style={{ color: '#6B7280' }}>Total: <strong style={{ color: '#1F2937' }}>{formatCurrency(Number(contaAtiva.valor))}</strong></span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: '0.75rem', fontFamily: 'Gilroy' }}>
+                  {taxaAtiva && (
+                    <>
+                      <span style={{ color: '#6B7280' }}>Bruto: <strong style={{ color: '#1F2937' }}>{formatCurrency(taxaAtiva.bruto)}</strong></span>
+                      <span style={{ color: '#6B7280' }}>Taxa: <strong style={{ color: '#1F2937' }}>{formatCurrency(taxaAtiva.taxa)}</strong></span>
+                    </>
+                  )}
+                  <span style={{ color: '#6B7280' }}>{taxaAtiva ? 'Líquido' : 'Total'}: <strong style={{ color: '#1F2937' }}>{formatCurrency(Number(contaAtiva.valor))}</strong></span>
                   {Number(contaAtiva.received_amount) > 0 && (
                     <span style={{ color: '#6B7280' }}>Recebido: <strong style={{ color: '#10B981' }}>{formatCurrency(Number(contaAtiva.received_amount))}</strong></span>
                   )}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, ExternalLink, Loader2, QrCode } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { brutoDaConta } from '@/lib/contas-receber';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -114,7 +115,7 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
             <div className="rounded-xl border p-3">
               <p className="font-semibold">{conta.customer_name || '—'}</p>
               <p className="text-muted-foreground text-xs">{conta.descricao}</p>
-              <p className="mt-1 text-xs">Valor: <strong>{brl(Number(conta.valor))}</strong> · Venc.: {dataBR(conta.due_on)}</p>
+              <p className="mt-1 text-xs">Valor: <strong>{brl(brutoDaConta(conta))}</strong> · Venc.: {dataBR(conta.due_on)}</p>
             </div>
 
             {!loading && (conta.status === 'recebido' || conta.status === 'recebido_parcial') && (
@@ -204,7 +205,7 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
             <AlertDialogHeader>
               <AlertDialogTitle>Cancelar esta cobrança?</AlertDialogTitle>
               <AlertDialogDescription>
-                A cobrança de {brl(Number(conta?.valor ?? 0))} de {conta?.customer_name || 'cliente sem nome'} será cancelada no Asaas, e o link e o Pix já enviados deixam de funcionar.
+                A cobrança de {brl(conta ? brutoDaConta(conta) : 0)} de {conta?.customer_name || 'cliente sem nome'} será cancelada no Asaas, e o link e o Pix já enviados deixam de funcionar.
                 A conta a receber continua aberta, e você pode gerar outra cobrança depois.
               </AlertDialogDescription>
             </AlertDialogHeader>

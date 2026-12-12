@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { brutoDaConta } from '@/lib/contas-receber';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -926,7 +927,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     // total vira uma conta nova só com a diferença. Guardamos as que já existem para
     // avisar só da que nascer agora.
     const contasDiferenca = async () => {
-      const { data } = await api.from('receivable').select('id, description, amount').eq('sale_id', editingVenda.id);
+      const { data } = await api.from('receivable').select('id, description, amount, gross_amount').eq('sale_id', editingVenda.id);
       return ((data ?? []) as any[]).filter(c => String(c.description ?? c.descricao ?? '').endsWith('- diferença'));
     };
     const idsDiferencaAntes = new Set((await contasDiferenca()).map(c => c.id));
@@ -1056,7 +1057,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     toast({
       title: "Venda atualizada",
       description: novaDiferenca
-        ? `A venda já tinha recebimento, então a diferença de ${formatCurrency(Number(novaDiferenca.amount ?? novaDiferenca.valor))} virou uma conta a receber nova, com vencimento hoje.`
+        ? `A venda já tinha recebimento, então a diferença de ${formatCurrency(brutoDaConta(novaDiferenca))} virou uma conta a receber nova, com vencimento hoje.`
         : "As alterações foram salvas.",
     });
   };

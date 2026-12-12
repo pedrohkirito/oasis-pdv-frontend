@@ -3,6 +3,7 @@ import { api } from '@/lib/api';
 import { useAuth } from './useAuth';
 import { useEmpresa } from './useEmpresa';
 import { registrarErro } from '@/lib/logSeguro';
+import { podeNoModulo, type AcaoModulo, type ModuloAcao } from '@/lib/permissoes';
 
 export type AppRole = 'admin' | 'manager' | 'seller' | 'viewer';
 
@@ -154,6 +155,8 @@ interface UserRoleContextType {
   permissions: RolePermissions;
   hasPermission: (permission: keyof RolePermissions) => boolean;
   canViewModule: (moduleId: string) => boolean;
+  /** Criar, editar ou excluir em um módulo: nível de acesso próprio, se houver; senão, o papel. */
+  pode: (modulo: ModuloAcao, acao: AcaoModulo) => boolean;
   refetchRole: () => Promise<void>;
   customPermissions: CustomPermission[] | null;
 }
@@ -184,6 +187,7 @@ const defaultContextValue: UserRoleContextType = {
   permissions: defaultPermissions,
   hasPermission: () => false,
   canViewModule: () => true,
+  pode: () => false,
   refetchRole: async () => {},
   customPermissions: null,
 };
@@ -291,6 +295,8 @@ export const UserRoleProvider = ({ children }: { children: React.ReactNode }) =>
     return perm.can_view;
   };
 
+  const pode = (modulo: ModuloAcao, acao: AcaoModulo) => podeNoModulo(role, customPerms, modulo, acao);
+
   return (
     <UserRoleContext.Provider value={{ 
       role, 
@@ -298,6 +304,7 @@ export const UserRoleProvider = ({ children }: { children: React.ReactNode }) =>
       permissions, 
       hasPermission,
       canViewModule,
+      pode,
       refetchRole: fetchRole,
       customPermissions: customPerms,
     }}>

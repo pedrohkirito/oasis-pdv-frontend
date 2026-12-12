@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { NovoOrcamentoDialog } from './NovoOrcamentoDialog'
 import { PDFOrcamento } from './PDFOrcamento'
+import { useUserRole } from '@/hooks/useUserRole'
 import { useToast } from '@/hooks/use-toast'
 import {
   Plus, Search, MoreHorizontal, Eye, FileText, Send, CheckCircle2,
@@ -129,8 +130,11 @@ function BtnMini({ label, bg, color, border, hoverBg, hoverColor, onClick }: {
 
 // ─── OrcamentoCard ────────────────────────────────────────────────────────────
 
-function OrcamentoCard({ o, onDetalhes, onPDF, onAprovar, onAtualizarStatus, onExcluir }: {
+function OrcamentoCard({ o, podeEditar, podeConverter, podeExcluir, onDetalhes, onPDF, onAprovar, onAtualizarStatus, onExcluir }: {
   o: Orcamento
+  podeEditar: boolean
+  podeConverter: boolean
+  podeExcluir: boolean
   onDetalhes: () => void
   onPDF: () => void
   onAprovar: () => void
@@ -227,7 +231,7 @@ function OrcamentoCard({ o, onDetalhes, onPDF, onAprovar, onAtualizarStatus, onE
           hoverBg="#6B7280" hoverColor="white"
           onClick={onPDF}
         />
-        {o.status === 'enviado' && (
+        {podeConverter && o.status === 'enviado' && (
           <BtnMini
             label="Aprovar"
             bg="rgba(16,185,129,0.1)" color="#10B981"
@@ -259,25 +263,29 @@ function OrcamentoCard({ o, onDetalhes, onPDF, onAprovar, onAtualizarStatus, onE
                 <FileText className="h-4 w-4 mr-2" /> Gerar PDF
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {o.status === 'rascunho' && (
+              {podeEditar && o.status === 'rascunho' && (
                 <DropdownMenuItem onClick={() => onAtualizarStatus(o.id, 'enviado')}>
                   <Send className="h-4 w-4 mr-2" /> Marcar como Enviado
                 </DropdownMenuItem>
               )}
-              {(o.status === 'enviado' || o.status === 'rascunho') && (
+              {podeConverter && (o.status === 'enviado' || o.status === 'rascunho') && (
                 <DropdownMenuItem onClick={onAprovar} className="text-emerald-600">
                   <CheckCircle2 className="h-4 w-4 mr-2" /> Aprovar → Converter
                 </DropdownMenuItem>
               )}
-              {(o.status === 'enviado' || o.status === 'rascunho') && (
+              {podeEditar && (o.status === 'enviado' || o.status === 'rascunho') && (
                 <DropdownMenuItem onClick={() => onAtualizarStatus(o.id, 'recusado')} className="text-red-500">
                   <XCircle className="h-4 w-4 mr-2" /> Recusar
                 </DropdownMenuItem>
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={onExcluir} className="text-destructive">
-                <Trash2 className="h-4 w-4 mr-2" /> Excluir
-              </DropdownMenuItem>
+              {podeExcluir && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={onExcluir} className="text-destructive">
+                    <Trash2 className="h-4 w-4 mr-2" /> Excluir
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -291,6 +299,9 @@ function OrcamentoCard({ o, onDetalhes, onPDF, onAprovar, onAtualizarStatus, onE
 export function OrcamentosPanel() {
   const { orcamentos, loading, criarOrcamento, atualizarStatus, converterEmVenda, excluirOrcamento } = useOrcamentos()
   const { toast } = useToast()
+  const { pode } = useUserRole()
+  // Converter muda o orçamento e cria uma venda.
+  const podeConverter = pode('orcamentos', 'edit') && pode('vendas', 'create')
 
   const [novoOpen,        setNovoOpen]        = useState(false)
   const [filtroStatus,    setFiltroStatus]    = useState<StatusOrcamento | 'todos'>('todos')
@@ -450,23 +461,25 @@ export function OrcamentosPanel() {
             Propostas comerciais e conversão em vendas
           </p>
         </div>
-        <button
-          onClick={() => setNovoOpen(true)}
-          style={{
-            background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
-            color: 'white', borderRadius: 12, padding: '10px 20px',
-            border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
-            fontSize: '0.9rem', cursor: 'pointer',
-            boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-            transform: hovNovo ? 'translateY(-2px)' : 'translateY(0)',
-            transition: 'all 0.2s ease',
-            display: 'flex', alignItems: 'center', gap: 8,
-          }}
-          onMouseEnter={() => setHovNovo(true)}
-          onMouseLeave={() => setHovNovo(false)}
-        >
-          <Plus size={16} /> Novo Orçamento
-        </button>
+        {pode('orcamentos', 'create') && (
+          <button
+            onClick={() => setNovoOpen(true)}
+            style={{
+              background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+              color: 'white', borderRadius: 12, padding: '10px 20px',
+              border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
+              fontSize: '0.9rem', cursor: 'pointer',
+              boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+              transform: hovNovo ? 'translateY(-2px)' : 'translateY(0)',
+              transition: 'all 0.2s ease',
+              display: 'flex', alignItems: 'center', gap: 8,
+            }}
+            onMouseEnter={() => setHovNovo(true)}
+            onMouseLeave={() => setHovNovo(false)}
+          >
+            <Plus size={16} /> Novo Orçamento
+          </button>
+        )}
       </div>
 
       {/* ── KPI Cards ─────────────────────────────────────────────────── */}
@@ -588,19 +601,21 @@ export function OrcamentosPanel() {
           <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.9rem', margin: '0 0 24px' }}>
             Crie propostas comerciais e converta em vendas
           </p>
-          <button
-            onClick={() => setNovoOpen(true)}
-            style={{
-              background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
-              color: 'white', borderRadius: 12, padding: '12px 24px',
-              border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
-              fontSize: '0.9rem', cursor: 'pointer',
-              boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-            }}
-          >
-            <Plus size={16} /> Criar primeiro orçamento
-          </button>
+          {pode('orcamentos', 'create') && (
+            <button
+              onClick={() => setNovoOpen(true)}
+              style={{
+                background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                color: 'white', borderRadius: 12, padding: '12px 24px',
+                border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
+                fontSize: '0.9rem', cursor: 'pointer',
+                boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+                display: 'inline-flex', alignItems: 'center', gap: 8,
+              }}
+            >
+              <Plus size={16} /> Criar primeiro orçamento
+            </button>
+          )}
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 }}>
@@ -608,6 +623,9 @@ export function OrcamentosPanel() {
             <OrcamentoCard
               key={o.id}
               o={o}
+              podeEditar={pode('orcamentos', 'edit')}
+              podeConverter={podeConverter}
+              podeExcluir={pode('orcamentos', 'delete')}
               onDetalhes={() => setDetalhesOrc(o)}
               onPDF={() => setPdfOrc(o)}
               onAprovar={() => setAprovarOrc(o)}
@@ -898,7 +916,7 @@ export function OrcamentosPanel() {
                 borderTop: '1px solid rgba(142,95,207,0.1)',
                 padding: '16px 24px', display: 'flex', gap: 10, flexShrink: 0,
               }}>
-                {detalhesOrc.status === 'rascunho' && (
+                {pode('orcamentos', 'edit') && detalhesOrc.status === 'rascunho' && (
                   <button
                     onClick={() => { atualizarStatus(detalhesOrc.id, 'enviado'); setDetalhesOrc(null) }}
                     style={{
@@ -912,7 +930,7 @@ export function OrcamentosPanel() {
                     <Send size={15} /> Marcar como Enviado
                   </button>
                 )}
-                {detalhesOrc.status === 'enviado' && (
+                {pode('orcamentos', 'edit') && detalhesOrc.status === 'enviado' && (
                   <>
                     <button
                       onClick={() => { atualizarStatus(detalhesOrc.id, 'recusado'); setDetalhesOrc(null) }}
@@ -926,21 +944,23 @@ export function OrcamentosPanel() {
                     >
                       <XCircle size={15} /> Recusar
                     </button>
-                    <button
-                      onClick={() => { setAprovarOrc(detalhesOrc); setDetalhesOrc(null) }}
-                      style={{
-                        flex: 1, background: 'linear-gradient(135deg, #10B981, #059669)',
-                        color: 'white', border: 'none', borderRadius: 10,
-                        padding: '12px 16px', fontFamily: 'Gilroy', fontWeight: 700,
-                        fontSize: '0.875rem', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                      }}
-                    >
-                      <CheckCircle2 size={15} /> Aprovar
-                    </button>
+                    {podeConverter && (
+                      <button
+                        onClick={() => { setAprovarOrc(detalhesOrc); setDetalhesOrc(null) }}
+                        style={{
+                          flex: 1, background: 'linear-gradient(135deg, #10B981, #059669)',
+                          color: 'white', border: 'none', borderRadius: 10,
+                          padding: '12px 16px', fontFamily: 'Gilroy', fontWeight: 700,
+                          fontSize: '0.875rem', cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                        }}
+                      >
+                        <CheckCircle2 size={15} /> Aprovar
+                      </button>
+                    )}
                   </>
                 )}
-                {detalhesOrc.status === 'aprovado' && (
+                {podeConverter && detalhesOrc.status === 'aprovado' && (
                   <button
                     onClick={() => { setAprovarOrc(detalhesOrc); setDetalhesOrc(null) }}
                     style={{

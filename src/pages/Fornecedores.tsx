@@ -18,6 +18,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
@@ -198,10 +199,12 @@ const FormFields = ({ data, setData, loadingCepState, onCepChange }: FormFieldsP
 
 // ─── FornecedorRow (modo lista) ───────────────────────────────────────────────
 
-function FornecedorRow({ fornecedor, onEdit, onDelete, onToggleAtivo, onViewDetalhes }: {
+function FornecedorRow({ fornecedor, podeEditar, podeExcluir, onEdit, onDelete, onToggleAtivo, onViewDetalhes }: {
   fornecedor: Fornecedor;
   onEdit: (f: Fornecedor) => void;
   onDelete: (id: string) => void;
+  podeEditar: boolean;
+  podeExcluir: boolean;
   onToggleAtivo: (f: Fornecedor) => void;
   onViewDetalhes: (f: Fornecedor) => void;
 }) {
@@ -259,13 +262,13 @@ function FornecedorRow({ fornecedor, onEdit, onDelete, onToggleAtivo, onViewDeta
           )}
           {/* Status badge */}
           <span
-            onClick={() => onToggleAtivo(fornecedor)}
+            onClick={podeEditar ? () => onToggleAtivo(fornecedor) : undefined}
             style={{
               background: fornecedor.active ? 'rgba(16,185,129,0.1)' : 'rgba(107,114,128,0.1)',
               color: fornecedor.active ? '#10B981' : '#6B7280',
               borderRadius: 20, padding: '4px 10px',
               fontSize: '0.72rem', fontFamily: 'Gilroy', fontWeight: 600,
-              whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer',
+              whiteSpace: 'nowrap', flexShrink: 0, cursor: podeEditar ? 'pointer' : 'default',
               transition: 'opacity 0.15s',
             }}
           >
@@ -278,18 +281,20 @@ function FornecedorRow({ fornecedor, onEdit, onDelete, onToggleAtivo, onViewDeta
           {hover && (
             <>
               <RowBtn label="Ver" onClick={() => onViewDetalhes(fornecedor)} primary />
-              <RowBtn label="Editar" onClick={() => onEdit(fornecedor)} />
-              <button
-                onClick={() => setConfirmDelete(true)}
-                style={{
-                  background: 'rgba(239,68,68,0.08)', color: '#EF4444',
-                  border: '1px solid rgba(239,68,68,0.15)',
-                  borderRadius: 7, padding: '5px 8px', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center',
-                }}
-              >
-                <Trash2 size={13} />
-              </button>
+              {podeEditar && <RowBtn label="Editar" onClick={() => onEdit(fornecedor)} />}
+              {podeExcluir && (
+                <button
+                  onClick={() => setConfirmDelete(true)}
+                  style={{
+                    background: 'rgba(239,68,68,0.08)', color: '#EF4444',
+                    border: '1px solid rgba(239,68,68,0.15)',
+                    borderRadius: 7, padding: '5px 8px', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center',
+                  }}
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
             </>
           )}
           {hasDetails && (
@@ -393,10 +398,12 @@ function RowBtn({ label, onClick, primary = false }: { label: string; onClick: (
 
 // ─── FornecedorCard (modo grid) ───────────────────────────────────────────────
 
-function FornecedorCard({ fornecedor, onEdit, onDelete, onToggleAtivo, onViewDetalhes }: {
+function FornecedorCard({ fornecedor, podeEditar, podeExcluir, onEdit, onDelete, onToggleAtivo, onViewDetalhes }: {
   fornecedor: Fornecedor;
   onEdit: (f: Fornecedor) => void;
   onDelete: (id: string) => void;
+  podeEditar: boolean;
+  podeExcluir: boolean;
   onToggleAtivo: (f: Fornecedor) => void;
   onViewDetalhes: (f: Fornecedor) => void;
 }) {
@@ -434,14 +441,14 @@ function FornecedorCard({ fornecedor, onEdit, onDelete, onToggleAtivo, onViewDet
             </span>
           </div>
           <span
-            onClick={() => onToggleAtivo(fornecedor)}
+            onClick={podeEditar ? () => onToggleAtivo(fornecedor) : undefined}
             style={{
               position: 'absolute', top: 0, right: 0,
               background: fornecedor.active ? 'rgba(16,185,129,0.1)' : 'rgba(107,114,128,0.1)',
               color: fornecedor.active ? '#10B981' : '#6B7280',
               borderRadius: 20, padding: '3px 8px',
               fontSize: '0.68rem', fontFamily: 'Gilroy', fontWeight: 600,
-              cursor: 'pointer',
+              cursor: podeEditar ? 'pointer' : 'default',
             }}
           >
             {fornecedor.active ? 'Ativo' : 'Inativo'}
@@ -518,27 +525,31 @@ function FornecedorCard({ fornecedor, onEdit, onDelete, onToggleAtivo, onViewDet
         >
           Ver detalhes
         </button>
-        <button
-          onClick={() => onEdit(fornecedor)}
-          style={{
-            background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white',
-            border: 'none', borderRadius: 8, padding: '7px 14px',
-            fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem',
-            cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4,
-          }}
-        >
-          <Edit size={12} /> Editar
-        </button>
-        <button
-          onClick={() => setConfirmDelete(true)}
-          style={{
-            background: 'rgba(239,68,68,0.08)', color: '#EF4444',
-            border: '1px solid rgba(239,68,68,0.15)', borderRadius: 8,
-            padding: '7px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-          }}
-        >
-          <Trash2 size={13} />
-        </button>
+        {podeEditar && (
+          <button
+            onClick={() => onEdit(fornecedor)}
+            style={{
+              background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white',
+              border: 'none', borderRadius: 8, padding: '7px 14px',
+              fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem',
+              cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4,
+            }}
+          >
+            <Edit size={12} /> Editar
+          </button>
+        )}
+        {podeExcluir && (
+          <button
+            onClick={() => setConfirmDelete(true)}
+            style={{
+              background: 'rgba(239,68,68,0.08)', color: '#EF4444',
+              border: '1px solid rgba(239,68,68,0.15)', borderRadius: 8,
+              padding: '7px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center',
+            }}
+          >
+            <Trash2 size={13} />
+          </button>
+        )}
       </div>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
@@ -565,6 +576,7 @@ function FornecedorCard({ fornecedor, onEdit, onDelete, onToggleAtivo, onViewDet
 
 const Fornecedores = () => {
   const { toast } = useToast();
+  const { pode } = useUserRole();
   const { user, loading: authLoading } = useAuth();
   const { companyId } = useEmpresa();
   const navigate = useNavigate();
@@ -855,14 +867,16 @@ const Fornecedores = () => {
             <button style={{ background: 'rgba(142,95,207,0.07)', color: '#8E5FCF', border: '1px solid rgba(142,95,207,0.2)', borderRadius: 12, padding: '10px 18px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Download size={15} /> Exportar
             </button>
-            <button
-              onClick={() => setDialogOpen(true)}
-              style={{ background: hovNovo ? 'linear-gradient(135deg, #7A4FB8, #3A0E7A)' : 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', borderRadius: 12, padding: '10px 20px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transform: hovNovo ? 'translateY(-2px)' : 'translateY(0)', transition: 'all 0.2s ease', display: 'flex', alignItems: 'center', gap: 8 }}
-              onMouseEnter={() => setHovNovo(true)}
-              onMouseLeave={() => setHovNovo(false)}
-            >
-              <Plus size={16} /> Novo Fornecedor
-            </button>
+            {pode('fornecedores', 'create') && (
+              <button
+                onClick={() => setDialogOpen(true)}
+                style={{ background: hovNovo ? 'linear-gradient(135deg, #7A4FB8, #3A0E7A)' : 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', borderRadius: 12, padding: '10px 20px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transform: hovNovo ? 'translateY(-2px)' : 'translateY(0)', transition: 'all 0.2s ease', display: 'flex', alignItems: 'center', gap: 8 }}
+                onMouseEnter={() => setHovNovo(true)}
+                onMouseLeave={() => setHovNovo(false)}
+              >
+                <Plus size={16} /> Novo Fornecedor
+              </button>
+            )}
           </div>
         </div>
 
@@ -947,12 +961,14 @@ const Fornecedores = () => {
             <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.9rem', margin: '0 auto 24px', maxWidth: 300 }}>
               Cadastre seus fornecedores para controlar compras e pedidos
             </p>
-            <button
-              onClick={() => setDialogOpen(true)}
-              style={{ background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', borderRadius: 12, padding: '12px 24px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', display: 'inline-flex', alignItems: 'center', gap: 8 }}
-            >
-              <Plus size={16} /> Adicionar fornecedor
-            </button>
+            {pode('fornecedores', 'create') && (
+              <button
+                onClick={() => setDialogOpen(true)}
+                style={{ background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', borderRadius: 12, padding: '12px 24px', border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', display: 'inline-flex', alignItems: 'center', gap: 8 }}
+              >
+                <Plus size={16} /> Adicionar fornecedor
+              </button>
+            )}
           </div>
         ) : viewMode === 'lista' ? (
           /* Lista */
@@ -972,6 +988,8 @@ const Fornecedores = () => {
                 fornecedor={fornecedor}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
+                podeEditar={pode('fornecedores', 'edit')}
+                podeExcluir={pode('fornecedores', 'delete')}
                 onToggleAtivo={handleToggleAtivo}
                 onViewDetalhes={f => setDetalheFornecedor(f)}
               />
@@ -986,6 +1004,8 @@ const Fornecedores = () => {
                 fornecedor={fornecedor}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
+                podeEditar={pode('fornecedores', 'edit')}
+                podeExcluir={pode('fornecedores', 'delete')}
                 onToggleAtivo={handleToggleAtivo}
                 onViewDetalhes={f => setDetalheFornecedor(f)}
               />
@@ -1089,12 +1109,14 @@ const Fornecedores = () => {
 
               {/* Footer */}
               <div style={{ borderTop: '1px solid rgba(142,95,207,0.1)', padding: '16px 24px', display: 'flex', gap: 10, flexShrink: 0 }}>
-                <button
-                  onClick={() => { handleEdit(detalheFornecedor); setDetalheFornecedor(null) }}
-                  style={{ flex: 1, background: 'rgba(142,95,207,0.08)', color: '#8E5FCF', border: '1px solid rgba(142,95,207,0.2)', borderRadius: 10, padding: '12px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-                >
-                  <Edit size={15} /> Editar
-                </button>
+                {pode('fornecedores', 'edit') && (
+                  <button
+                    onClick={() => { handleEdit(detalheFornecedor); setDetalheFornecedor(null) }}
+                    style={{ flex: 1, background: 'rgba(142,95,207,0.08)', color: '#8E5FCF', border: '1px solid rgba(142,95,207,0.2)', borderRadius: 10, padding: '12px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                  >
+                    <Edit size={15} /> Editar
+                  </button>
+                )}
                 <button
                   onClick={() => setDetalheFornecedor(null)}
                   style={{ flex: 1, background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white', border: 'none', borderRadius: 10, padding: '12px', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}

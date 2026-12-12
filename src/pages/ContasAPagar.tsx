@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
@@ -73,6 +74,8 @@ const ContasAPagar = () => {
   const {
     toast
   } = useToast();
+  const { pode } = useUserRole();
+  const podeEditar = pode('contas_pagar', 'edit');
   const {
     user,
     loading: authLoading
@@ -964,15 +967,17 @@ const ContasAPagar = () => {
             </div>
             {/* Nova Conta */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF 0%, #47118F 100%)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
-                >
-                  <Plus style={{ width: '16px', height: '16px' }} />
-                  Nova Conta
-                </button>
-              </DialogTrigger>
+              {pode('contas_pagar', 'create') && (
+                <DialogTrigger asChild>
+                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF 0%, #47118F 100%)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
+                  >
+                    <Plus style={{ width: '16px', height: '16px' }} />
+                    Nova Conta
+                  </button>
+                </DialogTrigger>
+              )}
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle>Cadastrar Conta a Pagar</DialogTitle>
@@ -1154,21 +1159,25 @@ const ContasAPagar = () => {
                               </p>
                             </div>
                             <div className="flex flex-col gap-2">
-                              {precisaEstender && <Button variant="default" size="sm" className="bg-warning hover:bg-warning/90 text-warning-foreground" onClick={() => handleEstenderRecorrencia(conta)}>
+                              {podeEditar && precisaEstender && <Button variant="default" size="sm" className="bg-warning hover:bg-warning/90 text-warning-foreground" onClick={() => handleEstenderRecorrencia(conta)}>
                                   <Plus className="h-3 w-3 mr-1" />
                                   Estender
                                 </Button>}
-                              {!precisaEstender && <Button variant="outline" size="sm" onClick={() => handleEstenderRecorrencia(conta)}>
+                              {podeEditar && !precisaEstender && <Button variant="outline" size="sm" onClick={() => handleEstenderRecorrencia(conta)}>
                                   <Plus className="h-3 w-3 mr-1" />
                                   Estender
                                 </Button>}
-                              <Button variant="outline" size="sm" onClick={() => handleEditarValorRecorrente(conta)}>
-                                <Edit className="h-3 w-3 mr-1" />
-                                Editar Valor
-                              </Button>
-                              <Button variant="destructive" size="sm" onClick={() => handleDesmarcarRecorrente(conta)}>
-                                Desmarcar
-                              </Button>
+                              {podeEditar && (
+                                <Button variant="outline" size="sm" onClick={() => handleEditarValorRecorrente(conta)}>
+                                  <Edit className="h-3 w-3 mr-1" />
+                                  Editar Valor
+                                </Button>
+                              )}
+                              {podeEditar && (
+                                <Button variant="destructive" size="sm" onClick={() => handleDesmarcarRecorrente(conta)}>
+                                  Desmarcar
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </div>;
@@ -1186,12 +1195,14 @@ const ContasAPagar = () => {
             </button>
             {/* END_ACTION_BUTTONS */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="h-8 text-xs px-2">
-                  <Plus className="h-3.5 w-3.5 mr-1.5" />
-                  Nova Conta
-                </Button>
-              </DialogTrigger>
+              {pode('contas_pagar', 'create') && (
+                <DialogTrigger asChild>
+                  <Button size="sm" className="h-8 text-xs px-2">
+                    <Plus className="h-3.5 w-3.5 mr-1.5" />
+                    Nova Conta
+                  </Button>
+                </DialogTrigger>
+              )}
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle>Cadastrar Conta a Pagar</DialogTitle>
@@ -1640,7 +1651,7 @@ const ContasAPagar = () => {
 
                               {/* 5. Actions */}
                               <div style={{ width: '110px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '12px 10px' }}>
-                                {conta.status !== 'pago' && (
+                                {podeEditar && conta.status !== 'pago' && (
                                   <button
                                     onClick={() => abrirModalPagamento(conta)}
                                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(16,185,129,0.3)'; }}
@@ -1650,7 +1661,7 @@ const ContasAPagar = () => {
                                   </button>
                                 )}
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-                                  {conta.status !== 'pago' && (
+                                  {podeEditar && conta.status !== 'pago' && (
                                     <button title="Marcar como pago" onClick={() => abrirModalPagamento(conta)}
                                       onMouseEnter={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.1)'; }}
                                       onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
@@ -1658,24 +1669,30 @@ const ContasAPagar = () => {
                                       <CheckCircle style={{ width: '15px', height: '15px' }} />
                                     </button>
                                   )}
-                                  <button title="Duplicar em parcelas" onClick={() => handleDuplicar(conta)}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(107,114,128,0.1)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-                                    style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#9CA3AF', transition: 'background 0.15s' }}>
-                                    <Copy style={{ width: '15px', height: '15px' }} />
-                                  </button>
-                                  <button title="Editar" onClick={() => handleEdit(conta)}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-                                    style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#8E5FCF', transition: 'background 0.15s' }}>
-                                    <Edit style={{ width: '15px', height: '15px' }} />
-                                  </button>
-                                  <button title="Excluir" onClick={() => handleDelete(conta.id)}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.1)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-                                    style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#EF4444', transition: 'background 0.15s' }}>
-                                    <Trash2 style={{ width: '15px', height: '15px' }} />
-                                  </button>
+                                  {pode('contas_pagar', 'create') && (
+                                    <button title="Duplicar em parcelas" onClick={() => handleDuplicar(conta)}
+                                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(107,114,128,0.1)'; }}
+                                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                      style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#9CA3AF', transition: 'background 0.15s' }}>
+                                      <Copy style={{ width: '15px', height: '15px' }} />
+                                    </button>
+                                  )}
+                                  {podeEditar && (
+                                    <button title="Editar" onClick={() => handleEdit(conta)}
+                                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; }}
+                                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                      style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#8E5FCF', transition: 'background 0.15s' }}>
+                                      <Edit style={{ width: '15px', height: '15px' }} />
+                                    </button>
+                                  )}
+                                  {pode('contas_pagar', 'delete') && (
+                                    <button title="Excluir" onClick={() => handleDelete(conta.id)}
+                                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.1)'; }}
+                                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                      style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#EF4444', transition: 'background 0.15s' }}>
+                                      <Trash2 style={{ width: '15px', height: '15px' }} />
+                                    </button>
+                                  )}
                                 </div>
                               </div>
 

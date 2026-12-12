@@ -23,6 +23,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
@@ -123,8 +124,10 @@ const validateCPF = (cpf: string): boolean => {
   return true;
 };
 
-function ClienteRow({ cliente, onEdit, onDelete }: {
+function ClienteRow({ cliente, podeEditar, podeExcluir, onEdit, onDelete }: {
   cliente: Cliente;
+  podeEditar: boolean;
+  podeExcluir: boolean;
   onEdit: (c: Cliente) => void;
   onDelete: (id: string) => void;
 }) {
@@ -163,12 +166,16 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(cliente)}>
-              <Edit className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            {podeEditar && (
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(cliente)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            )}
+            {podeExcluir && (
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
             <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -259,6 +266,7 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
 
 const Clientes = () => {
   const { toast } = useToast();
+  const { pode } = useUserRole();
   const { user, loading: authLoading } = useAuth();
   const { companyId } = useEmpresa();
   const navigate = useNavigate();
@@ -757,32 +765,34 @@ const Clientes = () => {
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
-              <DialogTrigger asChild>
-                <button
-                  style={{
-                    background: 'rgba(255,255,255,0.7)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
-                    border: '1px solid rgba(142,95,207,0.3)',
-                    color: '#8E5FCF', borderRadius: '12px',
-                    padding: '10px 20px', cursor: 'pointer',
-                    fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
-                    display: 'flex', alignItems: 'center', gap: '8px',
-                    transition: 'all 0.2s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = '#8E5FCF';
-                    e.currentTarget.style.color = 'white';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.7)';
-                    e.currentTarget.style.color = '#8E5FCF';
-                  }}
-                >
-                  <Upload className="h-4 w-4" />
-                  Importar
-                </button>
-              </DialogTrigger>
+              {pode('clientes', 'create') && (
+                <DialogTrigger asChild>
+                  <button
+                    style={{
+                      background: 'rgba(255,255,255,0.7)',
+                      backdropFilter: 'blur(10px)',
+                      WebkitBackdropFilter: 'blur(10px)',
+                      border: '1px solid rgba(142,95,207,0.3)',
+                      color: '#8E5FCF', borderRadius: '12px',
+                      padding: '10px 20px', cursor: 'pointer',
+                      fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
+                      display: 'flex', alignItems: 'center', gap: '8px',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#8E5FCF';
+                      e.currentTarget.style.color = 'white';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.7)';
+                      e.currentTarget.style.color = '#8E5FCF';
+                    }}
+                  >
+                    <Upload className="h-4 w-4" />
+                    Importar
+                  </button>
+                </DialogTrigger>
+              )}
               <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
@@ -894,24 +904,26 @@ const Clientes = () => {
               </DialogContent>
             </Dialog>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <button
-                style={{
-                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
-                  color: 'white', borderRadius: '12px',
-                  padding: '10px 20px', border: 'none',
-                  fontFamily: 'Gilroy', fontWeight: 600,
-                  boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px',
-                  transition: 'transform 0.2s ease', fontSize: '0.875rem',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-              >
-                <Plus className="h-4 w-4" />
-                Novo Cliente
-              </button>
-            </DialogTrigger>
+            {pode('clientes', 'create') && (
+              <DialogTrigger asChild>
+                <button
+                  style={{
+                    background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                    color: 'white', borderRadius: '12px',
+                    padding: '10px 20px', border: 'none',
+                    fontFamily: 'Gilroy', fontWeight: 600,
+                    boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px',
+                    transition: 'transform 0.2s ease', fontSize: '0.875rem',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                >
+                  <Plus className="h-4 w-4" />
+                  Novo Cliente
+                </button>
+              </DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Cadastrar Cliente</DialogTitle>
@@ -1223,6 +1235,8 @@ const Clientes = () => {
                     key={cliente.id}
                     cliente={cliente}
                     onEdit={handleEdit}
+                    podeEditar={pode('clientes', 'edit')}
+                    podeExcluir={pode('clientes', 'delete')}
                     onDelete={handleDelete}
                   />
                 ))}

@@ -28,6 +28,7 @@ import { descontoDoItem } from '@/lib/contrato';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
 import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem';
 import { agendaDoItem, primeiroVencimento, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
+import { COLUNAS_TAXA, lerTaxa } from '@/lib/taxas';
 import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -210,11 +211,11 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     // Fetch taxas de pagamento
     const { data: taxasData } = await api
       .from('payment_fee')
-      .select('payment_method, fee_percent, parcelas, bandeira, fee_kind, receipt_term')
+      .select(COLUNAS_TAXA)
       .eq('company_id', companyId);
     if (taxasData) {
       setTaxasPagamento(
-        (taxasData as any[]).map(t => ({ metodo: t.payment_method, parcelas: Number(t.parcelas), bandeira: t.bandeira || '', taxa: Number(t.fee_percent), fee_kind: t.fee_kind || 'percentual', prazo: t.receipt_term as string | null }))
+        (taxasData as any[]).map(lerTaxa).map(t => ({ metodo: t.payment_method, parcelas: t.parcelas, bandeira: t.bandeira, taxa: t.fee_percent, fee_kind: t.fee_kind, prazo: t.receipt_term }))
       );
     }
 

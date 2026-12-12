@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { CreditCard, Percent, ChevronDown, Calculator, BarChart2, TrendingDown, Banknote, X, QrCode, FileText } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import GerenciarMetodosPagamento from '@/components/config/GerenciarMetodosPagamento';
+import { CHAVE_TAXA, COLUNAS_TAXA, gravarTaxa, lerTaxa } from '@/lib/taxas';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useToast } from '@/hooks/use-toast';
@@ -104,6 +105,7 @@ export default function ConfigTaxas() {
   const [taxas, setTaxas] = useState<TaxaRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [falhaAoCarregar, setFalhaAoCarregar] = useState(false);
   const [activeTabCredito, setActiveTabCredito] = useState('MasterCard');
   const [activeTabDebito, setActiveTabDebito] = useState('MasterCard');
   const [expandedCredito, setExpandedCredito] = useState(false);
@@ -147,20 +149,23 @@ export default function ConfigTaxas() {
     if (!companyId) return;
     setLoading(true);
     const initial = buildInitialTaxas();
-    const { data } = await api
+    const { data, error } = await api
       .from('payment_fee')
-      .select('payment_method, fee_percent, parcelas, bandeira, fee_kind, receipt_term')
+      .select(COLUNAS_TAXA)
       .eq('company_id', companyId);
 
-    if (data) {
+    // Sem a leitura, a tela mostraria zeros e salvar apagaria as taxas gravadas.
+    setFalhaAoCarregar(!!error || !data);
+    if (data && !error) {
+      const gravadas = (data as any[]).map(lerTaxa);
       const merged = initial.map(row => {
-        const found = (data as any[]).find(
+        const found = gravadas.find(
           d => d.payment_method === row.payment_method &&
-               Number(d.parcelas) === row.parcelas &&
-               (d.bandeira || '') === row.bandeira
+               d.parcelas === row.parcelas &&
+               d.bandeira === row.bandeira
         );
         return found
-          ? { ...row, fee_percent: Number(found.fee_percent), fee_kind: found.fee_kind || 'percentual', receipt_term: found.receipt_term || 'parcelado' }
+          ? { ...row, fee_percent: found.fee_percent, fee_kind: found.fee_kind, receipt_term: found.receipt_term }
           : row;
       });
       setTaxas(merged as TaxaRow[]);
@@ -197,7 +202,7 @@ export default function ConfigTaxas() {
     taxas.find(t => t.payment_method === metodo && t.parcelas === parcelas && t.bandeira === bandeira);
 
   const handleSalvar = async () => {
-    if (!companyId) return;
+    if (!companyId || loading || falhaAoCarregar) return;
     setSaving(true);
     for (const taxa of taxas) {
       const { error } = await api
@@ -205,15 +210,10 @@ export default function ConfigTaxas() {
         .upsert(
           {
             company_id: companyId,
-            payment_method: taxa.payment_method,
-            parcelas: taxa.parcelas,
-            bandeira: taxa.bandeira,
-            fee_percent: taxa.fee_percent,
-            fee_kind: taxa.fee_kind,
-            receipt_term: taxa.receipt_term,
+            ...gravarTaxa(taxa),
             updated_at: new Date().toISOString(),
           } as any,
-          { onConflict: 'company_id,payment_method,parcelas,bandeira' }
+          { onConflict: CHAVE_TAXA }
         );
       if (error) {
         toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' });
@@ -261,7 +261,7 @@ export default function ConfigTaxas() {
       const fim = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString();
       const { data } = await api
         .from('sale')
-        .select('valor, final_amount, payment_method, parcelas, bandeira')
+        .select('valor, final_amount, payment_method, installments, cardBrand')
         .eq('company_id', companyId)
         .gte('created_at', inicio)
         .lt('created_at', fim);
@@ -270,8 +270,8 @@ export default function ConfigTaxas() {
       (data || []).forEach((v: any) => {
         const valor = Number(v.final_amount ?? v.valor ?? 0);
         const metodo = (v.payment_method || '').toLowerCase();
-        const parcelas = Number(v.parcelas || 0);
-        const bandeira = v.bandeira || '';
+        const parcelas = Number(v.installments || 0);
+        const bandeira = v.cardBrand || '';
         let taxa: TaxaRow | undefined;
         let bucket: 'deb' | 'cre1' | 'parc' | null = null;
         if (metodo.includes('débito') || metodo.includes('debito')) {
@@ -565,7 +565,7 @@ export default function ConfigTaxas() {
               style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
               + Nova Taxa
             </button>
-            <button onClick={handleSalvar} disabled={saving}
+            <button onClick={handleSalvar} disabled={saving || loading || falhaAoCarregar} title={falhaAoCarregar ? 'Não foi possível carregar as taxas. Recarregue a página.' : undefined}
               style={{ padding: '9px 20px', fontSize: 13, fontWeight: 600, borderRadius: 12, border: '1px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', color: '#8E5FCF', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', opacity: saving ? 0.7 : 1 }}>
               {saving ? 'Salvando…' : 'Salvar configurações'}
             </button>

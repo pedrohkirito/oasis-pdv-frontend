@@ -17,7 +17,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart } from 'lucide-react';
+import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { staggerContainer, staggerItem } from '@/components/layout/PageTransition';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -72,6 +72,23 @@ const FORM_VAZIO: FormServico = {
   recurrence_rule: null,
 };
 
+type ColunaOrdenavel = 'codigo' | 'nome' | 'categoria' | 'cobranca' | 'valor' | 'status';
+type Ordenacao = { coluna: ColunaOrdenavel; direcao: 'asc' | 'desc' } | null;
+
+// Texto em pt-BR; "numeric" faz "000002" vir antes de "000010".
+const comparaTexto = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+
+const valorDaColuna = (s: Servico, coluna: ColunaOrdenavel): string | number | null => {
+  switch (coluna) {
+    case 'codigo': return s.codigo;
+    case 'nome': return s.nome;
+    case 'categoria': return s.categoria;
+    case 'cobranca': return s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso';
+    case 'valor': return Number(s.preco);
+    case 'status': return s.ativo ? 'Ativo' : 'Inativo';
+  }
+};
+
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
@@ -110,6 +127,7 @@ const Servicos = () => {
   // Categorias abertas pelo formulário do serviço: a criada já fica selecionada.
   const [categoriaDoForm, setCategoriaDoForm] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<Servico | null>(null);
+  const [ordenacao, setOrdenacao] = useState<Ordenacao>(null);
 
   useEffect(() => {
     if (user && companyId) {
@@ -370,6 +388,51 @@ const Servicos = () => {
     });
   }, [servicos, busca, filtroCategoria, filtroAtivo, filtroRecorrencia]);
 
+  // Vazios ficam por último nos dois sentidos; o clique alterna crescente, decrescente e sem ordem.
+  const ordenados = useMemo(() => {
+    if (!ordenacao) return filtrados;
+    const { coluna, direcao } = ordenacao;
+    const sinal = direcao === 'asc' ? 1 : -1;
+    const vazio = (v: string | number | null) => v === null || v === undefined || v === '';
+    return [...filtrados].sort((a, b) => {
+      const va = valorDaColuna(a, coluna);
+      const vb = valorDaColuna(b, coluna);
+      if (vazio(va) && vazio(vb)) return 0;
+      if (vazio(va)) return 1;
+      if (vazio(vb)) return -1;
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sinal;
+      return comparaTexto.compare(String(va), String(vb)) * sinal;
+    });
+  }, [filtrados, ordenacao]);
+
+  const alternarOrdenacao = (coluna: ColunaOrdenavel) =>
+    setOrdenacao((atual) => {
+      if (atual?.coluna !== coluna) return { coluna, direcao: 'asc' };
+      if (atual.direcao === 'asc') return { coluna, direcao: 'desc' };
+      return null;
+    });
+
+  const cabecalho = (coluna: ColunaOrdenavel, rotulo: string, alinhar: 'left' | 'right' = 'left') => {
+    const ativo = ordenacao?.coluna === coluna;
+    const Icone = !ativo || !ordenacao ? ArrowUpDown : ordenacao.direcao === 'asc' ? ArrowUp : ArrowDown;
+    const aria = !ativo || !ordenacao ? 'none' : ordenacao.direcao === 'asc' ? 'ascending' : 'descending';
+    return (
+      <TableHead aria-sort={aria} className={alinhar === 'right' ? 'text-right' : undefined}>
+        <button
+          type="button"
+          onClick={() => alternarOrdenacao(coluna)}
+          className={cn(
+            'inline-flex items-center gap-1 rounded-sm font-semibold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            ativo ? 'text-foreground' : 'text-muted-foreground',
+          )}
+        >
+          {rotulo}
+          <Icone className={cn('h-3.5 w-3.5 shrink-0', !ativo && 'opacity-50')} aria-hidden="true" />
+        </button>
+      </TableHead>
+    );
+  };
+
   const categoriasUsadas = useMemo(
     () => [...new Set([...categoriasDB.filter((c) => c.active !== false).map((c) => c.name), ...servicos.map((s) => s.categoria).filter(Boolean) as string[]])].sort(),
     [categoriasDB, servicos],
@@ -417,7 +480,7 @@ const Servicos = () => {
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
             <div className="relative" style={{ flex: '1 1 240px', maxWidth: 360 }}>
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Buscar por nome ou código..." value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" />
+              <Input placeholder="Buscar por ID ou nome de serviço..." value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" />
             </div>
             <Select value={filtroCategoria} onValueChange={setFiltroCategoria}>
               <SelectTrigger className="w-[160px]"><SelectValue placeholder="Categoria" /></SelectTrigger>
@@ -503,17 +566,17 @@ const Servicos = () => {
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="hidden w-12 md:table-cell"><span className="sr-only">Ícone</span></TableHead>
-                      <TableHead>ID</TableHead>
-                      <TableHead>Serviço</TableHead>
-                      <TableHead>Categoria</TableHead>
-                      <TableHead>Cobrança</TableHead>
-                      <TableHead className="text-right">Valor</TableHead>
-                      <TableHead>Status</TableHead>
+                      {cabecalho('codigo', 'ID')}
+                      {cabecalho('nome', 'Serviço')}
+                      {cabecalho('categoria', 'Categoria')}
+                      {cabecalho('cobranca', 'Cobrança')}
+                      {cabecalho('valor', 'Valor', 'right')}
+                      {cabecalho('status', 'Status')}
                       {podeGerenciar && <TableHead className="text-right">Ações</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filtrados.map((s) => {
+                    {ordenados.map((s) => {
                       const ultimaVenda = vendidos[s.id];
                       const sufixo = sufixoRecorrencia({ recurring: s.recorrente, recurrence_kind: s.recurrence_kind });
                       return (

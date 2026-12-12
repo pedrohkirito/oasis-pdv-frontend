@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useUserRole } from '@/hooks/useUserRole'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -89,7 +90,8 @@ function BadgeStatus({ pct }: { pct: number }) {
 function CardPeriodo({ titulo, progresso, onDefinir }: {
   titulo: string
   progresso: any
-  onDefinir: () => void
+  /** Ausente: quem vê não pode definir metas. */
+  onDefinir?: () => void
 }) {
   return (
     <div
@@ -127,14 +129,16 @@ function CardPeriodo({ titulo, progresso, onDefinir }: {
             <Plus size={18} style={{ color: '#8E5FCF' }} />
           </div>
           <p style={{ fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', color: '#9CA3AF', marginBottom: '8px' }}>Sem meta configurada</p>
-          <button
-            onClick={onDefinir}
-            style={{ padding: '6px 16px', borderRadius: '10px', border: '1px solid rgba(142,95,207,0.25)', background: 'rgba(142,95,207,0.06)', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.12)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.06)'; }}
-          >
-            Definir meta
-          </button>
+          {!!onDefinir && (
+            <button
+              onClick={onDefinir}
+              style={{ padding: '6px 16px', borderRadius: '10px', border: '1px solid rgba(142,95,207,0.25)', background: 'rgba(142,95,207,0.06)', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.12)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.06)'; }}
+            >
+              Definir meta
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -405,6 +409,7 @@ function ModalNovaMeta({ open, onOpenChange, onSalvo }: {
 // ─── Página ───────────────────────────────────────────────────────────────────
 
 const Metas = () => {
+  const { pode } = useUserRole()
   const { metas, loading, buscarProgressoMeta, excluirMeta, gerarDatas } = useMetas()
   const { companyId } = useEmpresa()
   const { toast } = useToast()
@@ -520,14 +525,16 @@ const Metas = () => {
             <div>
               <PageHeader title="Metas de vendas" subtitle="Configure e acompanhe as metas da sua loja" />
             </div>
-            <button
-              onClick={() => setNovaOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transition: 'all 0.2s' }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
-              onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.35)'; }}
-            >
-              <Plus size={16} /> Nova Meta
-            </button>
+            {pode('metas', 'create') && (
+              <button
+                onClick={() => setNovaOpen(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.35)', transition: 'all 0.2s' }}
+                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
+                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.35)'; }}
+              >
+                <Plus size={16} /> Nova Meta
+              </button>
+            )}
           </div>
 
           {/* Tabs */}
@@ -577,12 +584,14 @@ const Metas = () => {
                     </div>
                     <h3 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', color: '#1F2937', marginBottom: '8px' }}>Nenhuma meta configurada</h3>
                     <p style={{ fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#9CA3AF', marginBottom: '24px' }}>Defina metas para acompanhar o desempenho da sua equipe</p>
-                    <button
-                      onClick={() => setNovaOpen(true)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '11px 22px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
-                    >
-                      <Plus size={16} /> Criar primeira meta
-                    </button>
+                    {pode('metas', 'create') && (
+                      <button
+                        onClick={() => setNovaOpen(true)}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '11px 22px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
+                      >
+                        <Plus size={16} /> Criar primeira meta
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <>
@@ -610,7 +619,7 @@ const Metas = () => {
                               key={p?.meta.id ?? `vazio-${i}`}
                               titulo={titulo}
                               progresso={p}
-                              onDefinir={() => setNovaOpen(true)}
+                              onDefinir={pode('metas', 'create') ? () => setNovaOpen(true) : undefined}
                             />
                           )
                         })
@@ -680,24 +689,26 @@ const Metas = () => {
                             <>
                               <p style={{ fontFamily: 'Gilroy', fontWeight: 800, fontSize: '1.5rem', color: '#8E5FCF', marginBottom: '4px' }}>{fmtBRL(p.meta.valor)}</p>
                               <p style={{ fontFamily: 'Gilroy', fontSize: '0.8rem', color: '#9CA3AF', marginBottom: '12px' }}>{p.percentual.toFixed(0)}% realizado</p>
-                              <button
-                                onClick={() => handleExcluir(p.meta.id)}
-                                style={{ padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.06)', color: '#EF4444', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer', transition: 'all 0.2s' }}
-                                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.12)'; }}
-                                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.06)'; }}
-                              >
-                                Remover
-                              </button>
+                              {pode('metas', 'delete') && (
+                                <button
+                                  onClick={() => handleExcluir(p.meta.id)}
+                                  style={{ padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.06)', color: '#EF4444', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.12)'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.06)'; }}
+                                >
+                                  Remover
+                                </button>
+                              )}
                             </>
-                          ) : (
-                            <button
-                              onClick={() => setNovaOpen(true)}
-                              style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1.5px dashed rgba(142,95,207,0.3)', background: 'transparent', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-                              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.04)'; e.currentTarget.style.borderColor = '#8E5FCF'; }}
-                              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.3)'; }}
-                            >
-                              + Definir meta
-                            </button>
+                          ) : pode('metas', 'create') && (
+                              <button
+                                onClick={() => setNovaOpen(true)}
+                                style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1.5px dashed rgba(142,95,207,0.3)', background: 'transparent', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.04)'; e.currentTarget.style.borderColor = '#8E5FCF'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.3)'; }}
+                              >
+                                + Definir meta
+                              </button>
                           )}
                         </div>
                       )
@@ -725,14 +736,16 @@ const Metas = () => {
                             <span style={{ fontFamily: 'Gilroy', fontWeight: 800, fontSize: '0.9rem', color: p.percentual >= 100 ? '#10B981' : p.percentual >= 50 ? '#F59E0B' : '#EF4444' }}>
                               {p.percentual.toFixed(0)}%
                             </span>
-                            <button
-                              onClick={() => handleExcluir(p.meta.id)}
-                              style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.06)', color: '#EF4444', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
-                              onMouseEnter={e => { e.currentTarget.style.background = '#EF4444'; e.currentTarget.style.color = 'white'; }}
-                              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.06)'; e.currentTarget.style.color = '#EF4444'; }}
-                            >
-                              <Trash2 size={14} />
-                            </button>
+                            {pode('metas', 'delete') && (
+                              <button
+                                onClick={() => handleExcluir(p.meta.id)}
+                                style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.06)', color: '#EF4444', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = '#EF4444'; e.currentTarget.style.color = 'white'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.06)'; e.currentTarget.style.color = '#EF4444'; }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -758,14 +771,16 @@ const Metas = () => {
                             <span style={{ fontFamily: 'Gilroy', fontWeight: 800, fontSize: '0.9rem', color: p.percentual >= 100 ? '#10B981' : p.percentual >= 50 ? '#F59E0B' : '#EF4444' }}>
                               {p.percentual.toFixed(0)}%
                             </span>
-                            <button
-                              onClick={() => handleExcluir(p.meta.id)}
-                              style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.06)', color: '#EF4444', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
-                              onMouseEnter={e => { e.currentTarget.style.background = '#EF4444'; e.currentTarget.style.color = 'white'; }}
-                              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.06)'; e.currentTarget.style.color = '#EF4444'; }}
-                            >
-                              <Trash2 size={14} />
-                            </button>
+                            {pode('metas', 'delete') && (
+                              <button
+                                onClick={() => handleExcluir(p.meta.id)}
+                                style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.06)', color: '#EF4444', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = '#EF4444'; e.currentTarget.style.color = 'white'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.06)'; e.currentTarget.style.color = '#EF4444'; }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -773,14 +788,16 @@ const Metas = () => {
                   </div>
                 )}
 
-                <button
-                  onClick={() => setNovaOpen(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.25)', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', transition: 'all 0.2s', alignSelf: 'flex-start' }}
-                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.08)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; }}
-                >
-                  <Plus size={15} /> Adicionar meta
-                </button>
+                {pode('metas', 'create') && (
+                  <button
+                    onClick={() => setNovaOpen(true)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.25)', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', transition: 'all 0.2s', alignSelf: 'flex-start' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.08)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; }}
+                  >
+                    <Plus size={15} /> Adicionar meta
+                  </button>
+                )}
               </div>
             </TabsContent>
 

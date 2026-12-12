@@ -31,6 +31,8 @@ export default function Perfil() {
   const [uploading, setUploading] = useState(false);
   const [savingName, setSavingName] = useState(false);
   
+  const [currentPassword, setCurrentPassword] = useState('');
+  
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -124,7 +126,7 @@ export default function Perfil() {
   };
 
   const handleChangePassword = async () => {
-    if (!newPassword || !confirmPassword) {
+    if (!currentPassword || !newPassword || !confirmPassword) {
       toast.error('Preencha todos os campos de senha.');
       return;
     }
@@ -143,13 +145,15 @@ export default function Perfil() {
       setSavingPassword(true);
 
       const { error } = await api.auth.updateUser({
-        password: newPassword
+        password: newPassword,
+        currentPassword,
       });
 
       if (error) {
         throw error;
       }
 
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       toast.success('Senha alterada com sucesso!');
@@ -287,6 +291,17 @@ export default function Perfil() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
+                <Label htmlFor="current-password">Senha atual</Label>
+                <Input
+                  id="current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="new-password">Nova Senha</Label>
                 <div className="relative">
                   <Input
@@ -294,7 +309,7 @@ export default function Perfil() {
                     type={showNewPassword ? 'text' : 'password'}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder="Mínimo 6 caracteres"
                     className="pr-10"
                   />
                   <button

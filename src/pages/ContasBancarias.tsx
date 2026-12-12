@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useUserRole } from '@/hooks/useUserRole'
 import React, { useState, useRef } from 'react'
 import { ResumoCategoriasCard } from '@/components/bancario/ResumoCategoriasCard'
 import { useContasBancarias } from '@/hooks/useContasBancarias'
@@ -129,6 +130,7 @@ function ContaCard({
   sincronizando?: boolean
   miniMovs?: { dia: string; credito: number; debito: number }[]
 }) {
+  const { pode } = useUserRole()
   const saldoNegativo = conta.current_balance < 0
   const temPluggy = !!conta.pluggy_account_id
   const corConta = conta.cor || '#8E5FCF'
@@ -231,7 +233,7 @@ function ContaCard({
         )}
 
         {/* Conectar via Open Finance se não conectado */}
-        {!conta.pluggy_item_id && (
+        {!conta.pluggy_item_id && pode('contas_bancarias', 'edit') && (
           <div style={{ marginTop: '12px' }}>
             <PluggyConnect
               onSuccess={onConectarPluggy}
@@ -251,28 +253,30 @@ function ContaCard({
         >
           Extrato
         </button>
-        <button
-          onClick={onImportar}
-          style={{ flex: 1, padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(142,95,207,0.08)', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer', transition: 'all 0.2s' }}
-          onMouseEnter={e => { e.currentTarget.style.background = '#8E5FCF'; e.currentTarget.style.color = 'white'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.08)'; e.currentTarget.style.color = '#8E5FCF'; }}
-        >
-          Conciliar
-        </button>
-        {conta.pluggy_item_id && (
+        {pode('contas_bancarias', 'create') && (
           <button
-            onClick={onSincronizar}
-            disabled={sincronizando}
-            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(16,185,129,0.2)', background: 'rgba(16,185,129,0.08)', color: '#10B981', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: sincronizando ? 'not-allowed' : 'pointer', transition: 'all 0.2s', opacity: sincronizando ? 0.7 : 1 }}
-            onMouseEnter={e => { if (!sincronizando) { e.currentTarget.style.background = '#10B981'; e.currentTarget.style.color = 'white'; } }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.08)'; e.currentTarget.style.color = '#10B981'; }}
+            onClick={onImportar}
+            style={{ flex: 1, padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(142,95,207,0.08)', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer', transition: 'all 0.2s' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#8E5FCF'; e.currentTarget.style.color = 'white'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.08)'; e.currentTarget.style.color = '#8E5FCF'; }}
           >
-            {sincronizando
-              ? <Loader2 size={11} style={{ animation: 'spin 1s linear infinite' }} />
-              : <RefreshCw size={11} />
-            }
-            Sync
+            Conciliar
           </button>
+        )}
+        {conta.pluggy_item_id && pode('contas_bancarias', 'edit') && (
+            <button
+              onClick={onSincronizar}
+              disabled={sincronizando}
+              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(16,185,129,0.2)', background: 'rgba(16,185,129,0.08)', color: '#10B981', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: sincronizando ? 'not-allowed' : 'pointer', transition: 'all 0.2s', opacity: sincronizando ? 0.7 : 1 }}
+              onMouseEnter={e => { if (!sincronizando) { e.currentTarget.style.background = '#10B981'; e.currentTarget.style.color = 'white'; } }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.08)'; e.currentTarget.style.color = '#10B981'; }}
+            >
+              {sincronizando
+                ? <Loader2 size={11} style={{ animation: 'spin 1s linear infinite' }} />
+                : <RefreshCw size={11} />
+              }
+              Sync
+            </button>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -286,16 +290,22 @@ function ContaCard({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={onExtrato}>Ver extrato</DropdownMenuItem>
-            <DropdownMenuItem onClick={onImportar}>Importar OFX</DropdownMenuItem>
-            <DropdownMenuItem onClick={onTransferir}>Transferir</DropdownMenuItem>
-            {conta.pluggy_account_id && (
-              <DropdownMenuItem onClick={onSincronizar} className="gap-2">
-                <RefreshCw size={14} /> Sincronizar agora
+            {pode('contas_bancarias', 'create') && (
+              <DropdownMenuItem onClick={onImportar}>Importar OFX</DropdownMenuItem>
+            )}
+            {pode('contas_bancarias', 'create') && (
+              <DropdownMenuItem onClick={onTransferir}>Transferir</DropdownMenuItem>
+            )}
+            {conta.pluggy_account_id && pode('contas_bancarias', 'edit') && (
+                <DropdownMenuItem onClick={onSincronizar} className="gap-2">
+                  <RefreshCw size={14} /> Sincronizar agora
+                </DropdownMenuItem>
+            )}
+            {pode('contas_bancarias', 'edit') && (
+              <DropdownMenuItem onClick={onDesativar} className="text-destructive">
+                Desativar
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={onDesativar} className="text-destructive">
-              Desativar
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -975,6 +985,7 @@ function ModalTransferencia({
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export default function ContasBancarias() {
+  const { pode } = useUserRole()
   const {
     contas, loading, BANCOS,
     criarConta, atualizarConta, atualizarSaldo, excluirConta, importarOFX, transferirEntreContas,
@@ -1106,29 +1117,31 @@ export default function ContasBancarias() {
               <PageHeader title="Contas bancárias" subtitle="Gerencie suas contas, cartões e carteiras" />
             </div>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-              {contas.some(c => c.pluggy_item_id) && (
+              {contas.some(c => c.pluggy_item_id) && pode('contas_bancarias', 'edit') && (
+                  <button
+                    onClick={handleSincronizarTodas}
+                    disabled={sincronizandoTodas}
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: sincronizandoTodas ? 'not-allowed' : 'pointer', opacity: sincronizandoTodas ? 0.7 : 1, transition: 'all 0.2s' }}
+                    onMouseEnter={e => { if (!sincronizandoTodas) { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.5)'; } }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.3)'; }}
+                  >
+                    {sincronizandoTodas
+                      ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                      : <RefreshCw size={15} />
+                    }
+                    Sincronizar todas
+                  </button>
+              )}
+              {pode('contas_bancarias', 'create') && (
                 <button
-                  onClick={handleSincronizarTodas}
-                  disabled={sincronizandoTodas}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: sincronizandoTodas ? 'not-allowed' : 'pointer', opacity: sincronizandoTodas ? 0.7 : 1, transition: 'all 0.2s' }}
-                  onMouseEnter={e => { if (!sincronizandoTodas) { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.5)'; } }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.3)'; }}
+                  onClick={() => setModalNova(true)}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
+                  onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.55)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; e.currentTarget.style.transform = 'translateY(0)'; }}
                 >
-                  {sincronizandoTodas
-                    ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />
-                    : <RefreshCw size={15} />
-                  }
-                  Sincronizar todas
+                  <Plus size={16} /> Nova Conta
                 </button>
               )}
-              <button
-                onClick={() => setModalNova(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.55)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-              >
-                <Plus size={16} /> Nova Conta
-              </button>
             </div>
           </div>
 
@@ -1172,17 +1185,21 @@ export default function ContasBancarias() {
                 Adicione sua primeira conta bancária ou conecte via Open Finance
               </p>
               <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => setModalNova(true)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
-                >
-                  <Plus size={16} /> Adicionar conta
-                </button>
-                <button
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: '1.5px solid rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.06)', color: '#10B981', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
-                >
-                  <Link2 size={16} /> Conectar banco
-                </button>
+                {pode('contas_bancarias', 'create') && (
+                  <button
+                    onClick={() => setModalNova(true)}
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
+                  >
+                    <Plus size={16} /> Adicionar conta
+                  </button>
+                )}
+                {pode('contas_bancarias', 'create') && (
+                  <button
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 20px', borderRadius: '12px', border: '1.5px solid rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.06)', color: '#10B981', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
+                  >
+                    <Link2 size={16} /> Conectar banco
+                  </button>
+                )}
               </div>
             </div>
           ) : (

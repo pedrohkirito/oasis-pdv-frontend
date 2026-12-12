@@ -33,7 +33,7 @@ const ORIGEM_BADGE: Record<string, string> = {
 
 export default function Lancamentos() {
   const { toast } = useToast()
-  const { role } = useUserRole()
+  const { role, pode } = useUserRole()
   const isAdmin = role === 'admin'
   const { contas } = usePlanoContas()
   const lanc = useLancamentosContabeis()
@@ -91,9 +91,11 @@ export default function Lancamentos() {
               <Wand2 size={16} /> Saldos de abertura
             </Button>
           )}
-          <Button className="gap-2" onClick={() => setModalNovo(true)}>
-            <Plus size={16} /> Novo lançamento
-          </Button>
+          {pode('financeiro', 'create') && (
+            <Button className="gap-2" onClick={() => setModalNovo(true)}>
+              <Plus size={16} /> Novo lançamento
+            </Button>
+          )}
         </div>
       </div>
 

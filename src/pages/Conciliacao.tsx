@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useUserRole } from '@/hooks/useUserRole'
 import React, { useState, useEffect, useRef } from 'react'
 import { useContasBancarias } from '@/hooks/useContasBancarias'
 import { api } from '@/lib/api'
@@ -130,6 +131,7 @@ function ItemMovimentacao({
   onClick: () => void
   onIgnorar: () => void
 }) {
+  const { pode } = useUserRole()
   const [hovered, setHovered] = React.useState(false)
   const conciliado = mov.reconciliation_status === 'conciliado'
   const ignorado = mov.reconciliation_status === 'ignorado'
@@ -206,24 +208,30 @@ function ItemMovimentacao({
       {/* Linha 4 — ações hover */}
       {hovered && mov.reconciliation_status === 'pendente' && (
         <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-          <button
-            onClick={e => { e.stopPropagation(); onClick() }}
-            style={{ padding: '4px 12px', borderRadius: '8px', border: '1px solid rgba(16,185,129,0.2)', background: 'rgba(16,185,129,0.1)', color: '#10B981', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}
-          >
-            Conciliar
-          </button>
-          <button
-            onClick={e => { e.stopPropagation(); onIgnorar() }}
-            style={{ padding: '4px 12px', borderRadius: '8px', border: '1px solid rgba(107,114,128,0.2)', background: 'rgba(107,114,128,0.1)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}
-          >
-            Ignorar
-          </button>
-          <button
-            onClick={e => { e.stopPropagation(); onClick() }}
-            style={{ padding: '4px 12px', borderRadius: '8px', border: '1px solid rgba(142,95,207,0.2)', background: 'rgba(142,95,207,0.08)', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}
-          >
-            Criar lançamento
-          </button>
+          {pode('contas_bancarias', 'edit') && (
+            <button
+              onClick={e => { e.stopPropagation(); onClick() }}
+              style={{ padding: '4px 12px', borderRadius: '8px', border: '1px solid rgba(16,185,129,0.2)', background: 'rgba(16,185,129,0.1)', color: '#10B981', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}
+            >
+              Conciliar
+            </button>
+          )}
+          {pode('contas_bancarias', 'edit') && (
+            <button
+              onClick={e => { e.stopPropagation(); onIgnorar() }}
+              style={{ padding: '4px 12px', borderRadius: '8px', border: '1px solid rgba(107,114,128,0.2)', background: 'rgba(107,114,128,0.1)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}
+            >
+              Ignorar
+            </button>
+          )}
+          {pode('contas_bancarias', 'edit') && (
+            <button
+              onClick={e => { e.stopPropagation(); onClick() }}
+              style={{ padding: '4px 12px', borderRadius: '8px', border: '1px solid rgba(142,95,207,0.2)', background: 'rgba(142,95,207,0.08)', color: '#8E5FCF', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}
+            >
+              Criar lançamento
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -247,6 +255,7 @@ function PainelSugestoes({
   onIgnorar: () => void
   onImportarOFX: () => void
 }) {
+  const { pode } = useUserRole()
   if (!movSelecionada) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '48px 24px' }}>
@@ -327,7 +336,7 @@ function PainelSugestoes({
       <div style={{ background: 'rgba(142,95,207,0.04)', borderRadius: '12px', padding: '16px', marginTop: '4px' }}>
         <p style={{ fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.7rem', color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>Conciliação manual</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          {[
+          {pode('contas_bancarias', 'edit') && [
             { label: 'Criar conta a pagar', action: onImportarOFX },
             { label: 'Criar conta a receber', action: onImportarOFX },
             { label: 'Ignorar movimentação', action: onIgnorar },
@@ -355,6 +364,7 @@ function SugestaoCard({ s, pct, matchColor, cores, onConciliar }: {
   cores: { text: string; bg: string; border: string }
   onConciliar: () => void
 }) {
+  const { pode } = useUserRole()
   const [hovered, setHovered] = React.useState(false)
   return (
     <div
@@ -381,12 +391,14 @@ function SugestaoCard({ s, pct, matchColor, cores, onConciliar }: {
           {pct}% match
         </span>
       </div>
-      <button
-        onClick={e => { e.stopPropagation(); onConciliar() }}
-        style={{ width: '100%', padding: '8px', borderRadius: '10px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: '0 3px 10px rgba(142,95,207,0.35)' }}
-      >
-        Conciliar este
-      </button>
+      {pode('contas_bancarias', 'edit') && (
+        <button
+          onClick={e => { e.stopPropagation(); onConciliar() }}
+          style={{ width: '100%', padding: '8px', borderRadius: '10px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: '0 3px 10px rgba(142,95,207,0.35)' }}
+        >
+          Conciliar este
+        </button>
+      )}
     </div>
   )
 }
@@ -508,6 +520,7 @@ function ModalOFX({
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export default function Conciliacao() {
+  const { pode } = useUserRole()
   const { companyId } = useEmpresa()
   const { contas, buscarMovimentacoes, conciliarMovimentacao, importarOFX } = useContasBancarias()
   const { toast } = useToast()
@@ -797,14 +810,16 @@ export default function Conciliacao() {
                 onChange={e => setDataFim(e.target.value)}
                 style={{ ...inputStyle, width: '144px' }}
               />
-              <button
-                onClick={() => setModalOFX(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; }}
-              >
-                <Upload size={15} /> Importar OFX
-              </button>
+              {pode('contas_bancarias', 'create') && (
+                <button
+                  onClick={() => setModalOFX(true)}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; }}
+                >
+                  <Upload size={15} /> Importar OFX
+                </button>
+              )}
             </div>
           </div>
 
@@ -830,14 +845,16 @@ export default function Conciliacao() {
               <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(142,95,207,0.08)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
                   <h3 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem', color: '#1F2937', margin: 0 }}>Extrato do Banco</h3>
-                  <button
-                    onClick={() => setModalOFX(true)}
-                    style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.25)', background: 'rgba(255,255,255,0.8)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.08)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.8)'; }}
-                  >
-                    <Upload size={13} /> Importar OFX
-                  </button>
+                  {pode('contas_bancarias', 'create') && (
+                    <button
+                      onClick={() => setModalOFX(true)}
+                      style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.25)', background: 'rgba(255,255,255,0.8)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.08)'; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.8)'; }}
+                    >
+                      <Upload size={13} /> Importar OFX
+                    </button>
+                  )}
                 </div>
 
                 {/* Pills de filtro status */}
@@ -909,17 +926,21 @@ export default function Conciliacao() {
                       Importe um extrato OFX ou conecte seu banco via Open Finance
                     </p>
                     <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-                      <button
-                        onClick={() => setModalOFX(true)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.8)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}
-                      >
-                        <Upload size={14} /> Importar OFX
-                      </button>
-                      <button
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
-                      >
-                        Conectar banco
-                      </button>
+                      {pode('contas_bancarias', 'create') && (
+                        <button
+                          onClick={() => setModalOFX(true)}
+                          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.8)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}
+                        >
+                          <Upload size={14} /> Importar OFX
+                        </button>
+                      )}
+                      {pode('contas_bancarias', 'create') && (
+                        <button
+                          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)' }}
+                        >
+                          Conectar banco
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : (

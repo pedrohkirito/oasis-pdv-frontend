@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useUserRole } from '@/hooks/useUserRole'
 import { useState, useMemo } from 'react'
 import { ChevronDown, ChevronRight, Folder, FileText, Plus, Pencil, Trash2 } from 'lucide-react'
 import { usePlanoContas, sugerirProximoCodigo, type ContaPlano } from '@/hooks/usePlanoContas'
@@ -74,6 +75,7 @@ function ContaRow({
   onEditar: (c: ContaPlano) => void
   onExcluir: (c: ContaPlano) => void
 }) {
+  const { pode } = useUserRole()
   const [aberto, setAberto] = useState(true)
   const filhos = porPai.get(conta.id) ?? []
   const temFilhos = filhos.length > 0
@@ -108,21 +110,25 @@ function ContaRow({
         <Badge variant="outline" className={`text-xs ${TIPO_BADGE_CLASS[conta.kind]}`}>
           {TIPO_LABEL[conta.kind]}
         </Badge>
-        <DropdownMenu>
+        {(pode('financeiro', 'edit') || pode('financeiro', 'delete')) && <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100">
               <Pencil size={13} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onEditar(conta)}>
-              <Pencil size={13} className="mr-2" /> Editar
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onExcluir(conta)} className="text-destructive">
-              <Trash2 size={13} className="mr-2" /> Excluir
-            </DropdownMenuItem>
+            {pode('financeiro', 'edit') && (
+              <DropdownMenuItem onClick={() => onEditar(conta)}>
+                <Pencil size={13} className="mr-2" /> Editar
+              </DropdownMenuItem>
+            )}
+            {pode('financeiro', 'delete') && (
+              <DropdownMenuItem onClick={() => onExcluir(conta)} className="text-destructive">
+                <Trash2 size={13} className="mr-2" /> Excluir
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
       </div>
     </div>
   )
@@ -332,6 +338,7 @@ function ModalEditarConta({
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export default function PlanoContas() {
+  const { pode } = useUserRole()
   const { contas, loading, criarConta, atualizarConta, excluirConta } = usePlanoContas()
   const { toast } = useToast()
 
@@ -365,9 +372,11 @@ export default function PlanoContas() {
         <div>
           <PageHeader title="Plano de contas" subtitle="Estrutura contábil da empresa — base para os lançamentos em partida dobrada." />
         </div>
-        <Button onClick={() => setModalNova(true)} className="gap-2 shrink-0">
-          <Plus size={16} /> Nova Conta
-        </Button>
+        {pode('financeiro', 'create') && (
+          <Button onClick={() => setModalNova(true)} className="gap-2 shrink-0">
+            <Plus size={16} /> Nova Conta
+          </Button>
+        )}
       </div>
 
       {/* Filtro por kind */}

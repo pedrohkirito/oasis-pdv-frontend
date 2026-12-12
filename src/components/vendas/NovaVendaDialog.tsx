@@ -813,7 +813,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
 
             {/* Lista de itens */}
             {itensVenda.length > 0 && (
-              <div className="border rounded-lg overflow-hidden" style={{ maxHeight: '300px', overflowY: 'auto', overflowX: 'hidden' }}>
+              <div className="border rounded-lg overflow-hidden" style={{ maxHeight: 'min(560px, 60vh)', overflowY: 'auto', overflowX: 'hidden' }}>
                 {itensVenda.map(item => {
                   const itemKey = chaveDoItem(item);
                   const discValor = item.discount_kind === 'percentual'

@@ -619,7 +619,7 @@ const Servicos = () => {
                 <div>
                   <Label htmlFor="srv-recorrente">Serviço recorrente</Label>
                   <p className="text-xs text-muted-foreground">
-                    Ao vender, o sistema gera uma conta a receber por período.
+                    Ao vender, o sistema gera uma conta a receber por cobrança.
                   </p>
                 </div>
                 <Switch

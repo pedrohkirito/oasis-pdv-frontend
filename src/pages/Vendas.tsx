@@ -2270,7 +2270,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               </div>
 
               {(editItensVenda.length > 0 || editAvulso > 0) && (
-                <div className="border rounded-lg overflow-hidden" style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                <div className="border rounded-lg overflow-hidden" style={{ maxHeight: 'min(560px, 60vh)', overflowY: 'auto' }}>
                   {editItensVenda.map(item => {
                     const discValor = item.discount_kind === 'percentual'
                       ? item.subtotal * (item.desconto / 100)
@@ -2299,12 +2299,13 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                             )}
                             {(() => {
                               const prod = produtos.find(p => p.id === item.product_id);
-                              if (!isServico(prod) || !prod?.recorrente) return null;
+                              // Item com regra gravada aparece mesmo que o cadastro tenha deixado de ser recorrente.
+                              if (!item.recurrence_rule && (!isServico(prod) || !prod?.recorrente)) return null;
                               return (
                                 <RecorrenciaItem
-                                  item={{ ...item, recurrence_kind: prod.recurrence_kind }}
+                                  item={{ ...item, recurrence_kind: prod?.recurrence_kind }}
                                   inicio={inicioCobrancasEdit}
-                                  regraDoCadastro={prod.recurrence_rule}
+                                  regraDoCadastro={prod?.recurrence_rule}
                                   onChange={parte => updateEditItemField(item.linha!, parte)}
                                 />
                               );

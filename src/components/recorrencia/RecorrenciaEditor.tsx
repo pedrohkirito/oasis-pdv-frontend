@@ -61,7 +61,7 @@ export function RecorrenciaEditor({ value, onChange, inicio }: Props) {
       </div>
 
       {value.unit === 'week' && (
-        <div role="group" aria-label="Dias da semana" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Dias da semana" className="grid max-w-[17rem] grid-cols-7 gap-1">
           {DIAS_SEMANA.map((nome, dia) => {
             const marcado = value.weekdays?.includes(dia) ?? false;
             return (
@@ -69,7 +69,7 @@ export function RecorrenciaEditor({ value, onChange, inicio }: Props) {
                 key={nome} type="button" aria-label={nome} aria-pressed={marcado} title={nome}
                 onClick={() => alternarDia(dia)}
                 className={cn(
-                  'h-10 w-10 rounded-full border text-sm font-semibold uppercase transition-colors',
+                  'aspect-square w-full rounded-full border text-sm font-semibold uppercase transition-colors',
                   marcado ? 'border-primary bg-primary text-primary-foreground' : 'border-input text-muted-foreground hover:bg-primary/10',
                 )}
               >
@@ -129,7 +129,7 @@ export function RecorrenciaEditor({ value, onChange, inicio }: Props) {
           {datas.length === 1 && '. Só a primeira cobrança cabe até essa data.'}
           {datas.length > 1 && (
             <>
-              . {datas.length} cobranças: {datas.slice(0, 4).map(dataBR).join(', ')}
+              . Datas: {datas.slice(0, 4).map(dataBR).join(', ')}
               {datas.length > 4 && ` … ${dataBR(datas[datas.length - 1]!)}`}
             </>
           )}

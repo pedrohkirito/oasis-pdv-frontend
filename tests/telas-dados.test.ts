@@ -22,3 +22,10 @@ test('colunas próprias da tabela: ida e volta', () => {
 test('o mapa de uma tabela não vaza para as outras', () => {
   assert.deepEqual(remapQuery({ table: 'payable', values: { padrao: true } }).values, { padrao: true });
 });
+
+test('limite e dias do cartão vão e voltam', () => {
+  const q = remapQuery({ table: 'contas_bancarias', values: { limite_credito: 5000, dia_fechamento: 5, dia_vencimento: 12 } });
+  assert.deepEqual(q.values, { credit_limit: 5000, closing_day: 5, due_day: 12 });
+  const volta = aliasResponse({ credit_limit: '5000', closing_day: 5, due_day: 12 }, 'contas_bancarias') as Record<string, unknown>;
+  assert.deepEqual([volta.limite_credito, volta.dia_fechamento, volta.dia_vencimento], ['5000', 5, 12]);
+});

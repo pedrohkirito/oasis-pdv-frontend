@@ -82,7 +82,10 @@ const TABELAS_RENOMEADAS: Record<string, { table: string; columns: Record<string
   metas: { table: 'goal', columns: {} },
   contas_bancarias: {
     table: 'bank_account',
-    columns: { agencia: 'branch', banco: 'bank_name', digito: 'account_digit', padrao: 'isDefault', cor: 'color' },
+    columns: {
+      agencia: 'branch', banco: 'bank_name', digito: 'account_digit', padrao: 'isDefault', cor: 'color',
+      limite_credito: 'credit_limit', dia_fechamento: 'closing_day', dia_vencimento: 'due_day',
+    },
   },
   movimentacoes_bancarias: { table: 'bank_transaction', columns: {} },
   transferencias_bancarias: { table: 'bank_transfer', columns: {} },

@@ -1,6 +1,7 @@
 import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useRef } from 'react'
 import { ResumoCategoriasCard } from '@/components/bancario/ResumoCategoriasCard'
+import { api } from '@/lib/api'
 import { useContasBancarias } from '@/hooks/useContasBancarias'
 import { parseOFX } from '@/utils/ofxParser'
 import { PluggyConnect } from '@/components/bancario/PluggyConnect'
@@ -34,6 +35,57 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { registrarErro } from '@/lib/logSeguro';
+
+// ─── Extrato ─────────────────────────────────────────────────────────────────
+
+function ModalExtrato({ conta, onClose }: { conta: any; onClose: () => void }) {
+  const [movs, setMovs] = useState<any[] | null>(null)
+  const [erro, setErro] = useState(false)
+
+  React.useEffect(() => {
+    if (!conta) return
+    setMovs(null)
+    setErro(false)
+    ;(api.from('movimentacoes_bancarias' as any).select('*') as any)
+      .eq('account_id', conta.id)
+      .order('moved_on', { ascending: false })
+      .then(({ data, error }: any) => {
+        if (error) setErro(true)
+        else setMovs(data || [])
+      })
+  }, [conta?.id])
+
+  return (
+    <Dialog open={!!conta} onOpenChange={aberto => !aberto && onClose()}>
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Extrato — {conta?.name}</DialogTitle>
+        </DialogHeader>
+        {erro ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">Não foi possível carregar o extrato. Feche e tente de novo.</p>
+        ) : movs === null ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">Carregando…</p>
+        ) : movs.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">Nenhuma movimentação nesta conta. Importe um extrato ou faça uma transferência.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {movs.map(m => (
+              <li key={m.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="break-words text-foreground">{m.descricao || 'Sem descrição'}</p>
+                  <p className="text-xs text-muted-foreground">{format(new Date(`${String(m.moved_on).slice(0, 10)}T12:00:00`), 'dd/MM/yyyy')}</p>
+                </div>
+                <span className="shrink-0 tabular-nums font-semibold">
+                  {m.kind === 'credito' ? '+' : '-'} {Number(m.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -196,7 +248,12 @@ function ContaCard({
           <p style={{ fontFamily: 'Gilroy', fontWeight: 800, fontSize: '1.5rem', color: saldoNegativo ? '#EF4444' : '#1F2937', lineHeight: 1.2 }}>
             {fmtBRL(conta.current_balance || 0)}
           </p>
-          {conta.kind === 'cartao_credito' && conta.limite_credito && (
+          {conta.kind === 'cartao_credito' && (conta.dia_fechamento || conta.dia_vencimento) && (
+          <p className="text-xs text-muted-foreground m-0">
+            {[conta.dia_fechamento && `Fecha dia ${conta.dia_fechamento}`, conta.dia_vencimento && `vence dia ${conta.dia_vencimento}`].filter(Boolean).join(' · ')}
+          </p>
+        )}
+        {conta.kind === 'cartao_credito' && conta.limite_credito && (
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginTop: '4px' }}>
               Limite: {fmtBRL(conta.limite_credito)}
             </p>
@@ -361,6 +418,11 @@ function ModalNovaConta({
       start_on: form.start_on,
       padrao: form.padrao,
       cor: form.cor,
+      ...(kind === 'cartao_credito' && {
+        limite_credito: form.limite_credito === '' ? null : Number(form.limite_credito),
+        dia_fechamento: form.dia_fechamento === '' ? null : Number(form.dia_fechamento),
+        dia_vencimento: form.dia_vencimento === '' ? null : Number(form.dia_vencimento),
+      }),
     })
     setSalvando(false)
     onClose()
@@ -980,6 +1042,7 @@ export default function ContasBancarias() {
     criarConta, atualizarConta, atualizarSaldo, excluirConta, importarOFX, transferirEntreContas,
     buscarMovimentacoes, buscarContas,
   } = useContasBancarias()
+  const [extrato, setExtrato] = useState<any>(null)
 
   const { importarTransacoesPluggy, sincronizarTransacoes, importando } = usePluggy()
   const { companyId } = useEmpresa()
@@ -1191,7 +1254,7 @@ export default function ContasBancarias() {
                 <ContaCard
                   key={conta.id}
                   conta={conta}
-                  onExtrato={() => buscarMovimentacoes(conta.id)}
+                  onExtrato={() => setExtrato(conta)}
                   onImportar={() => setModalOFX(conta)}
                   onTransferir={() => setModalTransf({ open: true, contaOrigemId: conta.id })}
                   onDesativar={() => handleDesativar(conta.id)}
@@ -1243,6 +1306,7 @@ export default function ContasBancarias() {
       </div>
 
       {/* Modais */}
+      <ModalExtrato conta={extrato} onClose={() => setExtrato(null)} />
       <ModalNovaConta
         open={modalNova}
         onClose={() => setModalNova(false)}
@@ -1260,6 +1324,7 @@ export default function ContasBancarias() {
       )}
 
       <ModalTransferencia
+        key={modalTransf.contaOrigemId ?? "nenhuma"}
         open={modalTransf.open}
         onClose={() => setModalTransf({ open: false })}
         contas={contas}

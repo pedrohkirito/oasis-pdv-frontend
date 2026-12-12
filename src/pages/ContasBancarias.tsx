@@ -579,7 +579,6 @@ function ModalNovaConta({
 
             {/* Preview */}
             <div style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '16px', overflow: 'hidden' }}>
-              <div style={{ height: '4px', background: form.cor }} />
               <div style={{ padding: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                   <div style={{ width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', background: form.cor }}>

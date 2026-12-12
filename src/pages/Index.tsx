@@ -396,7 +396,7 @@ function MetodoBadge({ metodo }: { metodo?: string }) {
   const map: Record<string, { label: string; class: string }> = {
     dinheiro:  { label: 'Dinheiro',  class: 'bg-success/10 text-success' },
     cartao:    { label: 'Cartão',    class: 'bg-primary/10 text-primary' },
-    pix:       { label: 'PIX',       class: 'bg-accent-positive/80 text-text-primary' },
+    pix:       { label: 'PIX',       class: 'bg-accent-positive/80 text-[color:var(--tinta)]' },
     boleto:    { label: 'Boleto',    class: 'bg-warning/20 text-warning-foreground' },
     fiado:     { label: 'Fiado',     class: 'bg-destructive/10 text-destructive' },
   };

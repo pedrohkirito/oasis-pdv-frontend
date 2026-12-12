@@ -833,6 +833,11 @@
   background-image: none !important;
 }
 
+/* Borda branca do vidro claro */
+.dark :is(.app-content, [data-app-theme-surface]) :is([style*="solid rgba(255, 255, 255"], [style*="border-color: rgba(255, 255, 255"]):not([data-papel], [data-papel] *) {
+  border-color: hsl(var(--border)) !important;
+}
+
 /* Trilhos de progresso e botões desativados */
 .dark :is(.app-content, [data-app-theme-surface]) :is(
   [style*="background: rgb(243, 244, 246"],

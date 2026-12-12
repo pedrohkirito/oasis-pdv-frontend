@@ -88,7 +88,7 @@ export default function Lancamentos() {
             Lançamentos automáticos e manuais em partida dobrada.
           </p>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
           {isAdmin && (
             <Button variant="outline" className="gap-2" onClick={() => setModalAbertura(true)}>
               <Wand2 size={16} /> Saldos de abertura

@@ -67,11 +67,6 @@ const STATUS_CONFIG: Record<StatusOrcamento, { label: string; cor: string; bg: s
 
 const TODOS_STATUS: StatusOrcamento[] = ['rascunho', 'enviado', 'aprovado', 'recusado', 'expirado', 'convertido']
 
-const COR_FAIXA: Record<StatusOrcamento, string> = {
-  rascunho: '#9CA3AF', enviado: '#3B82F6', aprovado: '#10B981',
-  recusado: '#EF4444', expirado: '#F59E0B', convertido: '#8E5FCF',
-}
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const fmtBRL  = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -162,8 +157,6 @@ function OrcamentoCard({ o, podeEditar, podeConverter, podeExcluir, onDetalhes, 
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      {/* Faixa colorida topo */}
-      <div style={{ height: 4, background: COR_FAIXA[o.status] }} />
 
       {/* Corpo */}
       <div style={{ padding: '20px 20px 12px' }}>

@@ -344,7 +344,7 @@ export default function Financeiro() {
       {/* Tabs */}
       <Tabs value={tabAtual} onValueChange={setTabAtual}>
         {/* Custom pill tabs */}
-        <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '16px', padding: '6px', gap: '4px' }}>
+        <div style={{ display: 'inline-flex', flexWrap: 'wrap', background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '16px', padding: '6px', gap: '4px' }}>
           {[
             { value: 'visao', label: 'Visão geral' },
             { value: 'fluxo', label: 'Fluxo de caixa' },

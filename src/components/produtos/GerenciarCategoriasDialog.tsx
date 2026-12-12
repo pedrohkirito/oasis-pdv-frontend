@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useUserRole } from '@/hooks/useUserRole';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,6 +64,12 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
 }) => {
   const [rotuloItem, rotuloItens] = tipo === 'servico' ? ['serviço', 'serviços'] : ['produto', 'produtos'];
   const { toast } = useToast();
+  const { pode } = useUserRole();
+  const modulo = tipo === 'servico' ? 'servicos' : 'produtos';
+  const podeCriar = pode(modulo, 'create');
+  const podeEditar = pode(modulo, 'edit');
+  // Gerente sem nível de acesso também exclui categoria.
+  const podeExcluir = pode(modulo, 'delete');
   const [categorias, setCategorias] = useState<CategoriaDB[]>([]);
   const [produtoCount, setProdutoCount] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
@@ -297,14 +304,17 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
                       {produtoCount[cat.name] || 0} {(produtoCount[cat.name] || 0) === 1 ? rotuloItem : rotuloItens}
                     </Badge>
                     <Switch
+                      disabled={!podeEditar}
                       checked={cat.active}
                       onCheckedChange={() => handleToggleAtivo(cat)}
                       className="scale-75"
                     />
-                    <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => startEdit(cat)}>
-                      <Edit3 className="h-3.5 w-3.5" />
-                    </Button>
-                    <DeleteCategoriaButton cat={cat} produtoCount={produtoCount} onDelete={handleDelete} />
+                    {podeEditar && (
+                      <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => startEdit(cat)}>
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    {podeExcluir && <DeleteCategoriaButton cat={cat} produtoCount={produtoCount} onDelete={handleDelete} />}
                   </>
                 )}
               </div>
@@ -314,7 +324,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
 
         <Separator />
 
-        {adding ? (
+        {!podeCriar ? null : adding ? (
           <div className="space-y-2">
           <div className="flex items-center gap-2">
             <input

@@ -569,7 +569,7 @@ export const api = {
       emit('SIGNED_OUT');
       return { error: null };
     },
-    async updateUser(payload: { password?: string; data?: Record<string, unknown> }) {
+    async updateUser(payload: { password?: string; currentPassword?: string; data?: Record<string, unknown> }) {
       const { ok, body } = await request('/auth/profile', {
         method: 'PATCH',
         body: JSON.stringify(payload),

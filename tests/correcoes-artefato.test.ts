@@ -117,6 +117,8 @@ test('XML: opções de duplicados são respeitadas', () => {
 test('permissão por papel e por nível de acesso', () => {
   assert.equal(podeNoModulo('viewer', null, 'produtos', 'create'), false);
   assert.equal(podeNoModulo('seller', null, 'clientes', 'edit'), true);
+  assert.equal(podeNoModulo('seller', null, 'produtos', 'edit'), false);
+  assert.equal(podeNoModulo('manager', null, 'servicos', 'delete'), true);
   assert.equal(podeNoModulo('seller', null, 'contas_pagar', 'edit'), false);
   assert.equal(podeNoModulo(null, null, 'vendas', 'create'), false);
   const nivel = [

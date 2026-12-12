@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { resumoOpcoes, type RetratoServico } from '@/lib/servicos'
 import React, { useState, useMemo } from 'react'
 import { useOrcamentos } from '@/hooks/useOrcamentos'
@@ -434,19 +435,7 @@ export function OrcamentosPanel() {
         flexWrap: 'wrap', gap: 16,
       }}>
         <div>
-          <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: '0 0 4px' }}>
-            Oasis › Orçamentos
-          </p>
-          <h1 style={{
-            fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-            color: 'var(--titulo)',
-            margin: '0 0 4px',
-          }}>
-            Orçamentos
-          </h1>
-          <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', margin: 0 }}>
-            Propostas comerciais e conversão em vendas
-          </p>
+          <PageHeader title="Orçamentos" subtitle="Propostas comerciais e conversão em vendas" />
         </div>
         {pode('orcamentos', 'create') && (
           <button

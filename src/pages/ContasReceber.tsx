@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -476,18 +477,7 @@ export default function ContasReceber() {
         {/* ── Header ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: 6 }}>
-              Oasis › Contas a Receber
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
-            }}>
-              Contas a Receber
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: 4 }}>
-              Controle de recebimentos e cobranças
-            </p>
+            <PageHeader title="Contas a receber" subtitle="Controle de recebimentos e cobranças" />
           </div>
           <div style={{ display: 'flex', gap: 10, flexShrink: 0, alignItems: 'center' }}>
             <button

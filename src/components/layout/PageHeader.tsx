@@ -1,35 +1,16 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import type { ReactNode } from 'react';
 
 interface PageHeaderProps {
-  title: string;
-  subtitle?: string;
-  actions?: React.ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
 }
 
-export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
+/** Cabeçalho único das telas: título e subtítulo. Os botões ficam ao lado, na própria tela. */
+export function PageHeader({ title, subtitle }: PageHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-      >
-        <h1 className="text-2xl font-extrabold text-foreground tracking-tight">{title}</h1>
-        {subtitle && (
-          <p className="text-sm text-text-secondary mt-1">{subtitle}</p>
-        )}
-      </motion.div>
-      {actions && (
-        <motion.div
-          className="flex items-center gap-3 shrink-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, delay: 0.15 }}
-        >
-          {actions}
-        </motion.div>
-      )}
-    </div>
+    <header className="min-w-0">
+      <h1 className="text-[1.875rem] font-extrabold leading-tight text-[color:var(--titulo)]">{title}</h1>
+      {subtitle && <p className="mt-1 text-sm font-medium text-text-secondary">{subtitle}</p>}
+    </header>
   );
 }

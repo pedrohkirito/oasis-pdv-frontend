@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar } from '@/components/ui/calendar';
@@ -554,19 +555,7 @@ const Comissoes = () => {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <p style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500, marginBottom: 4, fontFamily: 'Gilroy, sans-serif' }}>
-              Oasis › Comissões
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, margin: '0 0 4px 0',
-              fontFamily: 'Gilroy, sans-serif',
-              color: 'var(--titulo)',
-            }}>
-              {isAdmin ? 'Comissões' : 'Minhas Comissões'}
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-              {isAdmin ? 'Controle de comissões por vendedora' : 'Acompanhe suas vendas e comissões'}
-            </p>
+            <PageHeader title={isAdmin ? 'Comissões' : 'Minhas comissões'} subtitle={isAdmin ? 'Controle de comissões por vendedora' : 'Acompanhe suas vendas e comissões'} />
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

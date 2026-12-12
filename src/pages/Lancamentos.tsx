@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, useCallback } from 'react'
 import { format, startOfMonth, endOfMonth, parseISO } from 'date-fns'
 import { ChevronDown, ChevronRight, Plus, Undo2, Info, Wand2 } from 'lucide-react'
@@ -82,11 +83,7 @@ export default function Lancamentos() {
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <p className="text-xs text-muted-foreground mb-1">Oasis › Financeiro › Lançamentos</p>
-          <h1 className="text-2xl font-bold text-[color:var(--titulo)]">Lançamentos contábeis</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Lançamentos automáticos e manuais em partida dobrada.
-          </p>
+          <PageHeader title="Lançamentos contábeis" subtitle="Lançamentos automáticos e manuais em partida dobrada." />
         </div>
         <div className="flex flex-wrap gap-2 sm:shrink-0">
           {isAdmin && (

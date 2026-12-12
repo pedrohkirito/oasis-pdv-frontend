@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '@/lib/api';
@@ -1129,18 +1130,7 @@ export default function ConfigEtiquetas() {
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}
         >
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
-              Oasis › Etiquetas de Produto
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0,
-              color: 'var(--titulo)',
-            }}>
-              Etiquetas de Produto
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy, sans-serif', margin: '6px 0 0' }}>
-              Configure e imprima etiquetas
-            </p>
+            <PageHeader title="Etiquetas de produto" subtitle="Configure e imprima etiquetas" />
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {/* Badge resumo */}

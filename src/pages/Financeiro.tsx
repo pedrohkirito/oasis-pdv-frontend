@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react'
 import { useFinanceiro } from '@/hooks/useFinanceiro'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
@@ -307,15 +308,7 @@ export default function Financeiro() {
       {/* Header */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
         <div>
-          <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
-            Oasis › Central Financeira
-          </p>
-          <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
-            Central Financeira
-          </h1>
-          <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
-            Visão completa da saúde financeira
-          </p>
+          <PageHeader title="Central financeira" subtitle="Visão completa da saúde financeira" />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(16,185,129,0.1)', color: '#10B981', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '20px', padding: '6px 14px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem' }}>

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useMemo } from 'react'
 import { ChevronDown, ChevronRight, Folder, FileText, Plus, Pencil, Trash2 } from 'lucide-react'
 import { usePlanoContas, sugerirProximoCodigo, type ContaPlano } from '@/hooks/usePlanoContas'
@@ -362,11 +363,7 @@ export default function PlanoContas() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <p className="text-xs text-muted-foreground mb-1">Oasis › Financeiro › Plano de Contas</p>
-          <h1 className="text-2xl font-bold text-[color:var(--titulo)]">Plano de Contas</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Estrutura contábil da empresa — base para os lançamentos em partida dobrada.
-          </p>
+          <PageHeader title="Plano de contas" subtitle="Estrutura contábil da empresa — base para os lançamentos em partida dobrada." />
         </div>
         <Button onClick={() => setModalNova(true)} className="gap-2 shrink-0">
           <Plus size={16} /> Nova Conta

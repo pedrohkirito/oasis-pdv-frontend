@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -307,8 +308,11 @@ export default function Caixa() {
 
   if (!sessaoAtiva) {
     return (
-      <div style={{ ...pageBg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div style={pageBg}>
         <PageOrbs />
+        <div className="p-4 sm:p-8" style={{ position: 'relative', zIndex: 1 }}>
+        <PageHeader title="Controle de caixa" subtitle="Abertura, movimentações e fechamento do caixa" />
+        <div className="flex justify-center pt-8">
         <div style={{ ...glassCard, width: '100%', maxWidth: 440, padding: 40, textAlign: 'center', position: 'relative', zIndex: 1 }}>
           {/* Icon */}
           <div style={{
@@ -319,9 +323,9 @@ export default function Caixa() {
             <LockKeyhole style={{ width: 36, height: 36, color: '#6B7280' }} />
           </div>
 
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: '0 0 8px' }}>
-            Caixa Fechado
-          </h1>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: '0 0 8px' }}>
+            Caixa fechado
+          </h2>
           <p style={{ fontSize: '0.875rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: 28 }}>
             Abra o caixa para começar as vendas
           </p>
@@ -374,6 +378,8 @@ export default function Caixa() {
           >
             Ver histórico de fechamentos →
           </Link>
+        </div>
+        </div>
         </div>
       </div>
     );
@@ -449,18 +455,7 @@ export default function Caixa() {
         {/* ── Header ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: 6 }}>
-              Oasis › Caixa
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
-            }}>
-              Controle de Caixa
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: 4 }}>
-              Abertura, movimentações e fechamento do caixa
-            </p>
+            <PageHeader title="Controle de caixa" subtitle="Abertura, movimentações e fechamento do caixa" />
           </div>
           {/* Sem flexShrink 0: no celular os botões quebram linha em vez de alargar a página. */}
           <div style={{ display: 'flex', gap: 10, minWidth: 0, maxWidth: '100%', alignItems: 'center', flexWrap: 'wrap' }}>

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -314,15 +315,7 @@ export default function ConfiguracoesFiscais() {
         {/* Header */}
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 32, flexWrap: "wrap", gap: 16 }}>
           <div>
-            <p style={{ fontSize: 11, color: "#9CA3AF", fontWeight: 500, marginBottom: 4, fontFamily: "Gilroy, sans-serif" }}>
-              Oasis › Configurações › Fiscal
-            </p>
-            <h1 style={{ fontSize: "2rem", fontWeight: 700, margin: "0 0 4px 0", fontFamily: "Gilroy, sans-serif", color: 'var(--titulo)' }}>
-              Configurações Fiscais
-            </h1>
-            <p style={{ fontSize: "0.875rem", color: "#6B7280", margin: 0, fontFamily: "Gilroy, sans-serif" }}>
-              Configure os dados da empresa e parâmetros para emissão de NFC-e
-            </p>
+            <PageHeader title="Configurações fiscais" subtitle="Configure os dados da empresa e parâmetros para emissão de NFC-e" />
           </div>
         </div>
 

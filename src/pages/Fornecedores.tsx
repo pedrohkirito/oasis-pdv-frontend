@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -851,15 +852,7 @@ const Fornecedores = () => {
         {/* ── Header ──────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: '0 0 4px' }}>
-              Oasis › Fornecedores
-            </p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy', color: 'var(--titulo)', margin: '0 0 4px' }}>
-              Fornecedores
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', margin: 0 }}>
-              Cadastro e gerenciamento de fornecedores
-            </p>
+            <PageHeader title="Fornecedores" subtitle="Cadastro e gerenciamento de fornecedores" />
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button style={{ background: 'rgba(142,95,207,0.07)', color: '#8E5FCF', border: '1px solid rgba(142,95,207,0.2)', borderRadius: 12, padding: '10px 18px', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>

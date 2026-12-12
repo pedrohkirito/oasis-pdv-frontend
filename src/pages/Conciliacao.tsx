@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useRef } from 'react'
 import { useContasBancarias } from '@/hooks/useContasBancarias'
 import { api } from '@/lib/api'
@@ -771,15 +772,7 @@ export default function Conciliacao() {
           {/* Header */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
             <div>
-              <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
-                Oasis › Conciliação Bancária
-              </p>
-              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
-                Conciliação Bancária
-              </h1>
-              <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
-                Cruze seu extrato com os lançamentos
-              </p>
+              <PageHeader title="Conciliação bancária" subtitle="Cruze seu extrato com os lançamentos" />
             </div>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
               <Select value={contaId} onValueChange={setContaId}>

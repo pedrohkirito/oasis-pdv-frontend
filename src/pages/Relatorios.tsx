@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, type ReactNode } from 'react';
 import { DREComponent } from '@/components/relatorios/DREComponent';
 import CurvaABCComponent from '@/components/relatorios/CurvaABCComponent';
@@ -570,31 +571,7 @@ const Relatorios = () => {
 
           {/* Left */}
           <div>
-            <p style={{
-              fontSize: '0.75rem',
-              color: '#9CA3AF',
-              marginBottom: '8px',
-              fontFamily: 'Gilroy'
-            }}>
-              Oasis › Relatórios
-            </p>
-            <h1 style={{
-              fontSize: '2rem',
-              fontWeight: 700,
-              fontFamily: 'Gilroy',
-              color: 'var(--titulo)',
-              margin: 0
-            }}>
-              Central de Relatórios
-            </h1>
-            <p style={{
-              fontSize: '0.875rem',
-              color: '#6B7280',
-              marginTop: '4px',
-              fontFamily: 'Gilroy'
-            }}>
-              Análise completa do seu negócio em tempo real
-            </p>
+            <PageHeader title="Central de relatórios" subtitle="Análise completa do seu negócio em tempo real" />
           </div>
 
           {/* Right — filtro de período unificado */}

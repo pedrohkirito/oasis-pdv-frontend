@@ -28,6 +28,8 @@ import { useEmpresa } from '@/hooks/useEmpresa';
 import { useUserRole } from '@/hooks/useUserRole';
 import { api } from '@/lib/api';
 import { GerenciarCategoriasDialog, CategoriaDB } from '@/components/produtos/GerenciarCategoriasDialog';
+import { COMPONENTES_ICONE } from '@/components/servicos/IconeCategoria';
+import { iconeValido } from '@/lib/iconesServico';
 import { RECORRENCIA_OPCOES, RecorrenciaTipo, labelRecorrencia, sufixoRecorrencia, type OpcaoServico } from '@/lib/servicos';
 import { buscarOpcoes, salvarOpcoes } from '@/lib/opcoes-servico';
 import { RecorrenciaEditor } from '@/components/recorrencia/RecorrenciaEditor';
@@ -107,6 +109,10 @@ const Servicos = () => {
 
   const [servicos, setServicos] = useState<Servico[]>([]);
   const [categoriasDB, setCategoriasDB] = useState<CategoriaDB[]>([]);
+  const iconeDaCategoria = (nome: string | null) => {
+    const id = iconeValido(categoriasDB.find((c) => c.name === nome)?.icon);
+    return id ? COMPONENTES_ICONE[id] : null;
+  };
   // Cor cadastrada na categoria do serviço; sem categoria ou cor válida, vale o padrão da tela.
   const corDaCategoria = (nome: string | null): string | null => {
     const cor = categoriasDB.find((c) => c.name === nome)?.cor;
@@ -585,11 +591,12 @@ const Servicos = () => {
                       const ultimaVenda = vendidos[s.id];
                       const sufixo = sufixoRecorrencia({ recurring: s.recorrente, recurrence_kind: s.recurrence_kind });
                       const corCategoria = corDaCategoria(s.categoria);
+                      const IconeLinha = iconeDaCategoria(s.categoria) ?? (s.recorrente ? Repeat : Wrench);
                       return (
                         <TableRow key={s.id} className={cn(!s.ativo && 'opacity-60')}>
                           <TableCell className="hidden md:table-cell">
                             <div className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: corCategoria ? `${corCategoria}1F` : 'rgba(142,95,207,0.12)' }}>
-                              {s.recorrente ? <Repeat className="h-4 w-4" style={{ color: corCategoria ?? '#8E5FCF' }} /> : <Wrench className="h-4 w-4" style={{ color: corCategoria ?? '#8E5FCF' }} />}
+                              <IconeLinha className="h-4 w-4" style={{ color: corCategoria ?? '#8E5FCF' }} />
                             </div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap font-mono text-xs font-semibold text-primary">{s.codigo || '—'}</TableCell>

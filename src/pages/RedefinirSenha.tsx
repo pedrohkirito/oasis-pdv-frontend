@@ -85,7 +85,7 @@ const RedefinirSenha = () => {
     } else {
       setSuccess(true);
       setTimeout(() => {
-        navigate('/dashboard');
+        navigate('/painel');
       }, 3000);
     }
   };

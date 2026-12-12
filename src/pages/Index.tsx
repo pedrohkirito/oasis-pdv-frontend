@@ -851,7 +851,7 @@ const Index = () => {
 
             {canViewModule('dashboard_fluxo_caixa') && (
             <motion.div
-              className="liquid-glass-white lg:col-span-2"
+              className="liquid-glass-white lg:col-span-2 flex flex-col"
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.4, delay: 0.3, ease: 'easeOut' }}
@@ -859,7 +859,7 @@ const Index = () => {
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-base font-semibold">Fluxo de Caixa</CardTitle>
+                    <CardTitle className="text-base font-semibold">Fluxo de caixa</CardTitle>
                     <p className="text-xs text-text-secondary mt-0.5">
                       {podeVerFinanceiro
                         ? 'Entradas vs saídas nos últimos 6 meses'
@@ -887,8 +887,10 @@ const Index = () => {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="h-[260px]">
+              <CardContent className="flex flex-1 flex-col">
+                {/* O gráfico ocupa o que sobrar do card, que acompanha a altura da coluna ao lado. */}
+                <div className="relative flex-1 min-h-[260px]">
+                  <div className="absolute inset-0">
                   {loading ? (
                     <div className="h-full flex items-end gap-3 pb-4 pt-2">
                       {[60, 80, 45, 90, 55, 75].map((h, i) => (
@@ -920,6 +922,7 @@ const Index = () => {
                       </BarChart>
                     </ResponsiveContainer>
                   )}
+                  </div>
                 </div>
               </CardContent>
             </motion.div>

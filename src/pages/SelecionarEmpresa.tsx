@@ -13,7 +13,7 @@ const SelecionarEmpresa = () => {
 
   const handleSelect = (empresa: typeof empresas[0]) => {
     setEmpresaAtiva(empresa);
-    navigate('/dashboard');
+    navigate('/painel');
   };
 
   if (loading) {

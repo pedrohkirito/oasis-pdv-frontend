@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { UserRoleProvider } from "@/hooks/useUserRole";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -63,6 +63,11 @@ const queryClient = new QueryClient({
   },
 });
 
+function RedirecionaPainel() {
+  const { search, hash, state } = useLocation();
+  return <Navigate to={{ pathname: "/painel", search, hash }} state={state} replace />;
+}
+
 const App = () => {
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -112,10 +117,12 @@ const App = () => {
               <Route path="/auth"           element={<Auth />} />
               <Route path="/redefinir-senha" element={<RedefinirSenha />} />
               <Route path="/selecionar-empresa" element={<SelecionarEmpresa />} />
+              {/* Endereço antigo: favoritos e links já enviados continuam funcionando. */}
+              <Route path="/dashboard" element={<RedirecionaPainel />} />
 
               {/* Rotas protegidas com AppLayout */}
               <Route element={<LayoutRoute />}>
-                <Route path="/dashboard" element={<Index />} />
+                <Route path="/painel" element={<Index />} />
                 <Route
                   path="/financeiro"
                   element={

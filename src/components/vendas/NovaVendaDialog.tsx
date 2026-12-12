@@ -24,6 +24,7 @@ import { KANBAN_COLUMNS } from '@/hooks/useOperacoes';
 import { registrarErro } from '@/lib/logSeguro';
 import { useFormasPagamento } from '@/hooks/useFormasPagamento';
 import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque';
+import { descontoDoItem } from '@/lib/contrato';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
 import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 
@@ -966,11 +967,9 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                 </div>
                 <ResumoContrato
                   valorVenda={valorFinalCalc}
-                  descontoGeral={descontoGeralEmReais}
+                  antesDoGeral={valorTotalItens}
                   itens={itensVenda.map(item => ({
-                    liquido: item.subtotal - (item.discount_kind === 'percentual'
-                      ? item.subtotal * (Math.min(item.desconto, 100) / 100)
-                      : Math.min(item.desconto, item.subtotal)),
+                    liquido: item.subtotal - descontoDoItem(item),
                     periodos: item.recurrence_periods,
                   }))}
                 />

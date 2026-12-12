@@ -88,6 +88,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
   isAdmin,
 }) => {
   const { companyId } = useEmpresa();
+  const [proximasGravadas, setProximasGravadas] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [itens, setItens] = useState<ItemVendaDetail[]>([]);
   const [obsAberta, setObsAberta] = useState<Record<string, boolean>>({});
@@ -102,7 +103,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
       if (!companyId) return;
 
       // Fetch all in parallel - all queries filter by empresa context
-      const [itensRes, operacaoRes, comissaoRes] = await Promise.all([
+      const [itensRes, operacaoRes, comissaoRes, periodosRes] = await Promise.all([
         api
           .from('sale_item')
           .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options, recurrence_periods')
@@ -119,7 +120,17 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
           .eq('sale_id', saleId)
           .eq('company_id', companyId)
           .maybeSingle(),
+        api
+          .from('receivable')
+          .select('amount')
+          .eq('sale_id', saleId)
+          .eq('company_id', companyId)
+          .eq('category', 'servico_recorrente'),
       ]);
+
+      // Sem acesso ao financeiro (ou sem contas), a tela calcula o contrato pelos itens.
+      const periodos = (periodosRes.data ?? []) as { amount: number | string }[];
+      setProximasGravadas(periodos.length > 0 ? periodos.reduce((soma, c) => soma + Number(c.amount), 0) : null);
 
       const itensData: any[] = itensRes.data || [];
 
@@ -283,7 +294,8 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                 )}
             <ResumoContrato
               valorVenda={finalAmount ?? valor}
-              descontoGeral={Math.round(((desconto || 0) - itens.reduce((soma, i) => soma + (i.desconto || 0), 0)) * 100) / 100}
+              antesDoGeral={(finalAmount ?? valor) + Math.max(0, (desconto || 0) - itens.reduce((soma, i) => soma + (i.desconto || 0), 0))}
+              proximasGravadas={proximasGravadas}
               itens={itens.map(i => ({ liquido: i.subtotal, periodos: i.periodos }))}
             />
                 {desconto != null && desconto > 0 && (

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aliasResponse, remapQuery } from '../src/lib/compat-dados.ts';
-import { resumoContrato } from '../src/lib/contrato.ts';
+import { lerPercentual, percentualVigente, rotuloPercentual } from '../src/lib/comissao.ts';
+import { resumoContrato, totalDaVenda, totalMudou } from '../src/lib/contrato.ts';
 import { deOutroDia } from '../src/lib/datas.ts';
 import { chaveEstoque, estoqueDoProduto, limiteEstoque, quantidadesPorChave, somarVariacoes } from '../src/lib/estoque.ts';
 import { FORMAS_PADRAO, comValoresAtuais, nomesDasFormas } from '../src/lib/formas-pagamento.ts';
@@ -18,10 +19,37 @@ test('tarefa da operação usa title e sort_order', () => {
   assert.deepEqual(remapQuery({ table: 'operation_task', values: [{ titulo: 'x', ordem: 1 }] }).values, [{ title: 'x', sort_order: 1 }]);
 });
 
-test('contrato soma os períodos seguintes sem o desconto geral', () => {
-  // item de 100 com 12 períodos e desconto geral de 10: a venda é 90, as 11 seguintes são 100.
-  assert.deepEqual(resumoContrato(90, [{ liquido: 100, periodos: 12 }]), { proximas: 1100, total: 1190 });
-  assert.equal(resumoContrato(90, [{ liquido: 90, periodos: 1 }, { liquido: 5, periodos: null }]), null);
+test('contrato: o desconto geral vale em todos os períodos', () => {
+  const venda = { valorVenda: 90, antesDoGeral: 100, itens: [{ liquido: 100, periodos: 12 }] };
+  assert.deepEqual(resumoContrato(venda), { quantidade: 11, valorPeriodo: 90, proximas: 990, total: 1080 });
+  assert.equal(resumoContrato({ ...venda, itens: [{ liquido: 100, periodos: 1 }] }), null);
+  // venda de graça não volta a cobrar cheio nos meses seguintes.
+  assert.equal(resumoContrato({ ...venda, valorVenda: 0 })?.total, 0);
+});
+test('contrato: rateio com produto junto, linhas do mesmo serviço e períodos diferentes', () => {
+  // 200 de produto + serviço 100 em duas linhas; desconto geral de 10%.
+  const r = resumoContrato({ valorVenda: 270, antesDoGeral: 300, itens: [
+    { liquido: 200 }, { liquido: 33.33, periodos: 3 }, { liquido: 66.67, periodos: 2 },
+  ] });
+  // período 2: (33,33 + 66,67) x 0,9 = 90; período 3: 33,33 x 0,9 = 30.
+  assert.deepEqual(r, { quantidade: 2, valorPeriodo: null, proximas: 120, total: 390 });
+});
+test('total da venda na edição', () => {
+  const itens = [{ subtotal: 100, desconto: 10, discount_kind: 'percentual' as const }, { subtotal: 50, desconto: 5, discount_kind: 'amount' as const }];
+  assert.equal(totalDaVenda(itens, 20, 5), 150);
+  assert.equal(totalDaVenda(itens, 20, 10, 'percentual'), 139.5);
+  assert.equal(totalMudou(150, 150.004), false);
+  assert.equal(totalMudou(150, 150.01), true);
+});
+test('comissão: sem regra vigente não há percentual', () => {
+  const regras = [{ valid_from: '2026-01-01', valid_until: '2026-06-30', percentual: 3 }, { valid_from: '2026-07-01', valid_until: null, percentual: '5.5' }];
+  assert.equal(percentualVigente(regras, '2026-05-01'), 3);
+  assert.equal(percentualVigente(regras, '2026-12-11'), 5.5);
+  assert.equal(percentualVigente(regras, '2025-12-31'), null);
+  assert.equal(percentualVigente(undefined, '2026-12-11'), null);
+  assert.equal(lerPercentual('5,50'), 5.5);
+  assert.equal(rotuloPercentual(null), 'Sem regra');
+  assert.equal(rotuloPercentual(5.5), '5,5%');
 });
 
 test('produto com variações usa a soma delas', () => {

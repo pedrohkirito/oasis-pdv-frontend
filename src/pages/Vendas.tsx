@@ -38,6 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserRole } from '@/hooks/useUserRole';
 import { api, mensagemParaUsuario } from '@/lib/api';
+import { descontoDoItem, totalDaVenda, totalMudou } from '@/lib/contrato';
 import { resolveClienteId } from '@/lib/clienteResolver';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useImpressora } from '@/hooks/useImpressora';
@@ -143,6 +144,7 @@ const getMetodoIcon = (metodo: string) => {
       return <ShoppingCart className="h-4 w-4" />;
   }
 };
+const AVISO_TOTAL_BLOQUEADO = 'Só administradores podem alterar o total de uma venda salva. Volte os itens e descontos ao valor original ou peça a um administrador.';
 const AVISO_SO_SERVICOS = 'Esta venda só tem serviços. A NFC-e cobre apenas produtos; serviços exigem NFS-e, que ainda não é emitida pelo sistema.';
 interface VendasProps {
   autoOpenNova?: boolean;
@@ -160,6 +162,8 @@ const Vendas = ({ autoOpenNova = false }: VendasProps) => {
   const isAdmin = role === 'admin' || role === 'manager' || role === 'seller';
   const podeCriar = pode('vendas', 'create');
   const podeEditar = pode('vendas', 'edit');
+  // Regra do servidor: gerente e vendedor não mudam total nem vendedor de venda salva.
+  const podeMudarTotalEVendedor = role === 'admin';
   const podeExcluir = pode('vendas', 'delete');
   // Nota e operação são do dia a dia de quem vende; só fica de fora quem apenas consulta.
   const podeOperar = podeCriar || podeEditar;
@@ -226,6 +230,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   // Itens digitados à mão no orçamento não viram sale_item, mas estão no bruto da venda
   // (sale.gross_amount). O valor é fixado ao abrir a edição para não sumir do total.
   const [editAvulso, setEditAvulso] = useState(0);
+  const [editTotalInicial, setEditTotalInicial] = useState(0);
   // O que esta venda já tirou do estoque: volta ao saldo quando a edição é salva.
   const [editBaixado, setEditBaixado] = useState<Record<string, number>>({});
   const [aVariar, setAVariar] = useState<{ produto: Produto; variacoes: VariacaoVenda[] } | null>(null);
@@ -645,6 +650,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const editDescontoGeralReais = editDescontoTipo === 'percentual'
     ? editValorTotalItens * (editVenda.desconto || 0) / 100
     : editVenda.desconto || 0;
+  const totalBloqueado = !podeMudarTotalEVendedor
+    && totalMudou(editTotalInicial, totalDaVenda(editItensVenda, editAvulso, editVenda.desconto || 0, editDescontoTipo));
 
   // Adicionar item à edição
   const novaLinhaEdit = (produto: Produto, precoUnitario: number, options: RetratoServico | null): ItemVenda => ({
@@ -812,7 +819,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       : Number(venda.amount) + Number(venda.discount || 0);
     const brutoItens = rawItens.reduce((sum: number, item: any) =>
       sum + Number(item.quantity) * Number(item.unit_price), 0);
-    setEditAvulso(Math.max(0, centavos(brutoVenda - brutoItens)));
+    const avulso = Math.max(0, centavos(brutoVenda - brutoItens));
+    setEditAvulso(avulso);
     setEditItensIniciais(JSON.stringify(rawItens.map((item: any) => [item.product_id, item.variant_id ?? null, Number(item.quantity)])));
 
     setEditBaixado(quantidadesPorChave(rawItens.map((item: any) => ({
@@ -869,8 +877,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         };
       });
       setEditItensVenda(itensComNomes);
+      setEditTotalInicial(totalDaVenda(itensComNomes, avulso, generalDesconto));
     } else {
       setEditItensVenda([]);
+      setEditTotalInicial(totalDaVenda([], avulso, generalDesconto));
     }
     setEditDialogOpen(true);
   };
@@ -881,6 +891,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         description: "Preencha todos os campos obrigatórios",
         variant: "destructive"
       });
+      return;
+    }
+    if (totalBloqueado) {
+      toast({ title: 'O total da venda mudou', description: AVISO_TOTAL_BLOQUEADO, variant: 'destructive' });
       return;
     }
     // Com avulsos, o resumo original tem os nomes deles (que não estão em sale_item): só é
@@ -932,13 +946,20 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       sold_on: format(editDataVenda, 'yyyy-MM-dd'),
       notes: editVenda.observacoes || null,
       seller: editVenda.vendedor || null,
-      seller_id: vendedores.find(v => v.name === editVenda.vendedor)?.id || editingVenda.seller_id || null
+      seller_id: vendedores.find(v => v.name === editVenda.vendedor)?.id || editingVenda.seller_id || null,
+      // Reenvia o que estava salvo, para um arredondamento ou homônimo não virar recusa do servidor.
+      ...(podeMudarTotalEVendedor ? {} : {
+        amount: editingVenda.amount,
+        final_amount: editingVenda.final_amount,
+        seller: editingVenda.seller,
+        seller_id: editingVenda.seller_id,
+      }),
     } as any).eq('id', editingVenda.id);
 
     if (error) {
       toast({
-        title: "Erro",
-        description: "Erro ao atualizar venda",
+        title: "Venda não atualizada",
+        description: mensagemParaUsuario(error, "Não foi possível salvar as alterações. Tente de novo."),
         variant: "destructive"
       });
       return;
@@ -2379,11 +2400,9 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                   </div>
                   <ResumoContrato
                     valorVenda={editValorTotalItens - editDescontoGeralReais}
-                    descontoGeral={editDescontoGeralReais}
+                    antesDoGeral={editValorTotalItens}
                     itens={editItensVenda.map(item => ({
-                      liquido: item.subtotal - (item.discount_kind === 'percentual'
-                        ? item.subtotal * (Math.min(item.desconto, 100) / 100)
-                        : Math.min(item.desconto, item.subtotal)),
+                      liquido: item.subtotal - descontoDoItem(item),
                       periodos: item.recurrence_periods,
                     }))}
                   />
@@ -2464,7 +2483,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               </div>}
             <div className="grid gap-2">
               <Label>Vendedor</Label>
-              <Select value={editVenda.vendedor} onValueChange={value => setEditVenda({
+              <Select value={editVenda.vendedor} disabled={!podeMudarTotalEVendedor} onValueChange={value => setEditVenda({
                 ...editVenda,
                 vendedor: value
               })}>
@@ -2481,6 +2500,9 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                   )}
                 </SelectContent>
               </Select>
+              {!podeMudarTotalEVendedor && (
+                <p className="text-xs text-muted-foreground">Só administradores podem trocar o vendedor de uma venda salva.</p>
+              )}
             </div>
             <div className="grid gap-2">
               <Label htmlFor="edit-observacoes">Observações</Label>
@@ -2490,9 +2512,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               })} />
             </div>
           </div>
+          {totalBloqueado && <p role="alert" className="text-sm text-destructive">{AVISO_TOTAL_BLOQUEADO}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSalvarEdicao}>Salvar</Button>
+            <Button onClick={handleSalvarEdicao} disabled={totalBloqueado}>Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>

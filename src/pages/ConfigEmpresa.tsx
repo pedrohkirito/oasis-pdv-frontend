@@ -65,7 +65,7 @@ export default function ConfigEmpresa() {
                   <span className="flex items-center gap-2">
                     <span
                       className={cn('h-4 w-4 rounded-full border-2 shrink-0', ativo ? 'border-primary' : 'border-muted-foreground/40')}
-                      style={ativo ? { boxShadow: 'inset 0 0 0 3px white', background: '#8E5FCF' } : undefined}
+                      style={ativo ? { boxShadow: 'inset 0 0 0 3px white', background: 'var(--acao)' } : undefined}
                     />
                     <span className="font-semibold text-sm">{opcao.label}</span>
                   </span>
@@ -78,7 +78,7 @@ export default function ConfigEmpresa() {
             onClick={salvar}
             disabled={saving || !ramo || ramo === salvo}
             className="self-end px-5 py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50"
-            style={{ background: 'linear-gradient(135deg, #47118F, #8E5FCF)' }}
+            style={{ background: 'var(--acao)' }}
           >
             {saving ? 'Salvando...' : 'Salvar'}
           </button>

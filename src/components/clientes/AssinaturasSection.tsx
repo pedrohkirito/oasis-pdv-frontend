@@ -117,7 +117,7 @@ export function AssinaturasSection({ clienteId, permissoes, clienteTemDocumento,
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold" style={{ color: '#47118F' }}>{brl(a.valorPorPeriodo)}</p>
+                  <p className="font-bold" style={{ color: 'var(--titulo)' }}>{brl(a.valorPorPeriodo)}</p>
                   <p className="text-xs text-muted-foreground">por período</p>
                 </div>
               </div>

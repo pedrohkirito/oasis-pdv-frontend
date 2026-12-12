@@ -30,7 +30,7 @@ function CompraLinha({ compra }: { compra: Compra }) {
         <span className="text-right sm:text-left text-xs text-muted-foreground">
           {compra.desconto > 0 ? `Desconto ${brl(compra.desconto)}` : 'Sem desconto'}
         </span>
-        <span className="text-right font-bold" style={{ color: '#47118F' }}>{brl(compra.valorTotal)}</span>
+        <span className="text-right font-bold" style={{ color: 'var(--titulo)' }}>{brl(compra.valorTotal)}</span>
         <ChevronDown className={cn('hidden sm:block h-4 w-4 text-muted-foreground transition-transform', aberta && 'rotate-180')} />
       </button>
       {aberta && (

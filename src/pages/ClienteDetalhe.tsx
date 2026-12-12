@@ -30,7 +30,7 @@ function Kpi({ label, valor }: { label: string; valor: string }) {
   return (
     <div className="rounded-xl border bg-background/60 px-4 py-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-lg font-bold mt-0.5" style={{ color: '#47118F', fontFamily: 'Gilroy' }}>{valor}</p>
+      <p className="text-lg font-bold mt-0.5" style={{ color: 'var(--titulo)', fontFamily: 'Gilroy' }}>{valor}</p>
     </div>
   );
 }
@@ -92,7 +92,7 @@ export default function ClienteDetalhe() {
                 <div className="flex items-center gap-4 min-w-0">
                   <div style={{
                     width: '56px', height: '56px', borderRadius: '16px', flexShrink: 0,
-                    background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: 'white',
+                    background: 'var(--acao)', color: 'white',
                     fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.5rem',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
@@ -102,8 +102,7 @@ export default function ClienteDetalhe() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h1 style={{
                         fontSize: '1.75rem', fontWeight: 700, fontFamily: 'Gilroy', lineHeight: 1.2,
-                        background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-                        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+                        color: 'var(--titulo)',
                       }} className="truncate">
                         {c.nome}
                       </h1>
@@ -120,7 +119,7 @@ export default function ClienteDetalhe() {
                   </div>
                 </div>
                 {dados.permissoes.editarCliente && (
-                  <Button onClick={() => setEditando(true)} className="rounded-xl" style={{ background: 'linear-gradient(135deg, #47118F, #8E5FCF)' }}>
+                  <Button onClick={() => setEditando(true)} className="rounded-xl text-white" style={{ background: 'var(--acao)' }}>
                     <Edit className="h-4 w-4 mr-2" /> Editar cliente
                   </Button>
                 )}

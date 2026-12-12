@@ -24,7 +24,7 @@ export function SecaoCliente({
         <div className="flex items-center gap-3">
           <span
             className="flex h-9 w-9 items-center justify-center rounded-xl text-white shrink-0"
-            style={{ background: 'linear-gradient(135deg, #8E5FCF, #47118F)' }}
+            style={{ background: 'var(--acao)' }}
           >
             <Icon className="h-[18px] w-[18px]" />
           </span>

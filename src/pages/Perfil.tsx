@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect } from 'react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
@@ -188,8 +189,7 @@ export default function Perfil() {
     <>
       <div className="p-4 md:p-6 space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Meu Perfil</h1>
-          <p className="text-muted-foreground">Gerencie suas informações pessoais</p>
+          <PageHeader title="Meu perfil" subtitle="Gerencie suas informações pessoais" />
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
@@ -198,7 +198,7 @@ export default function Perfil() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Informações Pessoais
+                Informações pessoais
               </CardTitle>
               <CardDescription>Atualize sua foto e name</CardDescription>
             </CardHeader>
@@ -281,7 +281,7 @@ export default function Perfil() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Lock className="h-5 w-5" />
-                Alterar Senha
+                Alterar senha
               </CardTitle>
               <CardDescription>Defina uma nova senha ou receba um link por e-mail</CardDescription>
             </CardHeader>

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -43,7 +44,7 @@ export default function Operacoes() {
     setActions(
       <Button size="sm" onClick={() => setNovaDialogOpen(true)} className="gap-2">
         <Plus className="h-4 w-4" />
-        Nova Operação
+        Nova operação
       </Button>
     );
     return () => setActions(null);
@@ -106,15 +107,7 @@ export default function Operacoes() {
       <div style={{ position: 'relative', zIndex: 1, padding: '32px' }}>
         {/* Header */}
         <div style={{ marginBottom: 28 }}>
-          <p style={{ fontSize: 12, color: '#8E5FCF', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>
-            PDV • Operações
-          </p>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--titulo)', margin: 0, lineHeight: 1.2 }}>
-            Operações
-          </h1>
-          <p style={{ fontSize: 14, color: '#6B7280', marginTop: 4 }}>
-            Acompanhamento de entregas, montagens e encomendas
-          </p>
+          <PageHeader title="Operações" subtitle="Acompanhamento de entregas, montagens e encomendas" />
         </div>
 
         {/* Stats */}

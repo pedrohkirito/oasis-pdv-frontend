@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -431,18 +432,18 @@ const Metas = () => {
     const fim = format(endOfMonth(new Date()), 'yyyy-MM-dd')
     const metaMensal = (metas as any[]).find(m => m.kind === 'loja' && m.periodo === 'mensal')
 
-    api.from('sale').select('valor, created_at')
+    api.from('sale').select('amount, final_amount, sold_on')
       .eq('company_id', companyId)
-      .gte('created_at', ini + 'T00:00:00')
-      .lte('created_at', fim + 'T23:59:59')
+      .gte('sold_on', ini)
+      .lte('sold_on', fim)
       .then(({ data }) => {
         const dias = eachDayOfInterval({ start: startOfMonth(new Date()), end: new Date() })
         const diasNoMes = endOfMonth(new Date()).getDate()
         let acumulado = 0
         const grafico = dias.map(dia => {
           const dStr = format(dia, 'yyyy-MM-dd')
-          const vendasDia = (data || []).filter((v: any) => v.created_at?.startsWith(dStr))
-          acumulado += vendasDia.reduce((acc: number, v: any) => acc + (v.valor || 0), 0)
+          const vendasDia = (data || []).filter((v: any) => v.sold_on?.startsWith(dStr))
+          acumulado += vendasDia.reduce((acc: number, v: any) => acc + Number(v.final_amount ?? v.amount ?? 0), 0)
           const metaProporcional = metaMensal
             ? (metaMensal.valor / diasNoMes) * (dia.getDate())
             : null
@@ -517,15 +518,7 @@ const Metas = () => {
           {/* Header */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
             <div>
-              <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
-                Oasis › Metas de Vendas
-              </p>
-              <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
-                Metas de Vendas
-              </h1>
-              <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
-                Configure e acompanhe as metas da sua loja
-              </p>
+              <PageHeader title="Metas de vendas" subtitle="Configure e acompanhe as metas da sua loja" />
             </div>
             <button
               onClick={() => setNovaOpen(true)}

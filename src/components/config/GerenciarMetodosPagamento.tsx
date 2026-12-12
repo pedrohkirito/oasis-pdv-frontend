@@ -143,7 +143,7 @@ export default function GerenciarMetodosPagamento({ onMetodosChange }: { onMetod
     <Card data-state="static">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          Métodos de Pagamento
+          Métodos de pagamento
         </CardTitle>
         <CardDescription>
           Cadastre, ative/desative ou exclua os métodos de pagamento disponíveis.

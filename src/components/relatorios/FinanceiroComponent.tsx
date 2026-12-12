@@ -8,6 +8,7 @@ import {
   TrendingUp, TrendingDown, Percent, Calculator, Lightbulb,
   AlertTriangle, CheckCircle, Info, ExternalLink, CalendarIcon,
 } from 'lucide-react';
+import { COLUNAS_TAXA, custoDaTaxa, escolherTaxa, lerTaxa } from '@/lib/taxas';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import {
@@ -105,10 +106,9 @@ function BarraIndicador({ valor, max = 100 }: { valor: number; max?: number }) {
 }
 
 // ─── Tipos internos ───────────────────────────────────────────────────────────
-interface VendaRow { final_amount: number; valor: number; gross_amount: number | null; desconto: number | null; sold_on: string; payment_method: string; }
+interface VendaRow { final_amount: number; valor: number; gross_amount: number | null; desconto: number | null; sold_on: string; payment_method: string; installments: number | null; cardBrand: string | null; }
 interface ContaPagarRow { valor: number; categoria: string | null; paid_on: string | null; due_on: string; status: string; }
 interface ContaReceberRow { id: string; customer_name: string | null; valor: number; received_amount: number; due_on: string; received_on: string | null; status: string; }
-interface TaxaRow { payment_method: string; fee_percent: number; parcelas: number; bandeira: string; }
 
 interface Dados {
   // KPIs
@@ -229,7 +229,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
       { data: taxas      },
       { data: comissoes  },
     ] = await Promise.all([
-      api.from('sale').select('final_amount,valor,gross_amount,desconto,sold_on,payment_method')
+      api.from('sale').select('final_amount,valor,gross_amount,desconto,sold_on,payment_method,installments,cardBrand')
         .eq('company_id', companyId).gte('sold_on', inicioStr).lte('sold_on', fimStr),
       api.from('sale').select('final_amount,valor')
         .eq('company_id', companyId).gte('sold_on', iniAntStr).lte('sold_on', fimAntStr),
@@ -241,8 +241,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
         .gte('paid_on', iniAntStr).lte('paid_on', fimAntStr),
       api.from('receivable').select('id,customer_name,valor,received_amount,due_on,received_on,status')
         .eq('company_id', companyId).order('due_on', { ascending: true }),
-      (api as any).from('payment_fee').select('payment_method,fee_percent,parcelas,bandeira')
-        .eq('company_id', companyId).eq('parcelas', 0),
+      api.from('payment_fee').select(COLUNAS_TAXA).eq('company_id', companyId),
       (api as any).from('commission').select('commission_amount,status').eq('company_id', companyId)
         .eq('status', 'pago').gte('created_at', inicioStr).lte('created_at', fimStr + 'T23:59:59'),
     ]);
@@ -252,7 +251,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
     const cps   = (contas     || []) as ContaPagarRow[];
     const cpsAnt= (contasAnt  || []) as { valor: number }[];
     const crs   = (receber    || []) as ContaReceberRow[];
-    const txs   = (taxas      || []) as TaxaRow[];
+    const txs   = ((taxas     || []) as Record<string, unknown>[]).map(lerTaxa);
     const cms   = (comissoes  || []) as { commission_amount: number }[];
 
     // ── KPIs ──────────────────────────────────────────────────────────────────
@@ -363,13 +362,19 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
 
     // ── Formas de pagamento ───────────────────────────────────────────────────
     const formaMap: Record<string, number> = {};
-    vs.forEach(v => { formaMap[v.payment_method] = (formaMap[v.payment_method] || 0) + (Number(v.final_amount) || 0); });
+    const custoMap: Record<string, number> = {};
+    vs.forEach(v => {
+      const valor = Number(v.final_amount) || 0;
+      // A taxa muda com a bandeira e as parcelas: o custo é somado venda a venda.
+      const parcelas = v.payment_method === 'Cartão de Crédito' && Number(v.installments) > 1 ? Number(v.installments) : 0;
+      formaMap[v.payment_method] = (formaMap[v.payment_method] || 0) + valor;
+      custoMap[v.payment_method] = (custoMap[v.payment_method] || 0) + custoDaTaxa(escolherTaxa(txs, v.payment_method, parcelas, v.cardBrand ?? ''), valor);
+    });
     const formas = Object.entries(formaMap)
       .sort((a,b) => b[1]-a[1])
       .map(([name, valor]) => {
-        const tx = txs.find(t => t.payment_method === name && t.parcelas === 0);
-        const taxaPerc = tx ? Number(tx.fee_percent) : 0;
-        return { name, valor, taxaPerc, custoTaxa: valor * taxaPerc / 100 };
+        const custoTaxa = custoMap[name] ?? 0;
+        return { name, valor, taxaPerc: valor > 0 ? (custoTaxa / valor) * 100 : 0, custoTaxa };
       });
 
     // ── Montar e gerar insights ───────────────────────────────────────────────

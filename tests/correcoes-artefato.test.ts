@@ -34,6 +34,11 @@ test('contrato: rateio com produto junto, linhas do mesmo serviço e períodos d
   // período 2: (33,33 + 66,67) x 0,9 = 90; período 3: 33,33 x 0,9 = 30.
   assert.deepEqual(r, { quantidade: 2, valorPeriodo: null, proximas: 120, total: 390 });
 });
+test('contrato: os centavos são arredondados uma vez por vencimento, não por item', () => {
+  // 3 x 33,33 com 10% de desconto: 89,991 -> 89,99 (por item daria 3 x 30,00 = 90,00).
+  const itens = [1, 2, 3].map(() => ({ liquido: 33.33, periodos: 2 }));
+  assert.equal(resumoContrato({ valorVenda: 89.991, antesDoGeral: 99.99, itens })?.proximas, 89.99);
+});
 test('total da venda na edição', () => {
   const itens = [{ subtotal: 100, desconto: 10, discount_kind: 'percentual' as const }, { subtotal: 50, desconto: 5, discount_kind: 'amount' as const }];
   assert.equal(totalDaVenda(itens, 20, 5), 150);

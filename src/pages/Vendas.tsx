@@ -1,7 +1,9 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { brutoDaConta } from '@/lib/contas-receber';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -47,13 +49,16 @@ import { registrarErro } from '@/lib/logSeguro';
 import { KANBAN_COLUMNS, KanbanStatus } from '@/hooks/useOperacoes';
 import { Switch } from '@/components/ui/switch';
 import { ChevronDown, Wrench, Repeat } from 'lucide-react';
-import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos';
+import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos';
 import { buscarOpcoes } from '@/lib/opcoes-servico';
 import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico';
 import { useFormasPagamento } from '@/hooks/useFormasPagamento';
 import { comValoresAtuais } from '@/lib/formas-pagamento';
 import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
+import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem';
+import { usePrimeiroVencimento } from '@/hooks/usePrimeiroVencimento';
+import { agendaDoItem, semFim, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 import { VendaDetailAccordion } from '@/components/vendas/VendaDetailAccordion';
 interface Venda {
@@ -97,6 +102,7 @@ interface Produto {
   tipo?: string;
   recorrente?: boolean;
   recurrence_kind?: string | null;
+  recurrence_rule?: RegraRecorrencia | null;
 }
 interface ItemVenda {
   /** Chave própria na edição: o mesmo serviço pode aparecer com configurações diferentes. */
@@ -114,6 +120,8 @@ interface ItemVenda {
   observacao: string;
   obs_aberta: boolean;
   recurrence_periods?: number | null;
+  recurrence_kind?: string | null;
+  recurrence_rule?: RegraRecorrencia | null;
 }
 interface Cliente {
   id: string;
@@ -622,7 +630,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     const {
       data,
       error
-    } = await api.from('product').select('id, name, code, price, stock, active, category, has_variants, kind, recurring, recurrence_kind').eq('active', true).eq('company_id', companyId).order('name', {
+    } = await api.from('product').select('id, name, code, price, stock, active, category, has_variants, kind, recurring, recurrence_kind, recurrence_rule').eq('active', true).eq('company_id', companyId).order('name', {
       ascending: true
     });
     if (!error) {
@@ -649,6 +657,13 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   const editDescontoGeralReais = editDescontoTipo === 'percentual'
     ? editValorTotalItens * (editVenda.desconto || 0) / 100
     : editVenda.desconto || 0;
+  // A repetição conta a partir do 1º vencimento, que depende da forma de pagamento.
+  const inicioCobrancasEdit = usePrimeiroVencimento(
+    companyId,
+    format(editDataVenda ?? new Date(), 'yyyy-MM-dd'),
+    editVenda.payment_method,
+    editingVenda?.cardBrand ?? '',
+  );
   const totalBloqueado = !podeMudarTotalEVendedor
     && totalMudou(editTotalInicial, totalDaVenda(editItensVenda, editAvulso, editVenda.desconto || 0, editDescontoTipo));
 
@@ -665,6 +680,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     discount_kind: 'percentual',
     observacao: '',
     obs_aberta: false,
+    recurrence_kind: produto.recorrente ? produto.recurrence_kind : null,
+    recurrence_rule: isServico(produto) && produto.recorrente ? produto.recurrence_rule ?? null : null,
     recurrence_periods: isServico(produto) && produto.recorrente
       ? PERIODOS_PADRAO[produto.recurrence_kind as RecorrenciaTipo] ?? 1
       : null,
@@ -801,7 +818,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
 
     const itensRes = await api
       .from('sale_item')
-      .select('product_id, variant_id, quantity, unit_price, unit_cost, subtotal, discount, discount_kind, note, recurrence_periods, options')
+      .select('product_id, variant_id, quantity, unit_price, unit_cost, subtotal, discount, discount_kind, note, recurrence_periods, recurrence_rule, options')
       .eq('sale_id', venda.id);
     if (itensRes.error) {
       // Abrir sem os itens e salvar apagaria a venda.
@@ -873,6 +890,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           observacao: item.note || '',
           obs_aberta: false,
           recurrence_periods: item.recurrence_periods != null ? Number(item.recurrence_periods) : null,
+          recurrence_rule: item.recurrence_rule ?? null,
+          recurrence_kind: produto?.recurrence_kind ?? null,
         };
       });
       setEditItensVenda(itensComNomes);
@@ -884,6 +903,13 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     setEditDialogOpen(true);
   };
   const handleSalvarEdicao = async () => {
+    const erroRecorrencia = editItensVenda
+      .map(item => (item.recurrence_rule ? validarRegra(item.recurrence_rule, inicioCobrancasEdit) : null))
+      .find(Boolean);
+    if (erroRecorrencia) {
+      toast({ title: 'Confira a repetição', description: erroRecorrencia, variant: 'destructive' });
+      return;
+    }
     if (!editingVenda || !editVenda.customer_name || !editVenda.payment_method || !editDataVenda || !user) {
       toast({
         title: "Erro",
@@ -925,7 +951,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     // total vira uma conta nova só com a diferença. Guardamos as que já existem para
     // avisar só da que nascer agora.
     const contasDiferenca = async () => {
-      const { data } = await api.from('receivable').select('id, description, amount').eq('sale_id', editingVenda.id);
+      const { data } = await api.from('receivable').select('id, description, amount, gross_amount').eq('sale_id', editingVenda.id);
       return ((data ?? []) as any[]).filter(c => String(c.description ?? c.descricao ?? '').endsWith('- diferença'));
     };
     const idsDiferencaAntes = new Set((await contasDiferenca()).map(c => c.id));
@@ -995,7 +1021,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           note: item.observacao || null,
           unit_cost: item.unit_cost ?? null,
           options: item.options ?? null,
-          recurrence_periods: item.recurrence_periods ?? null,
+          recurrence_periods: semFim(item.recurrence_rule) ? null : item.recurrence_rule
+            ? agendaDoItem(item, inicioCobrancasEdit).periodos
+            : item.recurrence_periods ?? null,
+          recurrence_rule: item.recurrence_rule ?? null,
         };
       });
       const { error: insertError } = await api.from('sale_item').insert(itensParaInserir);
@@ -1055,7 +1084,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     toast({
       title: "Venda atualizada",
       description: novaDiferenca
-        ? `A venda já tinha recebimento, então a diferença de ${formatCurrency(Number(novaDiferenca.amount ?? novaDiferenca.valor))} virou uma conta a receber nova, com vencimento hoje.`
+        ? `A venda já tinha recebimento, então a diferença de ${formatCurrency(brutoDaConta(novaDiferenca))} virou uma conta a receber nova, com vencimento hoje.`
         : "As alterações foram salvas.",
     });
   };
@@ -1583,18 +1612,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         {/* Oasis Header */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: '6px' }}>
-              Oasis › Vendas
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              color: 'var(--titulo)', lineHeight: 1.2,
-            }}>
-              Vendas
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: '4px' }}>
-              Histórico e gestão de vendas
-            </p>
+            <PageHeader title="Vendas" subtitle="Histórico e gestão de vendas" />
           </div>
           <div className="flex items-center shrink-0">
             {podeCriar && (
@@ -1613,7 +1631,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                 onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
               >
                 <Plus className="h-4 w-4" />
-                Nova Venda
+                Nova venda
               </button>
             )}
             <NovaVendaDialog
@@ -2231,7 +2249,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               </div>
 
               {(editItensVenda.length > 0 || editAvulso > 0) && (
-                <div className="border rounded-lg overflow-hidden" style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                <div className="border rounded-lg overflow-hidden" style={{ maxHeight: 'min(560px, 60vh)', overflowY: 'auto' }}>
                   {editItensVenda.map(item => {
                     const discValor = item.discount_kind === 'percentual'
                       ? item.subtotal * (item.desconto / 100)
@@ -2260,19 +2278,15 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                             )}
                             {(() => {
                               const prod = produtos.find(p => p.id === item.product_id);
-                              if (!isServico(prod) || !prod?.recorrente) return null;
+                              // Item com regra gravada aparece mesmo que o cadastro tenha deixado de ser recorrente.
+                              if (!item.recurrence_rule && (!isServico(prod) || !prod?.recorrente)) return null;
                               return (
-                                <label className="flex flex-wrap items-center gap-1.5 whitespace-nowrap text-xs text-sky-700 mt-1">
-                                  <Repeat className="h-3 w-3" />
-                                  Cobrar por
-                                  <input
-                                    type="number" min={1} max={120}
-                                    value={item.recurrence_periods ?? 1}
-                                    onChange={e => updateEditItemField(item.linha!, { recurrence_periods: Math.max(1, Math.min(120, parseInt(e.target.value) || 1)) })}
-                                    style={{ width: '52px', border: '1px solid rgba(14,165,233,0.4)', borderRadius: '6px', padding: '1px 4px', textAlign: 'center' }}
-                                  />
-                                  períodos ({labelRecorrencia(prod.recurrence_kind).toLowerCase()})
-                                </label>
+                                <RecorrenciaItem
+                                  item={{ ...item, recurrence_kind: prod?.recurrence_kind }}
+                                  inicio={inicioCobrancasEdit}
+                                  regraDoCadastro={prod?.recurrence_rule}
+                                  onChange={parte => updateEditItemField(item.linha!, parte)}
+                                />
                               );
                             })()}
                           </div>
@@ -2391,7 +2405,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                     antesDoGeral={editValorTotalItens}
                     itens={editItensVenda.map(item => ({
                       liquido: item.subtotal - descontoDoItem(item),
-                      periodos: item.recurrence_periods,
+                      ...agendaDoItem(item, inicioCobrancasEdit),
                     }))}
                   />
                 </div>
@@ -2543,7 +2557,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               disabled={motivoCancelamento.trim().length < 15}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Confirmar Cancelamento
+              Confirmar cancelamento
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -2597,7 +2611,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5" />
-              Criar Operação
+              Criar operação
             </DialogTitle>
           </DialogHeader>
           {vendaParaOperacao && (
@@ -2645,7 +2659,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                   disabled={!operacaoManualStatus || criandoOperacao}
                 >
                   {criandoOperacao ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <ClipboardList className="h-4 w-4 mr-2" />}
-                  Criar Operação
+                  Criar operação
                 </Button>
               </div>
             </div>

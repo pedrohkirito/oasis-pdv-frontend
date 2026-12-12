@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -127,14 +128,14 @@ function WidgetSaudeFinanceira() {
   return (
     <div className="space-y-3">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-        Saúde Financeira
+        Saúde financeira
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Card 1 — Resultado Operacional */}
         <div className="liquid-glass-white p-5 flex flex-col gap-3">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Resultado Operacional
+            Resultado operacional
           </p>
           <p className={`text-2xl font-bold ${(visao?.saldoOperacional || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
             {fmtBRL2(visao?.saldoOperacional || 0)}
@@ -672,18 +673,7 @@ const Index = () => {
             className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
           >
             <div>
-              <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: '6px' }}>
-                Painel
-              </p>
-              <h1 style={{
-                fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-                color: 'var(--titulo)', lineHeight: 1.2,
-              }}>
-                {saudacao}
-              </h1>
-              <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: '4px' }}>
-                Visão geral do seu negócio
-              </p>
+              <PageHeader title={saudacao} subtitle="Visão geral do seu negócio" />
             </div>
 
           </motion.div>
@@ -924,7 +914,7 @@ const Index = () => {
                     }}>
                       <ClipboardList size={14} color="white" strokeWidth={1.5} />
                     </div>
-                    Operações Pendentes
+                    Operações pendentes
                   </CardTitle>
                   <p className="text-xs text-text-secondary">Entregas e montagens em aberto</p>
                 </CardHeader>
@@ -993,7 +983,7 @@ const Index = () => {
                       }}>
                         <AlertCircle size={14} color="white" strokeWidth={1.5} />
                       </div>
-                      Contas Vencendo
+                      Contas vencendo
                     </CardTitle>
                     <p className="text-xs text-text-secondary">Próximos 7 dias</p>
                   </CardHeader>
@@ -1118,7 +1108,7 @@ const Index = () => {
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-base font-semibold">Vendas Recentes</CardTitle>
+                  <CardTitle className="text-base font-semibold">Vendas recentes</CardTitle>
                   <p className="text-xs text-text-secondary mt-0.5">
                     {isRestrito
                       ? `${vendasExibidas.length} suas vendas`

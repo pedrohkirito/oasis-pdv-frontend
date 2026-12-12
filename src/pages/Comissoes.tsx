@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar } from '@/components/ui/calendar';
@@ -554,19 +555,7 @@ const Comissoes = () => {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <p style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500, marginBottom: 4, fontFamily: 'Gilroy, sans-serif' }}>
-              Oasis › Comissões
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, margin: '0 0 4px 0',
-              fontFamily: 'Gilroy, sans-serif',
-              color: 'var(--titulo)',
-            }}>
-              {isAdmin ? 'Comissões' : 'Minhas Comissões'}
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-              {isAdmin ? 'Controle de comissões por vendedora' : 'Acompanhe suas vendas e comissões'}
-            </p>
+            <PageHeader title={isAdmin ? 'Comissões' : 'Minhas comissões'} subtitle={isAdmin ? 'Controle de comissões por vendedora' : 'Acompanhe suas vendas e comissões'} />
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -583,7 +572,7 @@ const Comissoes = () => {
                 }}
               >
                 <Target style={{ width: 14, height: 14 }} />
-                Configurar Metas
+                Configurar metas
               </button>
             )}
 
@@ -701,7 +690,7 @@ const Comissoes = () => {
               fontFamily: 'Gilroy, sans-serif', color: '#1F2937',
             }}>
               <Target style={{ width: 18, height: 18, color: '#8E5FCF' }} />
-              Metas do Mês
+              Metas do mês
             </h2>
             <div style={{
               display: 'grid',
@@ -750,7 +739,7 @@ const Comissoes = () => {
                 <TrendingUp style={{ width: 16, height: 16, color: '#fff' }} />
               </div>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-                Evolução de Comissões
+                Evolução de comissões
               </h3>
             </div>
             <div style={{ padding: '20px 24px', height: 280 }}>
@@ -801,7 +790,7 @@ const Comissoes = () => {
                   <Award style={{ width: 16, height: 16, color: '#fff' }} />
                 </div>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-                  Ranking do Período
+                  Ranking do período
                 </h3>
               </div>
               <span style={{
@@ -972,7 +961,7 @@ const Comissoes = () => {
                   Data
                 </span>
                 <span style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 600, fontFamily: 'Gilroy, sans-serif', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>
-                  Valor Venda
+                  Valor venda
                 </span>
                 <span style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 600, fontFamily: 'Gilroy, sans-serif', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'center' }}>
                   %

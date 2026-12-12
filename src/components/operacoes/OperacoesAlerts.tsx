@@ -42,7 +42,7 @@ export function OperacoesAlerts({ operacoes }: OperacoesAlertsProps) {
       items.push({
         type: 'destructive',
         icon: AlertTriangle,
-        message: `${atrasadas.length} operação(ões) com data prevista vencida: ${atrasadas.slice(0, 3).map(o => o.customer_name).join(', ')}${atrasadas.length > 3 ? '...' : ''}`,
+        message: `${atrasadas.length} ${atrasadas.length === 1 ? 'operação' : 'operações'} com data prevista vencida: ${atrasadas.slice(0, 3).map(o => o.customer_name).join(', ')}${atrasadas.length > 3 ? '...' : ''}`,
       });
     }
 
@@ -57,7 +57,7 @@ export function OperacoesAlerts({ operacoes }: OperacoesAlertsProps) {
       items.push({
         type: 'info',
         icon: CalendarCheck,
-        message: `${hojeTomorrow.length} entrega(s) programada(s) para hoje/amanhã: ${hojeTomorrow.slice(0, 3).map(o => o.customer_name).join(', ')}`,
+        message: `${hojeTomorrow.length} ${hojeTomorrow.length === 1 ? 'entrega programada' : 'entregas programadas'} para hoje/amanhã: ${hojeTomorrow.slice(0, 3).map(o => o.customer_name).join(', ')}`,
       });
     }
 
@@ -70,7 +70,7 @@ export function OperacoesAlerts({ operacoes }: OperacoesAlertsProps) {
       items.push({
         type: 'warning',
         icon: Clock,
-        message: `${paradas.length} operação(ões) sem atualização há mais de 5 dias`,
+        message: `${paradas.length} ${paradas.length === 1 ? 'operação' : 'operações'} sem atualização há mais de 5 dias`,
       });
     }
 

@@ -20,6 +20,7 @@ export const PERIODOS_PADRAO: Record<RecorrenciaTipo, number> = {
 };
 
 export function labelRecorrencia(tipo: string | null | undefined): string {
+  if (tipo === 'personalizado') return 'Personalizada';
   return RECORRENCIA_OPCOES.find((o) => o.value === tipo)?.label ?? 'Avulso';
 }
 
@@ -29,6 +30,7 @@ export function sufixoRecorrencia(item: {
   recurrence_kind?: string | null;
 }): string {
   if (!item.recurring) return '';
+  if (item.recurrence_kind === 'personalizado') return '/cobrança';
   return RECORRENCIA_OPCOES.find((o) => o.value === item.recurrence_kind)?.sufixo ?? '';
 }
 

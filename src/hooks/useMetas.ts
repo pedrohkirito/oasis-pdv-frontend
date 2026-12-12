@@ -24,7 +24,7 @@ export function useMetas() {
   const criarMeta = async (meta: any) => {
     const { data, error } = await (api
       .from('metas' as any)
-      .insert({ ...meta, company_id: companyId }) as any)
+      .insert({ ...meta, company_id: companyId, active: true }) as any)
       .select().single()
     if (!error) buscarMetas()
     return { data, error }

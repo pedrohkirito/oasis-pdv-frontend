@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState } from 'react';
 import {
   Printer, Wifi, WifiOff, AlertTriangle, CheckCircle2,
@@ -97,7 +98,7 @@ export default function ConfigImpressora() {
     const ok = await conectar();
     setLoadingConectar(false);
     if (ok) {
-      toast({ title: 'QZ Tray conectado!', description: `${impressoras.length} impressora(s) encontrada(s).` });
+      toast({ title: 'QZ Tray conectado!', description: `${impressoras.length} ${impressoras.length === 1 ? 'impressora encontrada' : 'impressoras encontradas'}.` });
     } else {
       toast({ title: 'Falha na conexão', description: erro ?? 'Verifique se o QZ Tray está instalado e em execução.', variant: 'destructive' });
     }
@@ -134,19 +135,7 @@ export default function ConfigImpressora() {
 
         {/* ── Header ───────────────────────────────────────────────────────── */}
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Printer size={20} color="#fff" />
-            </div>
-            <div>
-              <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--titulo)', margin: 0 }}>
-                Impressora Térmica
-              </h1>
-              <p style={{ color: '#6B7280', fontSize: '0.875rem', margin: 0 }}>
-                Configure a integração com QZ Tray para impressão automática de cupons e DANFE NFC-e
-              </p>
-            </div>
-          </div>
+          <PageHeader title="Impressora térmica" subtitle="Configure a integração com QZ Tray para impressão automática de cupons e DANFE NFC-e" />
         </div>
 
         {/* ── Alerta QZ Tray ────────────────────────────────────────────────── */}

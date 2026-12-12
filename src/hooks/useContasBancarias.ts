@@ -67,7 +67,7 @@ export function useContasBancarias() {
 
     const { data, error } = await (api
       .from('contas_bancarias' as any)
-      .insert({ ...conta, company_id: companyId } as any) as any)
+      .insert({ ...conta, company_id: companyId, active: true } as any) as any)
       .select().single()
 
     if (!error) buscarContas()

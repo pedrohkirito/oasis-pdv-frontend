@@ -12,25 +12,31 @@ import { api } from '@/lib/api'
 import { useEmpresa } from '@/hooks/useEmpresa'
 import { addDays, format, differenceInDays, parseISO } from 'date-fns'
 import { toast } from '@/hooks/use-toast'
+import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem'
+import { descreverRegra, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia'
 import { isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos'
 import { buscarOpcoes } from '@/lib/opcoes-servico'
+import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao'
 import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Cliente { id: string; name: string; phone: string | null; email: string | null }
-interface Produto  { id: string; name: string; price: number; stock: number | null; code: string | null; kind?: string; recurring?: boolean; recurrence_kind?: string | null }
+interface Produto  { id: string; name: string; price: number; stock: number | null; code: string | null; kind?: string; recurring?: boolean; recurrence_kind?: string | null; recurrence_rule?: RegraRecorrencia | null; has_variants?: boolean | null }
 
 interface ItemOrcamento {
   _key: string
   product_id: string | null
   product_name: string
   variacao: string
+  /** Variação do cadastro: a conversão em venda baixa o estoque dela. */
+  variant_id: string | null
   quantidade: number
   unit_price: number
   item_discount: number
   total: number
   options: RetratoServico | null
+  recurrence_rule?: RegraRecorrencia | null
 }
 
 interface NovoOrcamentoDialogProps {
@@ -49,6 +55,7 @@ const novaLinha = (): ItemOrcamento => ({
   product_id: null,
   product_name: '',
   variacao: '',
+  variant_id: null,
   quantidade: 1,
   unit_price: 0,
   item_discount: 0,
@@ -78,6 +85,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
   const [itens,            setItens]            = useState<ItemOrcamento[]>([novaLinha()])
 
   const [aConfigurar, setAConfigurar] = useState<(ServicoAConfigurar & { key: string }) | null>(null)
+  const [aVariar, setAVariar] = useState<{ key: string; nome: string; preco: number; variacoes: VariacaoVenda[] } | null>(null)
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
 
@@ -92,7 +100,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
       const pageSize = 1000;
       let hasMore = true;
       while (hasMore) {
-        const { data } = await api.from('product').select('id, name, price, stock, code, kind, recurring, recurrence_kind').eq('company_id', companyId).eq('active', true).order('name').range(from, from + pageSize - 1);
+        const { data } = await api.from('product').select('id, name, price, stock, code, kind, recurring, recurrence_kind, recurrence_rule, has_variants').eq('company_id', companyId).eq('active', true).order('name').range(from, from + pageSize - 1);
         all = all.concat(data || []);
         hasMore = (data?.length || 0) === pageSize;
         from += pageSize;
@@ -129,10 +137,23 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
       product_name: p.name,
       unit_price: p.preco,
       options: null,
+      variant_id: null,
+      // O texto de uma variação escolhida antes não vale para o produto novo.
+      ...(itens.find(i => i._key === key)?.variant_id ? { variacao: '' } : {}),
+      recurrence_rule: isServico(p) && p.recurring ? p.recurrence_rule ?? null : null,
       // Serviço recorrente: a periodicidade vai para o PDF pela coluna de variação.
-      ...(isServico(p) && p.recorrente ? { variacao: `Cobrança ${labelRecorrencia(p.recurrence_kind).toLowerCase()}` } : {}),
+      ...(isServico(p) && p.recurring ? { variacao: p.recurrence_rule ? descreverRegra(p.recurrence_rule) : `Cobrança ${labelRecorrencia(p.recurrence_kind).toLowerCase()}` } : {}),
     })
-    if (!isServico(p)) return
+    if (!isServico(p)) {
+      if (!p.has_variants) return
+      try {
+        const variacoes = await buscarVariacoes(p.id)
+        if (variacoes.length > 0) setAVariar({ key, nome: p.name, preco: Number(p.price), variacoes })
+      } catch {
+        toast({ title: 'Erro ao carregar as variações do produto', variant: 'destructive' })
+      }
+      return
+    }
     try {
       const opcoes = await buscarOpcoes(p.id)
       if (opcoes.length > 0) setAConfigurar({ key, nome: p.name, preco: Number(p.price), opcoes })
@@ -162,6 +183,13 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
     const itensValidos = itens.filter(i => i.product_name.trim() || i.product_id)
     if (itensValidos.length === 0) return
 
+    // O orçamento ainda não tem 1º vencimento: a quantidade por data é conferida na venda.
+    const erroRecorrencia = itensValidos.map(i => (i.recurrence_rule ? validarRegra(i.recurrence_rule) : null)).find(Boolean)
+    if (erroRecorrencia) {
+      toast({ title: 'Confira a repetição', description: erroRecorrencia, variant: 'destructive' })
+      return
+    }
+
     setSalvando(true)
     const orcamento = {
       customer_id: customerId,
@@ -178,11 +206,13 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
       product_id: i.product_id,
       product_name: i.product_name,
       variacao: i.variacao || null,
+      variant_id: i.variant_id,
       quantidade: i.quantidade,
       unit_price: i.unit_price,
       item_discount: i.item_discount,
       total: i.total,
       options: i.options,
+      recurrence_rule: i.recurrence_rule ?? null,
     }))
 
     const { error } = await criarOrcamento(orcamento, itensPayload)
@@ -225,7 +255,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
             color: 'var(--titulo)',
             margin: 0,
           }}>
-            Novo Orçamento
+            Novo orçamento
           </h2>
         </div>
 
@@ -503,6 +533,20 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
           </div>
         </div>
       </DialogContent>
+      {aVariar && (
+        <SeletorVariacao
+          nome={aVariar.nome}
+          preco={aVariar.preco}
+          variacoes={aVariar.variacoes}
+          rotuloConfirmar="Adicionar ao orçamento"
+          permitirSemEstoque
+          onCancelar={() => setAVariar(null)}
+          onConfirmar={(v) => {
+            atualizarItem(aVariar.key, { variant_id: v.id, variacao: rotuloVariacao(v), unit_price: v.preco ?? aVariar.preco })
+            setAVariar(null)
+          }}
+        />
+      )}
       {aConfigurar && (
         <ConfiguradorServico
           servico={aConfigurar}
@@ -580,10 +624,26 @@ function ItemRow({
         {item.options && (
           <p className="text-[11px] text-muted-foreground mt-1">{resumoOpcoes(item.options, item.unit_price).join(' · ')}</p>
         )}
+        {(() => {
+          const prod = produtos.find(p => p.id === item.product_id)
+          if (!prod || !isServico(prod) || !prod.recurring) return null
+          return (
+            <RecorrenciaItem
+              semQuantidade
+              item={{ recurrence_rule: item.recurrence_rule, recurrence_kind: prod.recurrence_kind }}
+              inicio=""
+              regraDoCadastro={prod.recurrence_rule}
+              onChange={({ recurrence_rule }) => onUpdate({
+                recurrence_rule,
+                variacao: recurrence_rule ? descreverRegra(recurrence_rule) : `Cobrança ${labelRecorrencia(prod.recurrence_kind).toLowerCase()}`,
+              })}
+            />
+          )
+        })()}
       </td>
       <td className="order-3 col-span-4 min-w-0 sm:px-1.5 sm:py-2">
         <RotuloCelular>Variação</RotuloCelular>
-        <Input value={item.variacao} onChange={e => onUpdate({ variacao: e.target.value })} placeholder="Ex: M / Preto" className="h-8 text-xs" style={{ fontFamily: 'Gilroy' }} />
+        <Input value={item.variacao} readOnly={!!item.variant_id} title={item.variant_id ? 'Para trocar a variação, escolha o produto de novo' : undefined} onChange={e => onUpdate({ variacao: e.target.value })} placeholder="Ex: M / Preto" className="h-8 text-xs" style={{ fontFamily: 'Gilroy' }} />
       </td>
       <td className="order-4 col-span-2 min-w-0 sm:px-1.5 sm:py-2">
         <RotuloCelular>Qtd</RotuloCelular>

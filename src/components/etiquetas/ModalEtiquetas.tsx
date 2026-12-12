@@ -270,7 +270,7 @@ export function ModalEtiquetas({ open, onOpenChange, produtos }: ModalEtiquetasP
                         <div className="flex-1 min-w-0 text-left">
                           <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            {variacoes.length} variação(ões)
+                            {variacoes.length} {variacoes.length === 1 ? 'variação' : 'variações'}
                           </p>
                         </div>
                       </button>

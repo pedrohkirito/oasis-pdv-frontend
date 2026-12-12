@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, useCallback } from 'react';
 import { parseMaskedValue, formatMaskedValueAlways } from '@/utils/currencyMask';
 import {
@@ -372,18 +373,7 @@ export default function HistoricoCaixa() {
         {/* ── Header ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: 6 }}>
-              Oasis › Histórico de Caixa
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
-            }}>
-              Histórico de Caixa
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: 4 }}>
-              Registro completo de aberturas e fechamentos
-            </p>
+            <PageHeader title="Histórico de caixa" subtitle="Registro completo de aberturas e fechamentos" />
           </div>
           <div style={{ display: 'flex', gap: 10, flexShrink: 0, alignItems: 'center', flexWrap: 'wrap' }}>
             <button
@@ -718,7 +708,7 @@ export default function HistoricoCaixa() {
         >
           <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(142,95,207,0.1)' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>
-              Relatório de Fechamento
+              Relatório de fechamento
             </h2>
           </div>
           <div style={{ padding: 24 }}>

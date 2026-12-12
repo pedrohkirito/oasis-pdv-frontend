@@ -170,7 +170,7 @@ function AlertaVencimento() {
         Contas Próximas do Vencimento
       </div>
       <p className="text-sm font-medium text-foreground mb-2">
-        5 conta(s) vencem nos próximos 7 dias — Total: R$ 8.420,00
+        5 contas vencem nos próximos 7 dias — Total: R$ 8.420,00
       </p>
       <div className="flex flex-wrap gap-2">
         {ALERTAS.map((a) => (
@@ -183,7 +183,7 @@ function AlertaVencimento() {
               color:           'hsl(var(--warning))',
             }}
           >
-            {a.descricao} — {fmtBRL(a.valor)} ({a.dias} dia(s))
+            {a.descricao} — {fmtBRL(a.valor)} ({a.dias} {a.dias === 1 ? 'dia' : 'dias'})
           </span>
         ))}
         <span
@@ -381,7 +381,7 @@ export default function DemoDashboard() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <ClipboardList className="h-4 w-4 text-warning" />
-                  Operações Pendentes
+                  Operações pendentes
                 </CardTitle>
                 <p className="text-xs text-text-secondary">Entregas e montagens em aberto</p>
               </CardHeader>
@@ -412,7 +412,7 @@ export default function DemoDashboard() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 text-destructive" />
-                  Contas Vencendo
+                  Contas vencendo
                 </CardTitle>
                 <p className="text-xs text-text-secondary">Próximos 7 dias</p>
               </CardHeader>
@@ -445,7 +445,7 @@ export default function DemoDashboard() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">Vendas Recentes</CardTitle>
+                <CardTitle className="text-base font-semibold">Vendas recentes</CardTitle>
                 <p className="text-xs text-text-secondary mt-0.5">5 últimas vendas</p>
               </div>
               <span className="text-xs text-primary font-semibold cursor-default">

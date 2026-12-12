@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -678,18 +679,7 @@ const Clientes = () => {
         {/* Oasis Header */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: '6px' }}>
-              Oasis › Clientes
-            </p>
-            <h1 style={{
-              fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              color: 'var(--titulo)', lineHeight: 1.2,
-            }}>
-              Clientes
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', marginTop: '4px' }}>
-              Cadastro e histórico de clientes
-            </p>
+            <PageHeader title="Clientes" subtitle="Cadastro e histórico de clientes" />
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
@@ -725,7 +715,7 @@ const Clientes = () => {
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <FileSpreadsheet className="h-5 w-5" />
-                    Importar Clientes
+                    Importar clientes
                   </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -848,7 +838,7 @@ const Clientes = () => {
                   onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
                 >
                   <Plus className="h-4 w-4" />
-                  Novo Cliente
+                  Novo cliente
                 </button>
               </DialogTrigger>
             )}
@@ -1003,7 +993,7 @@ const Clientes = () => {
                   </div>
                 </div>
                 <Button onClick={handleSalvar} className="w-full">
-                  Cadastrar Cliente
+                  Cadastrar cliente
                 </Button>
               </div>
             </DialogContent>
@@ -1115,7 +1105,7 @@ const Clientes = () => {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937' }}>
-              Clientes Cadastrados
+              Clientes cadastrados
             </h2>
             <span style={{
               background: 'rgba(142,95,207,0.08)',
@@ -1326,7 +1316,7 @@ const Clientes = () => {
                 />
               </div>
               <Button onClick={handleSalvarEdicao} className="w-full">
-                Salvar Alterações
+                Salvar alterações
               </Button>
             </div>
           </DialogContent>

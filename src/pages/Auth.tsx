@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { z } from 'zod';
+import { novoBloqueio, segundosRestantes, type Bloqueio } from '@/lib/limiteLogin';
 import { api } from '@/lib/api';
 
 const authSchema = z.object({
@@ -26,6 +27,18 @@ const Auth = () => {
   const { user, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [bloqueio, setBloqueio] = useState<Bloqueio | null>(null);
+  const [, setRelogio] = useState(0);
+  const espera = segundosRestantes(bloqueio, email);
+
+  useEffect(() => {
+    if (!bloqueio) return;
+    const id = window.setInterval(() => {
+      setRelogio((n) => n + 1);
+      if (Date.now() >= bloqueio.ate) setBloqueio(null);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [bloqueio]);
 
   useEffect(() => {
     if (user) {
@@ -58,6 +71,11 @@ const Auth = () => {
       const { error } = await signIn(email, password);
       setLoading(false);
 
+      if (error?.retryAfter) {
+        // A tela mostra a contagem; sem aviso flutuante.
+        setBloqueio(novoBloqueio(email, error.retryAfter));
+        return;
+      }
       if (error) {
         let message = 'Erro ao fazer login';
         const errMsg = error.message?.toLowerCase() || '';
@@ -252,8 +270,13 @@ const Auth = () => {
                       required
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? 'Entrando...' : 'Entrar'}
+                  {espera > 0 && (
+                    <p role="status" className="text-sm text-destructive">
+                      Você errou a senha várias vezes. Aguarde para tentar de novo.
+                    </p>
+                  )}
+                  <Button type="submit" className="w-full tabular-nums" disabled={loading || espera > 0}>
+                    {espera > 0 ? `Tente novamente em ${espera} s` : loading ? 'Entrando...' : 'Entrar'}
                   </Button>
                 </form>
               </TabsContent>

@@ -18,12 +18,16 @@ import {
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { COMPONENTES_ICONE, SeletorIcone } from '@/components/servicos/IconeCategoria';
+import { iconeValido, type IconeServico } from '@/lib/iconesServico';
 
 export interface CategoriaDB {
   id: string;
   company_id: string;
   name: string;
   cor: string;
+  /** Só as categorias de serviço têm ícone. */
+  icon?: string | null;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -36,6 +40,10 @@ interface GerenciarCategoriasDialogProps {
   onCategoriasChange: () => void;
   /** Produtos e serviços têm categorias separadas na mesma tabela. */
   tipo?: 'produto' | 'servico';
+  /** Aberto de dentro de um cadastro: já no campo de nova categoria. */
+  iniciarAdicionando?: boolean;
+  /** Recebe o nome da categoria criada. */
+  onCriada?: (nome: string) => void;
 }
 
 const DEFAULT_COLORS = [
@@ -50,8 +58,10 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
   companyId,
   onCategoriasChange,
   tipo = 'produto',
+  iniciarAdicionando = false,
+  onCriada,
 }) => {
-  const rotuloItens = tipo === 'servico' ? 'serviço(s)' : 'produto(s)';
+  const [rotuloItem, rotuloItens] = tipo === 'servico' ? ['serviço', 'serviços'] : ['produto', 'produtos'];
   const { toast } = useToast();
   const [categorias, setCategorias] = useState<CategoriaDB[]>([]);
   const [produtoCount, setProdutoCount] = useState<Record<string, number>>({});
@@ -61,11 +71,17 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
   const [editCor, setEditCor] = useState('');
   const [novaCategoria, setNovaCategoria] = useState('');
   const [novaCor, setNovaCor] = useState(DEFAULT_COLORS[0]);
+  const [editIcone, setEditIcone] = useState<IconeServico | null>(null);
+  const [novoIcone, setNovoIcone] = useState<IconeServico | null>(null);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (open) fetchCategorias();
+    if (!open) return;
+    setAdding(iniciarAdicionando);
+    setNovaCategoria('');
+    setNovoIcone(null);
+    fetchCategorias();
   }, [open, companyId, tipo]);
 
   const fetchCategorias = async () => {
@@ -111,6 +127,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
         name: novaCategoria.trim(),
         cor: novaCor,
         kind: tipo,
+        ...(tipo === 'servico' && { icon: novoIcone }),
       });
       if (error) {
         if (error.code === '23505') {
@@ -118,7 +135,9 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
         } else throw error;
         return;
       }
+      onCriada?.(novaCategoria.trim());
       setNovaCategoria('');
+      setNovoIcone(null);
       setNovaCor(DEFAULT_COLORS[Math.floor(Math.random() * DEFAULT_COLORS.length)]);
       setAdding(false);
       fetchCategorias();
@@ -140,11 +159,11 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
 
       const { error } = await api
         .from('product_category')
-        .update({ name: editNome.trim(), cor: editCor })
+        .update({ name: editNome.trim(), cor: editCor, ...(tipo === 'servico' && { icon: editIcone }) })
         .eq('id', id);
       if (error) {
         if (error.code === '23505') {
-          toast({ title: 'Já existe uma categoria com este name', variant: 'destructive' });
+          toast({ title: 'Já existe uma categoria com este nome', variant: 'destructive' });
         } else throw error;
         return;
       }
@@ -190,7 +209,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
     if (count > 0) {
       toast({
         title: 'Não é possível excluir',
-        description: `Existem ${count} ${rotuloItens} vinculado(s) a esta categoria.`,
+        description: `${count === 1 ? 'Existe' : 'Existem'} ${count} ${count === 1 ? rotuloItem : rotuloItens} vinculad${count === 1 ? 'o' : 'os'} a esta categoria.`,
         variant: 'destructive',
       });
       return;
@@ -213,13 +232,14 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
     setEditingId(cat.id);
     setEditNome(cat.name);
     setEditCor(cat.cor || '#6b7280');
+    setEditIcone(iconeValido(cat.icon));
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[520px] max-h-[80vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Gerenciar Categorias</DialogTitle>
+          <DialogTitle>Gerenciar categorias</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1">
@@ -236,7 +256,8 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
               <div
                 key={cat.id}
                 className={cn(
-                  "flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors",
+                  "flex items-center gap-1.5 p-3 rounded-lg border bg-card transition-colors sm:gap-3",
+                  editingId === cat.id && tipo === 'servico' && "flex-wrap",
                   !cat.active && "opacity-60"
                 )}
               >
@@ -260,16 +281,20 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
                     <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setEditingId(null)}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
+                    {tipo === 'servico' && <div className="w-full"><SeletorIcone valor={editIcone} onChange={setEditIcone} /></div>}
                   </>
                 ) : (
                   <>
-                    <div
-                      className="w-4 h-4 rounded-full shrink-0"
-                      style={{ backgroundColor: cat.cor || '#6b7280' }}
-                    />
-                    <span className="flex-1 text-sm font-medium">{cat.name}</span>
-                    <Badge variant="outline" className="text-xs">
-                      {produtoCount[cat.name] || 0} {rotuloItens}
+                    {(() => {
+                      const id = tipo === 'servico' ? iconeValido(cat.icon) : null;
+                      const Icone = id && COMPONENTES_ICONE[id];
+                      return Icone
+                        ? <Icone className="h-4 w-4 shrink-0" style={{ color: cat.cor || '#6b7280' }} />
+                        : <div className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: cat.cor || '#6b7280' }} />;
+                    })()}
+                    <span className="min-w-0 flex-1 break-words text-sm font-medium">{cat.name}</span>
+                    <Badge variant="outline" className="hidden whitespace-nowrap text-xs min-[440px]:inline-flex">
+                      {produtoCount[cat.name] || 0} {(produtoCount[cat.name] || 0) === 1 ? rotuloItem : rotuloItens}
                     </Badge>
                     <Switch
                       checked={cat.active}
@@ -290,6 +315,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
         <Separator />
 
         {adding ? (
+          <div className="space-y-2">
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -313,10 +339,12 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
               <X className="h-3.5 w-3.5" />
             </Button>
           </div>
+          {tipo === 'servico' && <SeletorIcone valor={novoIcone} onChange={setNovoIcone} />}
+          </div>
         ) : (
           <Button variant="outline" onClick={() => setAdding(true)} className="w-full">
             <Plus className="h-4 w-4 mr-2" />
-            Nova Categoria
+            Nova categoria
           </Button>
         )}
       </DialogContent>

@@ -412,7 +412,7 @@ export function DrawerDetalhesPedido({ pedido, open, onClose, onStatusChange }: 
                     <tfoot>
                       <tr style={{ borderTop: '2px solid rgba(142,95,207,0.1)', background: 'rgba(142,95,207,0.04)' }}>
                         <td colSpan={4} style={{ padding: '10px 12px', textAlign: 'right' as const, fontSize: 12, fontWeight: 600, color: '#374151' }}>
-                          Total do Pedido
+                          Total do pedido
                         </td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' as const, fontSize: 15, fontWeight: 800, color: '#8E5FCF' }}>
                           {fmtBRL(Number(pedido.total_amount))}

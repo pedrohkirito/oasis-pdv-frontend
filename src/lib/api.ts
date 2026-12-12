@@ -195,11 +195,13 @@ function sanitizarErro(status: number, body: any) {
   const code = body?.error?.code;
   const message = status >= 500 || typeof bruto !== 'string' || pareceTecnica(bruto) ? MSG_ERRO_SERVIDOR : bruto;
   // Só campos conhecidos e inofensivos seguem adiante; stack, details etc. do corpo original são descartados.
-  const seguro: { success?: boolean; message: string; error: { code?: string; message: string } } = {
+  const seguro: { success?: boolean; message: string; error: { code?: string; message: string; retryAfter?: number } } = {
     message,
     error: { code: typeof code === 'string' ? code.slice(0, 60) : undefined, message },
   };
   if (typeof body?.success === 'boolean') seguro.success = body.success;
+  const espera = body?.error?.retryAfter;
+  if (status === 429 && typeof espera === 'number' && espera > 0) seguro.error.retryAfter = Math.ceil(espera);
   return seguro;
 }
 
@@ -405,7 +407,7 @@ class Query {
         return { data: null, error: { message, code: body?.error?.code }, count: null };
       }
       return {
-        data: aliasResponse(body?.data ?? null),
+        data: aliasResponse(body?.data ?? null, this.table),
         error: body?.error ?? null,
         count: body?.count ?? null,
       };
@@ -540,7 +542,12 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      if (!ok) return { data: null, error: { message: body?.error?.message ?? 'E-mail ou senha inválidos.' } };
+      if (!ok) {
+        return {
+          data: null,
+          error: { message: body?.error?.message ?? 'E-mail ou senha inválidos.', retryAfter: body?.error?.retryAfter as number | undefined },
+        };
+      }
       await carregarSessao();
       emit('SIGNED_IN');
       return { data: { user: buildSession()?.user ?? null }, error: null };

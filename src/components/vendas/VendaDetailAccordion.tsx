@@ -1,4 +1,5 @@
 import { resumoOpcoes, type RetratoServico } from '@/lib/servicos';
+import { brutoDaConta } from '@/lib/contas-receber';
 import React, { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Package, CreditCard, Truck, ClipboardList, Percent, MessageSquare, ChevronDown } from 'lucide-react';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
+import { ContratosDaVenda } from '@/components/vendas/ContratosDaVenda';
+import { descreverRegra, semFim, type RegraRecorrencia } from '@/lib/recorrencia';
 
 interface VendaDetailProps {
   saleId: string;
@@ -34,6 +37,7 @@ interface ItemVendaDetail {
   observacao?: string;
   options?: RetratoServico | null;
   periodos?: number | null;
+  regra?: RegraRecorrencia | null;
 }
 
 interface OperacaoDetail {
@@ -95,6 +99,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
   const [operacao, setOperacao] = useState<OperacaoDetail | null>(null);
   const [comissao, setComissao] = useState<ComissaoDetail | null>(null);
   const [mesFechado, setMesFechado] = useState(false);
+  const [encerrados, setEncerrados] = useState<string[]>([]);
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -106,7 +111,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
       const [itensRes, operacaoRes, comissaoRes, periodosRes] = await Promise.all([
         api
           .from('sale_item')
-          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options, recurrence_periods')
+          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options, recurrence_periods, recurrence_rule')
           .eq('sale_id', saleId),
         api
           .from('operation')
@@ -122,15 +127,15 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
           .maybeSingle(),
         api
           .from('receivable')
-          .select('amount')
+          .select('amount, gross_amount')
           .eq('sale_id', saleId)
           .eq('company_id', companyId)
           .eq('category', 'servico_recorrente'),
       ]);
 
       // Sem acesso ao financeiro (ou sem contas), a tela calcula o contrato pelos itens.
-      const periodos = (periodosRes.data ?? []) as { amount: number | string }[];
-      setProximasGravadas(periodos.length > 0 ? periodos.reduce((soma, c) => soma + Number(c.amount), 0) : null);
+      const periodos = (periodosRes.data ?? []) as { amount: number | string; gross_amount: number | string | null }[];
+      setProximasGravadas(periodos.length > 0 ? periodos.reduce((soma, c) => soma + brutoDaConta(c), 0) : null);
 
       const itensData: any[] = itensRes.data || [];
 
@@ -153,6 +158,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
             observacao: item.note || '',
             options: item.options ?? null,
             periodos: Number(item.recurrence_periods) || null,
+            regra: (item.recurrence_rule ?? null) as RegraRecorrencia | null,
             product_name: produtoMap.get(item.product_id) || 'Produto não encontrado',
           }))
         );
@@ -243,6 +249,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {item.quantidade}x {formatCurrency(item.unit_price)}
                         {item.periodos > 1 && ` · cobrado por ${item.periodos} períodos`}
+                        {item.regra && ` · ${descreverRegra(item.regra)}`}
                       </p>
                     </div>
                     {/* Right: original (struck) + final (green), or just final */}
@@ -296,8 +303,13 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
               valorVenda={finalAmount ?? valor}
               antesDoGeral={(finalAmount ?? valor) + Math.max(0, (desconto || 0) - itens.reduce((soma, i) => soma + (i.desconto || 0), 0))}
               proximasGravadas={proximasGravadas}
-              itens={itens.map(i => ({ liquido: i.subtotal, periodos: i.periodos }))}
+              itens={itens.map(i => ({
+                liquido: i.subtotal,
+                periodos: i.periodos,
+                semFim: semFim(i.regra) && !encerrados.includes(i.product_id) ? descreverRegra(i.regra!).replace(', sem término', '') : null,
+              }))}
             />
+            <ContratosDaVenda saleId={saleId} onEncerrados={setEncerrados} />
                 {desconto != null && desconto > 0 && (
                   <div className="flex justify-between p-3 text-sm text-destructive">
                     <span>Desconto</span>

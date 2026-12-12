@@ -167,7 +167,7 @@ export function KanbanCard({ operacao, onClick, isDragging }: KanbanCardProps) {
             }}
           >
             <Eye style={{ width: 11, height: 11 }} />
-            Ver Pedido
+            Ver pedido
           </button>
         )}
       </div>

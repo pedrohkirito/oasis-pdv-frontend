@@ -179,7 +179,7 @@ function AlertaDemo() {
         </button>
       </div>
       <p className="text-sm font-medium text-foreground mb-2">
-        5 conta(s) vencem nos próximos 7 dias - Total: R$ 8.420,00
+        5 contas vencem nos próximos 7 dias - Total: R$ 8.420,00
       </p>
       <div className="flex flex-wrap gap-2">
         {proximas.map((p) => (
@@ -192,7 +192,7 @@ function AlertaDemo() {
               color:           'hsl(var(--warning))',
             }}
           >
-            {p.descricao} - {fmtBRL(p.valor)} ({p.dias} dia(s))
+            {p.descricao} - {fmtBRL(p.valor)} ({p.dias} {p.dias === 1 ? 'dia' : 'dias'})
           </span>
         ))}
         <span
@@ -335,7 +335,7 @@ export default function DemoContasPagar() {
           <CardHeader>
             <CardTitle className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span>Contas a Pagar</span>
+                <span>Contas a pagar</span>
                 <Badge variant="outline">{filteredContas.length} contas</Badge>
               </div>
 

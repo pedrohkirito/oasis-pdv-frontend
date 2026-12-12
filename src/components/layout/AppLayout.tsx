@@ -11,7 +11,8 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { cn } from '@/lib/utils';
 import '@/styles/marca.css';
-import { lerCategorias, salvarCategorias } from '@/lib/menuRecolhido';
+import { Implantacao } from '@/components/layout/Implantacao';
+import { guardarCategorias, lerCategorias } from '@/lib/menuCategorias';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -177,16 +178,16 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [categorias, setCategorias] = React.useState(() => lerCategorias());
+  const [categorias, setCategorias] = React.useState(() => lerCategorias(user?.id));
   const idMenu = React.useId();
 
   const alternarCategoria = (label: string, abertaAgora: boolean) => {
     const novas = { ...categorias, [label]: !abertaAgora };
     setCategorias(novas);
-    salvarCategorias(novas);
+    guardarCategorias(novas);
   };
 
-  const configAberto = categorias['Configurações'] ?? location.pathname.includes('/config');
+  const configAberto = categorias['Configurações'] ?? false;
 
   const getUserInitials = () => {
     const name = user?.user_metadata?.name;
@@ -202,20 +203,26 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
       {/* ── Logo + toggle ─────────────────────────────────────────── */}
       <div className={cn(
         'flex items-center h-[64px] px-4',
-        collapsed ? 'justify-center' : 'justify-between',
+        // Estreito (64 px): logo em cima e o botão de expandir embaixo.
+        collapsed ? 'flex-col justify-center gap-0.5 px-0' : 'justify-between',
       )}>
-        {!collapsed && (
-          <div className="flex items-center gap-2 overflow-hidden">
-            {empresaAtiva?.logo_url ? (
-              <img src={empresaAtiva.logo_url} alt={empresaAtiva.name} className="h-8 w-auto" />
-            ) : (
-              <>
-                <img src="/images/oasis-logo-fundo-claro.svg" alt="Oasis" className="h-10 w-auto dark:hidden" />
-                <img src="/images/oasis-logo-principal.svg" alt="Oasis" className="hidden h-10 w-auto dark:block" />
-              </>
-            )}
-          </div>
-        )}
+        <Link
+          to="/painel"
+          onClick={onNavClick}
+          aria-label="Ir para o Painel"
+          className="flex min-w-0 items-center gap-2 overflow-hidden rounded-lg p-0.5 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {collapsed ? (
+            <img src={empresaAtiva?.logo_url || '/images/oasis-simbolo.svg'} alt="" className="h-5 w-10 object-contain" />
+          ) : empresaAtiva?.logo_url ? (
+            <img src={empresaAtiva.logo_url} alt={empresaAtiva.name} className="h-8 w-auto" />
+          ) : (
+            <>
+              <img src="/images/oasis-logo-fundo-claro.svg" alt="Oasis" className="h-10 w-auto dark:hidden" />
+              <img src="/images/oasis-logo-principal.svg" alt="Oasis" className="hidden h-10 w-auto dark:block" />
+            </>
+          )}
+        </Link>
         {onCollapse && (
           <button
             onClick={onCollapse}
@@ -260,7 +267,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
           const visibleItems = group.items.filter(item => hasPermission(item.permission));
           if (visibleItems.length === 0) return null;
 
-          const aberta = collapsed || !group.label || (categorias[group.label] ?? true);
+          const aberta = collapsed || !group.label || (categorias[group.label] ?? false);
           const idGrupo = `${idMenu}-${gi}`;
 
           return (
@@ -365,7 +372,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                   )}
                 >
                   <CreditCard className="h-[18px] w-[18px] shrink-0" />
-                  Taxas Maquininha
+                  Taxas maquininha
                 </Link>
                 <Link
                   to="/configuracoes/impressora"
@@ -438,12 +445,13 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
           <ThemeToggle />
         </div>
 
-        {/* User avatar + dropdown */}
+        {/* User avatar + dropdown, com o progresso da implantação ao lado (só administrador) */}
+        <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className={cn(
-              'w-full flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-primary/5 transition-colors duration-200 group',
-              collapsed && 'justify-center px-2',
+              'min-w-0 flex-1 flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-primary/5 transition-colors duration-200 group',
+              collapsed && 'w-full flex-none justify-center px-2',
             )}>
               <Avatar className="h-8 w-8 shrink-0 ring-2 ring-border group-hover:ring-primary/30 transition-all duration-200">
                 <AvatarImage src={avatarUrl || undefined} alt="Avatar" />
@@ -483,7 +491,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
             <Link to="/perfil">
               <DropdownMenuItem className="cursor-pointer rounded-lg gap-2">
                 <UserCog className="h-4 w-4" />
-                Meu Perfil
+                Meu perfil
               </DropdownMenuItem>
             </Link>
             <Link to="/configuracoes-fiscais">
@@ -498,7 +506,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                 onClick={() => { clearEmpresaAtiva(); navigate('/selecionar-empresa'); }}
               >
                 <Building2 className="h-4 w-4" />
-                Trocar Empresa
+                Trocar empresa
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -511,6 +519,8 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Implantacao onNavegar={onNavClick} />
+        </div>
       </div>
     </div>
   );
@@ -685,7 +695,7 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
                 <Link to="/perfil">
                   <DropdownMenuItem className="cursor-pointer rounded-lg gap-2">
                     <UserCog className="h-4 w-4" />
-                    Meu Perfil
+                    Meu perfil
                   </DropdownMenuItem>
                 </Link>
                 <Link to="/configuracoes-fiscais">

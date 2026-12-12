@@ -153,7 +153,7 @@ export const PedidoEntregaStatusDialog: React.FC<Props> = ({ open, onOpenChange,
               className="w-full"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Atualizar Status
+              Atualizar status
             </Button>
 
             {/* History */}
@@ -161,7 +161,7 @@ export const PedidoEntregaStatusDialog: React.FC<Props> = ({ open, onOpenChange,
               <div className="space-y-2 pt-4 border-t">
                 <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                   <History className="h-4 w-4" />
-                  Histórico de Alterações
+                  Histórico de alterações
                 </div>
                 <div className="space-y-2 max-h-[200px] overflow-y-auto">
                   {historico.map(h => (

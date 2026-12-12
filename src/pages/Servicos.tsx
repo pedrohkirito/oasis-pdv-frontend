@@ -18,6 +18,7 @@ import {
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
 import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { staggerContainer, staggerItem } from '@/components/layout/PageTransition';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { cn } from '@/lib/utils';
@@ -479,83 +480,99 @@ const Servicos = () => {
               <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem', color: '#1F2937', margin: 0 }}>Serviços</h2>
               <Badge variant="outline">{filtrados.length} serviços</Badge>
             </div>
-            <div style={{ padding: '16px 24px' }}>
-              {loading ? (
-                <TableSkeleton columns={5} rows={5} />
-              ) : (
-                <div className="space-y-3">
-                  {filtrados.map((s) => {
-                    const ultimaVenda = vendidos[s.id];
-                    return (
-                      <div
-                        key={s.id}
-                        className={cn('group flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg transition-all duration-200 hover:bg-primary/5', !s.ativo && 'opacity-60')}
-                        style={{ border: '1px solid rgba(142,95,207,0.08)' }}
-                      >
-                        <div className="flex items-center gap-4 min-w-0">
-                          <div className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'rgba(142,95,207,0.12)' }}>
-                            {s.recorrente ? <Repeat className="h-5 w-5" style={{ color: '#8E5FCF' }} /> : <Wrench className="h-5 w-5" style={{ color: '#8E5FCF' }} />}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-medium">{s.nome}</p>
-                              {s.codigo && <Badge variant="secondary" className="text-xs font-mono">{s.codigo}</Badge>}
-                            </div>
-                            {s.descricao && <p className="text-sm text-muted-foreground truncate max-w-[420px]">{s.descricao}</p>}
-                            <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                              {ultimaVenda && (
-                                <span className="flex items-center gap-1">
-                                  <ShoppingCart className="h-3 w-3" />
-                                  Últ. venda: {new Date(ultimaVenda + 'T00:00:00').toLocaleDateString('pt-BR')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3 flex-wrap">
-                          <Badge variant="outline" className={s.recorrente ? 'bg-sky-500/10 border-sky-500 text-sky-600 gap-1' : ''}>
-                            {s.recorrente && <Repeat className="h-3 w-3" />}
-                            {s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso'}
-                          </Badge>
-                          {s.categoria && <Badge variant="outline">{s.categoria}</Badge>}
-                          {!s.ativo && <Badge variant="outline" className="text-muted-foreground">Inativo</Badge>}
-                          <p className="font-bold text-foreground min-w-[110px] text-right">
-                            {formatCurrency(Number(s.preco))}
-                            <span className="text-xs font-normal text-muted-foreground">{sufixoRecorrencia(s)}</span>
-                          </p>
-                          {podeGerenciar && (
-                            <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150">
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDuplicar(s)} title="Duplicar">
-                                <Copy className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => abrirEdicao(s)} title="Editar">
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setParaExcluir(s)} title="Excluir">
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {filtrados.length === 0 && (
-                    <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                      <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Wrench style={{ width: '28px', height: '28px', color: 'white' }} />
-                      </div>
-                      <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>
-                        {servicos.length === 0 ? 'Nenhum serviço cadastrado' : 'Nenhum serviço encontrado'}
-                      </p>
-                      <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.875rem', margin: 0 }}>
-                        {servicos.length === 0 ? 'Cadastre serviços como montagem, instalação ou manutenção.' : 'Tente ajustar os filtros.'}
-                      </p>
-                    </div>
-                  )}
+            {loading ? (
+              <div style={{ padding: '16px 24px' }}>
+                <TableSkeleton columns={podeGerenciar ? 7 : 6} rows={5} />
+              </div>
+            ) : filtrados.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Wrench style={{ width: '28px', height: '28px', color: 'white' }} />
                 </div>
-              )}
-            </div>
+                <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>
+                  {servicos.length === 0 ? 'Nenhum serviço cadastrado' : 'Nenhum serviço encontrado'}
+                </p>
+                <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.875rem', margin: 0 }}>
+                  {servicos.length === 0 ? 'Cadastre serviços como montagem, instalação ou manutenção.' : 'Tente ajustar os filtros.'}
+                </p>
+              </div>
+            ) : (
+              // Rolagem horizontal só dentro do cartão: em 375px a página não ganha largura extra.
+              <div className="overflow-x-auto">
+                <Table className="min-w-[640px]">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="hidden w-12 md:table-cell"><span className="sr-only">Ícone</span></TableHead>
+                      <TableHead>ID</TableHead>
+                      <TableHead>Serviço</TableHead>
+                      <TableHead>Categoria</TableHead>
+                      <TableHead>Cobrança</TableHead>
+                      <TableHead className="text-right">Valor</TableHead>
+                      <TableHead>Status</TableHead>
+                      {podeGerenciar && <TableHead className="text-right">Ações</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filtrados.map((s) => {
+                      const ultimaVenda = vendidos[s.id];
+                      const sufixo = sufixoRecorrencia({ recurring: s.recorrente, recurrence_kind: s.recurrence_kind });
+                      return (
+                        <TableRow key={s.id} className={cn(!s.ativo && 'opacity-60')}>
+                          <TableCell className="hidden md:table-cell">
+                            <div className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(142,95,207,0.12)' }}>
+                              {s.recorrente ? <Repeat className="h-4 w-4" style={{ color: '#8E5FCF' }} /> : <Wrench className="h-4 w-4" style={{ color: '#8E5FCF' }} />}
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap font-mono text-xs font-semibold text-primary">{s.codigo || '—'}</TableCell>
+                          <TableCell className="min-w-[180px]">
+                            <p className="font-medium">{s.nome}</p>
+                            {s.descricao && <p className="max-w-[280px] truncate text-xs text-muted-foreground">{s.descricao}</p>}
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                              <ShoppingCart className="h-3 w-3 shrink-0" />
+                              {ultimaVenda ? `Últ. venda: ${new Date(ultimaVenda + 'T00:00:00').toLocaleDateString('pt-BR')}` : 'Sem vendas ainda'}
+                            </p>
+                          </TableCell>
+                          <TableCell>
+                            {s.categoria ? <Badge variant="outline">{s.categoria}</Badge> : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn('gap-1', s.recorrente && 'bg-sky-500/10 border-sky-500 text-sky-600')}>
+                              {s.recorrente && <Repeat className="h-3 w-3" />}
+                              {s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-right font-bold tabular-nums text-foreground">
+                            {formatCurrency(Number(s.preco))}
+                            {sufixo && <span className="text-xs font-normal text-muted-foreground">{sufixo}</span>}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 text-sm">
+                              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.ativo ? 'hsl(var(--success))' : 'hsl(var(--muted-foreground))' }} />
+                              {s.ativo ? 'Ativo' : 'Inativo'}
+                            </span>
+                          </TableCell>
+                          {podeGerenciar && (
+                            <TableCell className="whitespace-nowrap text-right">
+                              <div className="flex justify-end gap-1">
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => abrirEdicao(s)} title="Editar" aria-label={`Editar ${s.nome}`}>
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDuplicar(s)} title="Duplicar" aria-label={`Duplicar ${s.nome}`}>
+                                  <Copy className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setParaExcluir(s)} title="Excluir" aria-label={`Excluir ${s.nome}`}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </div>
         </div>
       </div>

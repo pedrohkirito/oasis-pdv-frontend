@@ -541,10 +541,12 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
   return (
     <div className="min-h-screen flex bg-background text-foreground">
       {/* ── Orb decorativo global ───────────────────────────────────── */}
+      {/* Numa camada do tamanho da tela: solto, com position fixed e parte fora da
+          tela, alargava a página no celular. */}
+      <div aria-hidden="true" style={{ position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
       <div
-        aria-hidden="true"
         style={{
-          position: 'fixed',
+          position: 'absolute',
           top: '-100px',
           right: '-100px',
           width: '500px',
@@ -556,6 +558,7 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
           zIndex: 0,
         }}
       />
+      </div>
 
       {/* ── Sidebar desktop ───────────────────────────────────────── */}
       <aside
@@ -574,7 +577,7 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
 
       {/* ── Main area ─────────────────────────────────────────────── */}
       <div className={cn(
-        'flex-1 flex flex-col transition-all duration-300 ease-in-out',
+        'flex-1 min-w-0 flex flex-col transition-all duration-300 ease-in-out',
         'md:ml-[240px]',
         collapsed && 'md:ml-[64px]',
       )}>

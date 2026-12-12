@@ -107,20 +107,22 @@ const pageBg: React.CSSProperties = {
 
 function PageOrbs() {
   return (
-    <>
+    // Numa camada do tamanho da tela: soltos, com position fixed e parte fora da
+    // tela, alargavam a página no celular.
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
       <div style={{
-        position: 'fixed', top: '-200px', left: '-200px',
+        position: 'absolute', top: '-200px', left: '-200px',
         width: 600, height: 600, borderRadius: '50%',
         background: '#8E5FCF', opacity: 0.06,
         filter: 'blur(80px)', zIndex: 0, pointerEvents: 'none',
       }} />
       <div style={{
-        position: 'fixed', bottom: '-150px', right: '-150px',
+        position: 'absolute', bottom: '-150px', right: '-150px',
         width: 400, height: 400, borderRadius: '50%',
         background: '#FAF66B', opacity: 0.04,
         filter: 'blur(80px)', zIndex: 0, pointerEvents: 'none',
       }} />
-    </>
+    </div>
   );
 }
 
@@ -382,7 +384,7 @@ export default function Caixa() {
     {
       label: 'Vendas no Caixa',
       value: fmtBRL(totais.total),
-      sub: `${vendas.length} venda${vendas.length !== 1 ? 's' : ''} realizadas`,
+      sub: `${vendas.length} ${vendas.length === 1 ? 'venda realizada' : 'vendas realizadas'}`,
       accentGradient: 'linear-gradient(90deg, #8E5FCF, #B987FF)',
       valueColor: '#8E5FCF',
       icon: <ShoppingBag style={{ width: 16, height: 16, color: '#fff' }} />,
@@ -441,7 +443,7 @@ export default function Caixa() {
   return (
     <div style={pageBg}>
       <PageOrbs />
-      <div style={{ padding: '32px', position: 'relative', zIndex: 1 }}>
+      <div className="p-4 sm:p-8" style={{ position: 'relative', zIndex: 1 }}>
 
         {/* ── Header ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
@@ -461,7 +463,8 @@ export default function Caixa() {
               Abertura, movimentações e fechamento do caixa
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexShrink: 0, alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* Sem flexShrink 0: no celular os botões quebram linha em vez de alargar a página. */}
+          <div style={{ display: 'flex', gap: 10, minWidth: 0, maxWidth: '100%', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               onClick={() => setModalMov('sangria')}
               style={{
@@ -529,7 +532,7 @@ export default function Caixa() {
         </div>
 
         {/* ── Status Card (Caixa Aberto) ── */}
-        <div style={{ ...glassCard, padding: 32, marginBottom: 24 }}>
+        <div className="p-5 sm:p-8" style={{ ...glassCard, marginBottom: 24 }}>
           {/* Badge */}
           <div style={{ textAlign: 'center', marginBottom: 24 }}>
             <span style={{
@@ -549,7 +552,7 @@ export default function Caixa() {
           </div>
 
           {/* Métricas 3 colunas */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16, marginBottom: 28 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 16, marginBottom: 28 }}>
             {[
               {
                 icon: <Wallet style={{ width: 20, height: 20, color: '#3B82F6' }} />,
@@ -562,7 +565,7 @@ export default function Caixa() {
                 icon: <TrendingUp style={{ width: 20, height: 20, color: '#10B981' }} />,
                 iconBg: 'rgba(16,185,129,0.1)',
                 value: fmtBRL(totais.total),
-                label: `total vendido (${vendas.length} venda${vendas.length !== 1 ? 's' : ''})`,
+                label: `total vendido (${vendas.length} ${vendas.length === 1 ? 'venda' : 'vendas'})`,
                 color: '#10B981',
               },
               {
@@ -614,8 +617,9 @@ export default function Caixa() {
         </div>
 
         {/* ── KPI Cards ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, marginBottom: 24 }}
-          className="grid-cols-2 xl:grid-cols-4">
+        {/* As colunas vêm das classes: o gridTemplateColumns inline anulava o grid-cols-2 do celular. */}
+        <div style={{ gap: 16, marginBottom: 24 }}
+          className="grid grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((card, idx) => (
             <div
               key={idx}

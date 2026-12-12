@@ -307,7 +307,7 @@ function ModalEditarConta({
 
           {conta.padrao ? (
             <p className="text-xs text-muted-foreground">
-              Esta é uma conta padrão do sistema — só o name pode ser alterado.
+              Esta é uma conta padrão do sistema — só o nome pode ser alterado.
             </p>
           ) : (
             <div className="flex items-center gap-3">

@@ -11,7 +11,10 @@ import { Trash2, Plus, User, Package } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useEmpresa } from '@/hooks/useEmpresa'
 import { addDays, format, differenceInDays, parseISO } from 'date-fns'
-import { isServico, labelRecorrencia, sufixoRecorrencia } from '@/lib/servicos'
+import { toast } from '@/hooks/use-toast'
+import { isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos'
+import { buscarOpcoes } from '@/lib/opcoes-servico'
+import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,6 +30,7 @@ interface ItemOrcamento {
   unit_price: number
   item_discount: number
   total: number
+  options: RetratoServico | null
 }
 
 interface NovoOrcamentoDialogProps {
@@ -49,6 +53,7 @@ const novaLinha = (): ItemOrcamento => ({
   unit_price: 0,
   item_discount: 0,
   total: 0,
+  options: null,
 })
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -71,6 +76,8 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
   const [observacoes,      setObservacoes]      = useState('')
   const [desconto,         setDesconto]         = useState(0)
   const [itens,            setItens]            = useState<ItemOrcamento[]>([novaLinha()])
+
+  const [aConfigurar, setAConfigurar] = useState<(ServicoAConfigurar & { key: string }) | null>(null)
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
 
@@ -114,16 +121,24 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
     }))
   }
 
-  const selecionarProduto = (key: string, productId: string) => {
+  const selecionarProduto = async (key: string, productId: string) => {
     const p = produtos.find(x => x.id === productId)
     if (!p) return
     atualizarItem(key, {
       product_id: p.id,
       product_name: p.name,
       unit_price: p.preco,
+      options: null,
       // Serviço recorrente: a periodicidade vai para o PDF pela coluna de variação.
       ...(isServico(p) && p.recorrente ? { variacao: `Cobrança ${labelRecorrencia(p.recurrence_kind).toLowerCase()}` } : {}),
     })
+    if (!isServico(p)) return
+    try {
+      const opcoes = await buscarOpcoes(p.id)
+      if (opcoes.length > 0) setAConfigurar({ key, nome: p.name, preco: Number(p.price), opcoes })
+    } catch {
+      toast({ title: 'Erro ao carregar as tarifas do serviço', variant: 'destructive' })
+    }
   }
 
   const removerLinha = (key: string) =>
@@ -167,11 +182,14 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
       unit_price: i.unit_price,
       item_discount: i.item_discount,
       total: i.total,
+      options: i.options,
     }))
 
     const { error } = await criarOrcamento(orcamento, itensPayload)
     setSalvando(false)
-    if (!error) {
+    if (error) {
+      toast({ title: 'Erro ao salvar orçamento', description: error.message, variant: 'destructive' })
+    } else {
       resetar()
       onSalvo()
       onOpenChange(false)
@@ -239,7 +257,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
                   <Popover open={clientePopover} onOpenChange={setClientePopover} modal>
                     <PopoverTrigger asChild>
                       <Button variant="outline" className="justify-between font-normal w-full" style={{ fontFamily: 'Gilroy', borderColor: 'rgba(142,95,207,0.2)' }}>
-                        {clienteNome || 'Selecione ou digite o name…'}
+                        {clienteNome || 'Selecione ou digite o nome…'}
                         <User className="ml-2 h-4 w-4 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -251,7 +269,7 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
                           onValueChange={v => { setClienteNome(v); setClienteId(null) }}
                         />
                         <CommandList>
-                          <CommandEmpty>Nenhum cliente encontrado. Digite para usar o name informado.</CommandEmpty>
+                          <CommandEmpty>Nenhum cliente encontrado. Digite para usar o nome informado.</CommandEmpty>
                           <CommandGroup>
                             {clientes.filter(c => c.name.toLowerCase().includes(clienteNome.toLowerCase())).slice(0, 20).map(c => (
                               <CommandItem key={c.id} onSelect={() => {
@@ -486,6 +504,16 @@ export function NovoOrcamentoDialog({ open, onOpenChange, onSalvo, criarOrcament
           </div>
         </div>
       </DialogContent>
+      {aConfigurar && (
+        <ConfiguradorServico
+          servico={aConfigurar}
+          onCancelar={() => setAConfigurar(null)}
+          onConfirmar={(options, unit_price) => {
+            atualizarItem(aConfigurar.key, { options, unit_price })
+            setAConfigurar(null)
+          }}
+        />
+      )}
     </Dialog>
   )
 }
@@ -545,6 +573,9 @@ function ItemRow({
             </Command>
           </PopoverContent>
         </Popover>
+        {item.options && (
+          <p className="text-[11px] text-muted-foreground mt-1">{resumoOpcoes(item.options, item.unit_price).join(' · ')}</p>
+        )}
       </td>
       <td style={{ padding: '8px 6px' }}>
         <Input value={item.variacao} onChange={e => onUpdate({ variacao: e.target.value })} placeholder="Ex: M / Preto" className="h-8 text-xs" style={{ fontFamily: 'Gilroy' }} />

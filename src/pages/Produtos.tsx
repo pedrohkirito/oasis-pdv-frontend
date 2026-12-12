@@ -1044,7 +1044,7 @@ const Produtos = () => {
           <div style={{ position: 'relative', flex: '1', minWidth: '240px' }}>
             <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', width: '16px', height: '16px', color: '#9CA3AF' }} />
             <input
-              placeholder="Buscar por name, código ou categoria..."
+              placeholder="Buscar por nome, código ou categoria..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               style={{ width: '100%', paddingLeft: '38px', paddingRight: '12px', paddingTop: '9px', paddingBottom: '9px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.8)', fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#374151', outline: 'none', transition: 'all 0.2s', boxSizing: 'border-box' }}

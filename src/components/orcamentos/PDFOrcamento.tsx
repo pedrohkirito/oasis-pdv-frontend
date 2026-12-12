@@ -1,11 +1,13 @@
+import { formatarData } from '@/lib/datas'
+import { resumoOpcoes, type RetratoServico } from '@/lib/servicos'
 import React from 'react'
+import { createPortal } from 'react-dom'
 import { useEmpresa } from '@/hooks/useEmpresa'
-import { format } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface OrcamentoItem {
+  options?: RetratoServico | null
   id: string
   product_name: string
   variacao?: string
@@ -42,13 +44,7 @@ interface PDFOrcamentoProps {
 const fmtBRL = (v: number) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-const fmtData = (iso: string) => {
-  try {
-    return format(new Date(iso), 'dd/MM/yyyy', { locale: ptBR })
-  } catch {
-    return iso
-  }
-}
+const fmtData = formatarData
 
 // ─── Estilos inline (compatíveis com @media print) ────────────────────────────
 
@@ -273,22 +269,8 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
   const { empresaAtiva } = useEmpresa()
   const itens: OrcamentoItem[] = orcamento.orcamento_itens ?? []
 
-  return (
-    <>
-      {/* Botões (ocultos na impressão via @media print) */}
-      <div className="print:hidden flex mb-4">
-        <button style={s.btnImprimir} onClick={() => window.print()}>
-          🖨️ Imprimir / Salvar PDF
-        </button>
-        {onClose && (
-          <button style={s.btnFechar} onClick={onClose}>
-            ✕ Fechar
-          </button>
-        )}
-      </div>
-
-      {/* Documento */}
-      <div style={s.page} id="pdf-orcamento">
+  const documento = (
+      <div style={s.page} className="pdf-orcamento-doc">
 
         {/* ── Cabeçalho ──────────────────────────────────────────────── */}
         <div style={s.header}>
@@ -326,10 +308,10 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
               <div style={{ fontWeight: 600, marginBottom: 4 }}>{orcamento.customer_name}</div>
             )}
             {orcamento.customer_phone && (
-              <div style={{ fontSize: 12, color: '#6B7280' }}>📞 {orcamento.customer_phone}</div>
+              <div style={{ fontSize: 12, color: '#6B7280' }}>Tel.: {orcamento.customer_phone}</div>
             )}
             {orcamento.customer_email && (
-              <div style={{ fontSize: 12, color: '#6B7280' }}>✉ {orcamento.customer_email}</div>
+              <div style={{ fontSize: 12, color: '#6B7280' }}>E-mail: {orcamento.customer_email}</div>
             )}
             {!orcamento.customer_name && !orcamento.customer_email && !orcamento.customer_phone && (
               <div style={{ fontSize: 12, color: '#9CA3AF' }}>Não informado</div>
@@ -382,6 +364,9 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
                 <td style={{ ...s.td, color: '#9CA3AF' }}>{idx + 1}</td>
                 <td style={s.td}>
                   <div style={{ fontWeight: 500 }}>{item.product_name}</div>
+                  {resumoOpcoes(item.options, item.unit_price).map((linha) => (
+                    <div key={linha} style={{ fontSize: 11, color: '#6B7280' }}>{linha}</div>
+                  ))}
                   {item.variacao && (
                     <div style={{ fontSize: 11, color: '#6B7280' }}>{item.variacao}</div>
                   )}
@@ -438,7 +423,7 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
           <div>
             {orcamento.validade && (
               <div style={s.validade}>
-                ⏰ Este orçamento é válido até <strong>{fmtData(orcamento.validade)}</strong>.
+                Este orçamento é válido até <strong>{fmtData(orcamento.validade)}</strong>.
               </div>
             )}
             <div style={{ marginTop: 32 }}>
@@ -447,13 +432,38 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
           </div>
         </div>
       </div>
+  )
+
+  return (
+    <>
+      {/* Botões (ocultos na impressão via @media print) */}
+      <div className="print:hidden flex mb-4">
+        <button style={s.btnImprimir} onClick={() => window.print()}>
+          Imprimir ou salvar PDF
+        </button>
+        {onClose && (
+          <button style={s.btnFechar} onClick={onClose}>
+            Fechar
+          </button>
+        )}
+      </div>
+
+      {/* Prévia na tela */}
+      {documento}
+
+      {/* Cópia para a impressão: o diálogo fica num portal que a regra de impressão
+          esconde junto com o resto do body. Esta cópia é filha direta do body e é a
+          única coisa que aparece ao imprimir. */}
+      {createPortal(<div id="pdf-orcamento-root">{documento}</div>, document.body)}
 
       {/* ── Print CSS ──────────────────────────────────────────────────── */}
       <style>{`
+        #pdf-orcamento-root { display: none; }
         @media print {
           body > *:not(#pdf-orcamento-root) { display: none !important; }
+          #pdf-orcamento-root { display: block !important; }
           .print\\:hidden { display: none !important; }
-          #pdf-orcamento {
+          .pdf-orcamento-doc {
             max-width: 100%;
             padding: 16px;
           }

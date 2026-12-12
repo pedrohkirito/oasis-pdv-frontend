@@ -9,12 +9,21 @@ const brl = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency'
 export function ResumoContrato({ proximasGravadas, ...dados }: DadosContrato & { proximasGravadas?: number | null }) {
   const calculado = resumoContrato(dados);
   if (!calculado) return null;
-  const confere = proximasGravadas == null || Math.abs(proximasGravadas - calculado.proximas) < 0.005;
+  // Sem término, as contas gravadas são só os próximos 12 meses: não somam um contrato.
+  const semTermino = calculado.semTermino ?? [];
+  const temSemFim = semTermino.length > 0;
+  const confere = temSemFim || proximasGravadas == null || Math.abs(proximasGravadas - calculado.proximas) < 0.005;
   const proximas = confere ? calculado.proximas : proximasGravadas;
   const temDescontoGeral = dados.antesDoGeral - dados.valorVenda > 0.005;
   return (
     <div className="space-y-1 border-t border-border p-3 text-sm">
-      <div className="flex justify-between gap-3 text-muted-foreground">
+      {semTermino.map((linha) => (
+        <div key={linha.frequencia} className="flex justify-between gap-3 text-muted-foreground">
+          <span>Cobrança sem término ({linha.frequencia.toLowerCase()})</span>
+          <span className="tabular-nums">{brl(linha.valor)}</span>
+        </div>
+      ))}
+      {calculado.quantidade > 0 && <div className="flex justify-between gap-3 text-muted-foreground">
         <span>
           Próximas cobranças
           {confere && calculado.valorPeriodo != null && (
@@ -22,10 +31,10 @@ export function ResumoContrato({ proximasGravadas, ...dados }: DadosContrato & {
           )}
         </span>
         <span className="tabular-nums">{brl(proximas)}</span>
-      </div>
+      </div>}
       <div className="flex justify-between gap-3 font-semibold text-foreground">
         <span>Total do contrato</span>
-        <span className="tabular-nums">{brl(dados.valorVenda + proximas)}</span>
+        <span className="tabular-nums">{temSemFim ? 'Sem término' : brl(dados.valorVenda + proximas)}</span>
       </div>
       <p className="text-xs text-muted-foreground">
         O total da venda inclui só a primeira cobrança dos serviços recorrentes.

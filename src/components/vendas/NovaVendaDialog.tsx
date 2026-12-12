@@ -27,7 +27,7 @@ import { chaveEstoque, limiteEstoque, quantidadesPorChave } from '@/lib/estoque'
 import { descontoDoItem } from '@/lib/contrato';
 import { ResumoContrato } from '@/components/vendas/ResumoContrato';
 import { RecorrenciaItem } from '@/components/recorrencia/RecorrenciaItem';
-import { agendaDoItem, primeiroVencimento, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
+import { agendaDoItem, primeiroVencimento, semFim, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 import { COLUNAS_TAXA, lerTaxa } from '@/lib/taxas';
 import { SeletorVariacao, buscarVariacoes, rotuloVariacao, type VariacaoVenda } from '@/components/vendas/SeletorVariacao';
 
@@ -529,7 +529,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           discount: item.desconto > 0 ? discValorItem : 0,
           discount_kind: item.desconto > 0 ? item.discount_kind : null,
           note: item.observacao || null,
-          recurrence_periods: item.recurrence_rule
+          recurrence_periods: semFim(item.recurrence_rule) ? null : item.recurrence_rule
             ? agendaDoItem(item, inicioCobrancas).periodos
             : item.recurrence_periods ?? null,
           recurrence_rule: item.recurrence_rule ?? null,

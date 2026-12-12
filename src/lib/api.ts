@@ -405,7 +405,7 @@ class Query {
         return { data: null, error: { message, code: body?.error?.code }, count: null };
       }
       return {
-        data: aliasResponse(body?.data ?? null),
+        data: aliasResponse(body?.data ?? null, this.table),
         error: body?.error ?? null,
         count: body?.count ?? null,
       };

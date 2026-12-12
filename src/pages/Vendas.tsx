@@ -46,7 +46,9 @@ import { registrarErro } from '@/lib/logSeguro';
 import { KANBAN_COLUMNS, KanbanStatus } from '@/hooks/useOperacoes';
 import { Switch } from '@/components/ui/switch';
 import { ChevronDown, Wrench, Repeat } from 'lucide-react';
-import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, labelRecorrencia, sufixoRecorrencia } from '@/lib/servicos';
+import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, type RetratoServico } from '@/lib/servicos';
+import { buscarOpcoes } from '@/lib/opcoes-servico';
+import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico';
 import { VendaDetailAccordion } from '@/components/vendas/VendaDetailAccordion';
 interface Venda {
   id: string;
@@ -90,6 +92,10 @@ interface Produto {
   recurrence_kind?: string | null;
 }
 interface ItemVenda {
+  /** Chave própria na edição: o mesmo serviço pode aparecer com configurações diferentes. */
+  linha?: string;
+  options?: RetratoServico | null;
+  unit_cost?: number | null;
   product_id: string;
   variant_id?: string | null;
   product_name: string;
@@ -205,11 +211,17 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
 
   // Items selecionados para edição
   const [editItensVenda, setEditItensVenda] = useState<ItemVenda[]>([]);
+  // Itens digitados à mão no orçamento não viram sale_item, mas estão no bruto da venda
+  // (sale.gross_amount). O valor é fixado ao abrir a edição para não sumir do total.
+  const [editAvulso, setEditAvulso] = useState(0);
+  const [editItensIniciais, setEditItensIniciais] = useState('');
   const [editProdutoSelecionado, setEditProdutoSelecionado] = useState<string>('');
   const [editQuantidadeProduto, setEditQuantidadeProduto] = useState<number>(1);
 
-  const updateEditItemField = (productId: string, updates: Partial<ItemVenda>) => {
-    setEditItensVenda(prev => prev.map(i => i.product_id === productId ? { ...i, ...updates } : i));
+  const [aConfigurar, setAConfigurar] = useState<(ServicoAConfigurar & { produto: Produto }) | null>(null);
+
+  const updateEditItemField = (linha: string, updates: Partial<ItemVenda>) => {
+    setEditItensVenda(prev => prev.map(i => i.linha === linha ? { ...i, ...updates } : i));
   };
   const [novaVenda, setNovaVenda] = useState({
     customer_name: '',
@@ -608,8 +620,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     return itensVenda.reduce((sum, item) => sum + item.subtotal, 0);
   }, [itensVenda]);
   const editSubtotalBruto = useMemo(() =>
-    editItensVenda.reduce((sum, item) => sum + item.subtotal, 0),
-  [editItensVenda]);
+    editItensVenda.reduce((sum, item) => sum + item.subtotal, 0) + editAvulso,
+  [editItensVenda, editAvulso]);
 
   const editDescontoItensTotal = useMemo(() =>
     editItensVenda.reduce((sum, item) => {
@@ -687,7 +699,30 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
   };
 
   // Adicionar item à edição
-  const handleAdicionarItemEdit = () => {
+  const novaLinhaEdit = (produto: Produto, precoUnitario: number, options: RetratoServico | null): ItemVenda => ({
+    linha: crypto.randomUUID(),
+    options,
+    product_id: produto.id,
+    product_name: produto.name,
+    quantidade: editQuantidadeProduto,
+    unit_price: precoUnitario,
+    subtotal: editQuantidadeProduto * precoUnitario,
+    desconto: 0,
+    discount_kind: 'percentual',
+    observacao: '',
+    obs_aberta: false,
+    recurrence_periods: isServico(produto) && produto.recorrente
+      ? PERIODOS_PADRAO[produto.recurrence_kind as RecorrenciaTipo] ?? 1
+      : null,
+  });
+
+  const adicionarLinhaEdit = (linha: ItemVenda) => {
+    setEditItensVenda(prev => [...prev, linha]);
+    setEditProdutoSelecionado('');
+    setEditQuantidadeProduto(1);
+  };
+
+  const handleAdicionarItemEdit = async () => {
     if (!editProdutoSelecionado || editQuantidadeProduto <= 0) {
       toast({
         title: "Erro",
@@ -698,34 +733,34 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     }
     const produto = produtos.find(p => p.id === editProdutoSelecionado);
     if (!produto) return;
-    const itemExistente = editItensVenda.find(i => i.product_id === editProdutoSelecionado);
-    if (itemExistente) {
-      setEditItensVenda(editItensVenda.map(i => i.product_id === editProdutoSelecionado ? {
-        ...i,
-        quantidade: i.quantidade + editQuantidadeProduto,
-        subtotal: (i.quantidade + editQuantidadeProduto) * i.unit_price
-      } : i));
-    } else {
-      setEditItensVenda([...editItensVenda, {
-        product_id: produto.id,
-        product_name: produto.name,
-        quantidade: editQuantidadeProduto,
-        unit_price: Number(produto.preco),
-        subtotal: editQuantidadeProduto * Number(produto.preco),
-        desconto: 0,
-        discount_kind: 'percentual',
-        observacao: '',
-        obs_aberta: false,
-        recurrence_periods: isServico(produto) && produto.recorrente
-          ? PERIODOS_PADRAO[produto.recurrence_kind as RecorrenciaTipo] ?? 1
-          : null,
-      }]);
+    if (isServico(produto)) {
+      let opcoes;
+      try {
+        opcoes = await buscarOpcoes(produto.id);
+      } catch {
+        toast({ title: 'Erro ao carregar as tarifas do serviço', variant: 'destructive' });
+        return;
+      }
+      if (opcoes.length > 0) {
+        setAConfigurar({ produto, nome: produto.name, preco: Number(produto.preco), opcoes });
+        return;
+      }
     }
+    const itemExistente = editItensVenda.find(i => i.product_id === editProdutoSelecionado && !i.options);
+    if (!itemExistente) {
+      adicionarLinhaEdit(novaLinhaEdit(produto, Number(produto.preco), null));
+      return;
+    }
+    setEditItensVenda(editItensVenda.map(i => i.linha === itemExistente.linha ? {
+      ...i,
+      quantidade: i.quantidade + editQuantidadeProduto,
+      subtotal: (i.quantidade + editQuantidadeProduto) * i.unit_price
+    } : i));
     setEditProdutoSelecionado('');
     setEditQuantidadeProduto(1);
   };
-  const handleRemoverItemEdit = (productId: string) => {
-    setEditItensVenda(editItensVenda.filter(i => i.product_id !== productId));
+  const handleRemoverItemEdit = (linha: string) => {
+    setEditItensVenda(editItensVenda.filter(i => i.linha !== linha));
   };
   const handleSalvar = async () => {
     if (!novaVenda.customer_name || itensVenda.length === 0 || !novaVenda.payment_method || !user) {
@@ -980,21 +1015,27 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     const [y, m, d] = venda.sold_on.split('-').map(Number);
     setEditDataVenda(new Date(y, m - 1, d));
 
-    // Carregar itens da venda (com fallback se colunas novas não existirem)
-    let rawItens: any[] = [];
     const itensRes = await api
       .from('sale_item')
-      .select('product_id, variant_id, quantity, unit_price, subtotal, discount, discount_kind, note, recurrence_periods')
+      .select('product_id, variant_id, quantity, unit_price, unit_cost, subtotal, discount, discount_kind, note, recurrence_periods, options')
       .eq('sale_id', venda.id);
-    if (itensRes.error && (itensRes.error.code === '42703' || itensRes.error.message?.includes('column'))) {
-      const fallback = await api
-        .from('sale_item')
-        .select('product_id, quantidade, unit_price, subtotal')
-        .eq('sale_id', venda.id);
-      rawItens = fallback.data || [];
-    } else {
-      rawItens = itensRes.data || [];
+    if (itensRes.error) {
+      // Abrir sem os itens e salvar apagaria a venda.
+      toast({ title: 'Erro', description: 'Não foi possível carregar os itens da venda', variant: 'destructive' });
+      return;
     }
+    const rawItens: any[] = itensRes.data || [];
+
+    // Avulsos = bruto da venda menos o bruto dos itens de catálogo. Sem nenhum sale_item, a
+    // venda inteira é avulsa e o bruto é o gross_amount (não o amount, que já tem desconto).
+    const centavos = (v: number) => Math.round(v * 100) / 100;
+    const brutoVenda = venda.gross_amount != null
+      ? Number(venda.gross_amount)
+      : Number(venda.amount) + Number(venda.discount || 0);
+    const brutoItens = rawItens.reduce((sum: number, item: any) =>
+      sum + Number(item.quantity) * Number(item.unit_price), 0);
+    setEditAvulso(Math.max(0, centavos(brutoVenda - brutoItens)));
+    setEditItensIniciais(JSON.stringify(rawItens.map((item: any) => [item.product_id, item.variant_id ?? null, Number(item.quantity)])));
 
     // Desconto por item já salvo no banco (soma dos valores em R$)
     const loadedItemsDiscount = rawItens.reduce((sum: number, item: any) =>
@@ -1016,14 +1057,21 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     if (rawItens.length > 0) {
       const itensComNomes = rawItens.map((item: any) => {
         const produto = produtos.find(p => p.id === item.product_id);
+        // No banco o subtotal já vem com desconto e o desconto em R$; a tela usa bruto e o valor digitado.
+        const descontoR$ = Number(item.discount) || 0;
+        const bruto = Number(item.quantity) * Number(item.unit_price);
+        const percentual = item.discount_kind === 'percentual';
         return {
+          linha: crypto.randomUUID(),
+          options: item.options ?? null,
+          unit_cost: item.unit_cost != null ? Number(item.unit_cost) : null,
           product_id: item.product_id,
           variant_id: item.variant_id ?? null,
           product_name: produto?.name || 'Produto não encontrado',
-          quantidade: item.quantity,
+          quantidade: Number(item.quantity),
           unit_price: Number(item.unit_price),
-          subtotal: Number(item.subtotal),
-          desconto: item.discount != null ? Number(item.discount) : 0,
+          subtotal: bruto,
+          desconto: percentual && bruto > 0 ? Math.round((descontoR$ / bruto) * 1000000) / 10000 : descontoR$,
           discount_kind: (item.discount_kind as 'percentual' | 'amount') || 'percentual',
           observacao: item.note || '',
           obs_aberta: false,
@@ -1045,12 +1093,18 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       });
       return;
     }
-    const produtosDescricao = editItensVenda.length > 0 ? editItensVenda.map(i => `${i.quantidade}x ${i.product_name}`).join(', ') : editingVenda.products_summary;
-    // gross_amount = gross (before any discount); editValorTotalItens = after per-item discounts
-    const editValorBruto = editItensVenda.length > 0 ? editSubtotalBruto : Number(editingVenda.amount);
+    // Com avulsos, o resumo original tem os nomes deles (que não estão em sale_item): só é
+    // refeito se os itens de catálogo mudaram, e aí os avulsos entram como "itens avulsos".
+    const itensMudaram = JSON.stringify(editItensVenda.map(i => [i.product_id, i.variant_id ?? null, Number(i.quantidade)])) !== editItensIniciais;
+    const resumoCatalogo = editItensVenda.map(i => `${i.quantidade}x ${i.product_name}`).join(', ');
+    const produtosDescricao = editAvulso > 0
+      ? (itensMudaram ? [resumoCatalogo, 'itens avulsos'].filter(Boolean).join(', ') : editingVenda.products_summary)
+      : (editItensVenda.length > 0 ? resumoCatalogo : editingVenda.products_summary);
+    // gross_amount = bruto (itens de catálogo + avulsos, sem descontos)
+    const editValorBruto = editSubtotalBruto;
     const editDescontoInput = editVenda.desconto || 0;
     const editDescontoGeral = editDescontoTipo === 'percentual' ? (editValorTotalItens * editDescontoInput / 100) : editDescontoInput;
-    const editDesconto = (editItensVenda.length > 0 ? editDescontoItensTotal : 0) + editDescontoGeral;
+    const editDesconto = editDescontoItensTotal + editDescontoGeral;
     const editValorFinalCalc = editValorBruto - editDesconto;
 
     // Log changes
@@ -1063,6 +1117,15 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     const oldValStr = Number(editingVenda.amount).toFixed(2);
     if (newValStr !== oldValStr) changes.push({ campo: 'amount', anterior: oldValStr, novo: newValStr });
     if (editVenda.observacoes !== (editingVenda.notes || '')) changes.push({ campo: 'notes', anterior: editingVenda.notes || '', novo: editVenda.observacoes });
+
+    // Se a venda já tem conta recebida, o servidor não refaz as contas: um aumento do
+    // total vira uma conta nova só com a diferença. Guardamos as que já existem para
+    // avisar só da que nascer agora.
+    const contasDiferenca = async () => {
+      const { data } = await api.from('receivable').select('id, description, amount').eq('sale_id', editingVenda.id);
+      return ((data ?? []) as any[]).filter(c => String(c.description ?? c.descricao ?? '').endsWith('- diferença'));
+    };
+    const idsDiferencaAntes = new Set((await contasDiferenca()).map(c => c.id));
 
     const { error } = await api.from('sale').update({
       customer_id: resolveClienteId(clientes as any, { name: editVenda.customer_name, cpf: (editVenda as any).customer_tax_id, telefone: editVenda.customer_phone }),
@@ -1117,28 +1180,15 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
           quantidade: item.quantidade,
           unit_price: item.unit_price,
           subtotal: Math.max(0, item.subtotal - discValor),
-          desconto: item.desconto > 0 ? discValor : 0,
+          discount: item.desconto > 0 ? discValor : 0,
           discount_kind: item.desconto > 0 ? item.discount_kind : null,
-          observacao: item.observacao || null,
+          note: item.observacao || null,
+          unit_cost: item.unit_cost ?? null,
+          options: item.options ?? null,
           recurrence_periods: item.recurrence_periods ?? null,
         };
       });
-      let { error: insertError } = await api
-        .from('sale_item')
-        .insert(itensParaInserir);
-      // Fallback se colunas novas não existirem
-      if (insertError && (insertError.code === '42703' || insertError.message?.includes('column'))) {
-        const fallback = editItensVenda.map(item => ({
-          sale_id: editingVenda.id,
-          product_id: item.product_id,
-          variant_id: item.variant_id ?? null,
-          quantidade: item.quantidade,
-          unit_price: item.unit_price,
-          subtotal: item.subtotal,
-          recurrence_periods: item.recurrence_periods ?? null,
-        }));
-        ({ error: insertError } = await api.from('sale_item').insert(fallback));
-      }
+      const { error: insertError } = await api.from('sale_item').insert(itensParaInserir);
 
       if (insertError) {
         registrarErro('Erro ao reinserir itens:', insertError);
@@ -1188,11 +1238,15 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     setEditDialogOpen(false);
     setEditingVenda(null);
     setEditItensVenda([]);
+    setEditAvulso(0);
     fetchVendas();
     fetchProdutos(); // Atualizar estoque na tela
+    const novaDiferenca = (await contasDiferenca()).find(c => !idsDiferencaAntes.has(c.id));
     toast({
-      title: "Sucesso!",
-      description: "Venda atualizada com sucesso"
+      title: "Venda atualizada",
+      description: novaDiferenca
+        ? `A venda já tinha recebimento, então a diferença de ${formatCurrency(Number(novaDiferenca.amount ?? novaDiferenca.valor))} virou uma conta a receber nova, com vencimento hoje.`
+        : "As alterações foram salvas.",
     });
   };
   const handleDelete = async (id: string, soldOn: string) => {
@@ -1338,7 +1392,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
       // Buscar itens da venda com dados dos produtos
       const { data: itensData, error: itensError } = await api
         .from('sale_item')
-        .select('product_id, quantidade, unit_price, subtotal, desconto, discount_kind, observacao')
+        .select('product_id, quantity, unit_price, subtotal, discount, note')
         .eq('sale_id', venda.id);
       
       if (itensError || !itensData || itensData.length === 0) {
@@ -1372,14 +1426,9 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         subtotalBruto: item.quantidade * Number(item.unit_price)
       }));
 
-      // 2. Desconto próprio de cada item (em R$)
+      // 2. Desconto próprio de cada item: o banco já guarda em R$
       const itensComDescItem = itensComSubtotal.map(item => {
-        let descItem = 0;
-        if (item.desconto && item.desconto > 0) {
-          descItem = item.discount_kind === 'percentual'
-            ? item.subtotalBruto * (item.desconto / 100)
-            : Math.min(item.desconto, item.subtotalBruto);
-        }
+        const descItem = Math.min(Number(item.discount) || 0, item.subtotalBruto);
         return {
           ...item,
           descItemReais: descItem,
@@ -1700,21 +1749,25 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
     background: 'linear-gradient(135deg, #FAFAFC 0%, #F0EAFA 50%, #FAFAFC 100%)',
     position: 'relative',
   }}>
+    {/* Orbs decorativos numa camada do tamanho da tela: soltos, com position fixed
+        e parte fora da tela, alargavam a página no celular. */}
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
     {/* Orb roxo */}
     <div style={{
-      position: 'fixed', top: '-200px', left: '-200px',
+      position: 'absolute', top: '-200px', left: '-200px',
       width: '600px', height: '600px', borderRadius: '50%',
       background: '#8E5FCF', opacity: 0.06,
       filter: 'blur(80px)', zIndex: 0, pointerEvents: 'none',
     }} />
     {/* Orb amarelo */}
     <div style={{
-      position: 'fixed', bottom: '-150px', right: '-150px',
+      position: 'absolute', bottom: '-150px', right: '-150px',
       width: '400px', height: '400px', borderRadius: '50%',
       background: '#FAF66B', opacity: 0.04,
       filter: 'blur(80px)', zIndex: 0, pointerEvents: 'none',
     }} />
-      <div className="p-8 space-y-6" style={{ position: 'relative', zIndex: 1 }}>
+    </div>
+      <div className="p-4 sm:p-8 space-y-6" style={{ position: 'relative', zIndex: 1 }}>
         {/* Oasis Header */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
@@ -1874,7 +1927,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
             },
             {
               label: 'Quantidade',
-              value: `${filteredVendas.length} vendas`,
+              value: `${filteredVendas.length} ${filteredVendas.length === 1 ? 'venda' : 'vendas'}`,
               sub: 'registradas',
               accentGradient: 'linear-gradient(90deg, #3B82F6, #93C5FD)',
               valueColor: '#3B82F6',
@@ -1943,7 +1996,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               borderRadius: '20px', padding: '4px 12px',
               fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem',
             }}>
-              {filteredVendas.length} vendas
+              {filteredVendas.length} {filteredVendas.length === 1 ? 'venda' : 'vendas'}
             </span>
           </div>
           <div style={{ padding: '16px 24px' }}>
@@ -1958,10 +2011,10 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                       transition: 'all 0.2s ease',
                     }}>
                       <div 
-                        className="group flex items-center justify-between p-4 cursor-pointer"
+                        className="group flex flex-col gap-3 p-4 cursor-pointer sm:flex-row sm:items-center sm:justify-between"
                         onClick={() => setExpandedVendaId(isExpanded ? null : venda.id)}
                       >
-                        <div className="flex items-center gap-4">
+                        <div className="flex min-w-0 items-center gap-4">
                           <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform duration-200 shrink-0", isExpanded && "rotate-180")} />
                           <div>
                             <p className="font-medium">{venda.customer_name}</p>
@@ -1974,7 +2027,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        {/* No celular as etiquetas quebram linha e o total fica à direita. */}
+                        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end" onClick={(e) => e.stopPropagation()}>
                           {venda.seller && <Badge variant="outline" style={{
                             backgroundColor: `${vendedorColors[venda.seller] || '#6b7280'}20`,
                             borderColor: vendedorColors[venda.seller] || '#6b7280',
@@ -2063,7 +2117,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                               Pedido
                             </Badge>
                           )}
-                          <div className="text-right min-w-[100px]">
+                          <div className="ml-auto text-right min-w-[100px]">
                             {(() => {
                               const temDesc = venda.discount != null && Number(venda.discount) > 0;
                               const finalAmount = Number(venda.final_amount ?? venda.amount);
@@ -2087,7 +2141,8 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                               </p>
                             )}
                           </div>
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                          {/* No toque não há hover: no celular as ações ficam sempre visíveis. */}
+                          <div className="flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150">
                             {/* Botões download PDF/XML e cancelar - só mostra se tiver nota autorizada */}
                             {vendasComNfce.get(venda.id)?.status === 'autorizada' && (
                               <>
@@ -2273,21 +2328,23 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
 
       {/* Dialog de Edição */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto" style={{ width: '95vw', maxWidth: '760px' }} onInteractOutside={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto grid-cols-[minmax(0,1fr)] p-4 sm:p-6" style={{ width: '95vw', maxWidth: '760px' }} onInteractOutside={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Editar Venda</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+          {/* minmax(0,1fr): sem isso a coluna cresce com o texto mais largo e o conteúdo
+              passa da borda do diálogo no celular. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 py-4">
             <div className="grid gap-2">
               <Label>Nome do Cliente *</Label>
               <Popover open={editClientePopoverOpen} onOpenChange={setEditClientePopoverOpen} modal={true}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" aria-expanded={editClientePopoverOpen} className="justify-between w-full font-normal">
-                    {editVenda.customer_name || "Selecione ou digite o name do cliente..."}
+                    {editVenda.customer_name || "Selecione ou digite o nome do cliente..."}
                     <User className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[400px] p-0 z-[200]" align="start">
+                <PopoverContent className="w-[min(400px,calc(100vw-2rem))] p-0 z-[200]" align="start">
                   <Command>
                     <CommandInput placeholder="Buscar cliente..." onValueChange={value => {
                       if (!clientes.find(c => c.name.toLowerCase() === value.toLowerCase())) {
@@ -2303,7 +2360,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                       <CommandEmpty>
                         <span className="text-muted-foreground">Nenhum cliente encontrado.</span>
                         <br />
-                        <span className="text-xs text-muted-foreground">Digite o name para editar manualmente.</span>
+                        <span className="text-xs text-muted-foreground">Digite o nome para editar manualmente.</span>
                       </CommandEmpty>
                       <CommandGroup heading="Clientes Cadastrados">
                         {clientes.map(cliente => <CommandItem key={cliente.id} value={cliente.name} onSelect={() => {
@@ -2327,7 +2384,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="edit-customer_phone">Telefone</Label>
                 <Input id="edit-customer_phone" placeholder="(00) 00000-0000" value={editVenda.customer_phone} onChange={e => setEditVenda({
@@ -2349,7 +2406,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               <Label>Produtos</Label>
               <div className="flex gap-2">
                 <Select value={editProdutoSelecionado} onValueChange={setEditProdutoSelecionado}>
-                  <SelectTrigger className="flex-1">
+                  <SelectTrigger className="min-w-0 flex-1">
                     <SelectValue placeholder="Adicionar produto" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2369,7 +2426,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                 </Button>
               </div>
 
-              {editItensVenda.length > 0 && (
+              {(editItensVenda.length > 0 || editAvulso > 0) && (
                 <div className="border rounded-lg overflow-hidden" style={{ maxHeight: '320px', overflowY: 'auto' }}>
                   {editItensVenda.map(item => {
                     const discValor = item.discount_kind === 'percentual'
@@ -2381,29 +2438,33 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                       ? item.desconto > 100
                       : item.desconto > item.subtotal;
                     return (
-                      <div key={item.product_id} style={{ borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
-                        {/* Main item row */}
-                        <div className="flex items-center gap-2 p-3">
+                      <div key={item.linha} style={{ borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                        {/* Main item row. No celular: nome e remover na primeira linha;
+                            desconto, valor e observação na segunda. */}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 p-3 sm:flex-nowrap">
                           {(() => {
                             const prod = produtos.find(p => p.id === item.product_id);
                             return isServico(prod)
                               ? <Wrench className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                               : <Package className="h-4 w-4 text-muted-foreground flex-shrink-0" />;
                           })()}
-                          <div style={{ flex: 1, minWidth: 0 }}>
+                          <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-4rem)]">
                             <p className="font-medium text-sm truncate">{item.product_name}</p>
                             <p className="text-xs text-muted-foreground">{item.quantidade}x {formatCurrency(item.unit_price)}</p>
+                            {item.options && (
+                              <p className="text-xs text-muted-foreground">{resumoOpcoes(item.options, item.unit_price).join(' · ')}</p>
+                            )}
                             {(() => {
                               const prod = produtos.find(p => p.id === item.product_id);
                               if (!isServico(prod) || !prod?.recorrente) return null;
                               return (
-                                <label className="flex items-center gap-1.5 text-xs text-sky-700 mt-1">
+                                <label className="flex flex-wrap items-center gap-1.5 whitespace-nowrap text-xs text-sky-700 mt-1">
                                   <Repeat className="h-3 w-3" />
                                   Cobrar por
                                   <input
                                     type="number" min={1} max={120}
                                     value={item.recurrence_periods ?? 1}
-                                    onChange={e => updateEditItemField(item.product_id, { recurrence_periods: Math.max(1, Math.min(120, parseInt(e.target.value) || 1)) })}
+                                    onChange={e => updateEditItemField(item.linha!, { recurrence_periods: Math.max(1, Math.min(120, parseInt(e.target.value) || 1)) })}
                                     style={{ width: '52px', border: '1px solid rgba(14,165,233,0.4)', borderRadius: '6px', padding: '1px 4px', textAlign: 'center' }}
                                   />
                                   períodos ({labelRecorrencia(prod.recurrence_kind).toLowerCase()})
@@ -2412,14 +2473,14 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                             })()}
                           </div>
                           {/* Discount toggle + input */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                          <div className="max-sm:order-2 max-sm:ml-6" style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
                             <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(142,95,207,0.3)' }}>
-                              <button type="button" onClick={() => updateEditItemField(item.product_id, { discount_kind: 'percentual' })}
+                              <button type="button" onClick={() => updateEditItemField(item.linha!, { discount_kind: 'percentual' })}
                                 style={{ padding: '3px 7px', fontSize: '0.68rem', fontFamily: 'Gilroy', fontWeight: 700,
                                   background: item.discount_kind === 'percentual' ? '#8E5FCF' : 'transparent',
                                   color: item.discount_kind === 'percentual' ? 'white' : '#8E5FCF',
                                   border: 'none', cursor: 'pointer', lineHeight: 1 }}>%</button>
-                              <button type="button" onClick={() => updateEditItemField(item.product_id, { discount_kind: 'amount' })}
+                              <button type="button" onClick={() => updateEditItemField(item.linha!, { discount_kind: 'amount' })}
                                 style={{ padding: '3px 7px', fontSize: '0.68rem', fontFamily: 'Gilroy', fontWeight: 700,
                                   background: item.discount_kind === 'amount' ? '#8E5FCF' : 'transparent',
                                   color: item.discount_kind === 'amount' ? 'white' : '#8E5FCF',
@@ -2432,7 +2493,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                               onChange={e => {
                                 const raw = parseFloat(e.target.value) || 0;
                                 const max = item.discount_kind === 'percentual' ? 100 : item.subtotal;
-                                updateEditItemField(item.product_id, { desconto: Math.min(raw, max) });
+                                updateEditItemField(item.linha!, { desconto: Math.min(raw, max) });
                               }}
                               placeholder="0"
                               style={{ width: '68px', textAlign: 'center', background: 'rgba(255,255,255,0.8)',
@@ -2441,7 +2502,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                             />
                           </div>
                           {/* Price display */}
-                          <div style={{ minWidth: '80px', textAlign: 'right', flexShrink: 0 }}>
+                          <div className="max-sm:order-2 max-sm:ml-auto" style={{ minWidth: '72px', textAlign: 'right', flexShrink: 0 }}>
                             {temDesconto && !invalido ? (
                               <div>
                                 <span style={{ textDecoration: 'line-through', color: '#9CA3AF', fontSize: '0.72rem' }}>{formatCurrency(item.subtotal)}</span>
@@ -2452,15 +2513,16 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                             )}
                           </div>
                           {/* Obs toggle */}
-                          <button type="button"
-                            onClick={() => updateEditItemField(item.product_id, { obs_aberta: !item.obs_aberta })}
+                          <button type="button" className="max-sm:order-2" aria-label="Observação do item"
+                            onClick={() => updateEditItemField(item.linha!, { obs_aberta: !item.obs_aberta })}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px',
                               color: item.observacao ? '#8E5FCF' : '#9CA3AF' }}
                             title="Observação do item">
                             <MessageSquare className="h-4 w-4" />
                           </button>
-                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive flex-shrink-0"
-                            onClick={() => handleRemoverItemEdit(item.product_id)}>
+                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive flex-shrink-0 max-sm:order-1"
+                            title="Remover item" aria-label={`Remover ${item.product_name}`}
+                            onClick={() => handleRemoverItemEdit(item.linha!)}>
                             <X className="h-4 w-4" />
                           </Button>
                         </div>
@@ -2469,7 +2531,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                           <div style={{ padding: '0 12px 10px', background: 'rgba(142,95,207,0.02)' }}>
                             <textarea
                               value={item.observacao}
-                              onChange={e => updateEditItemField(item.product_id, { observacao: e.target.value })}
+                              onChange={e => updateEditItemField(item.linha!, { observacao: e.target.value })}
                               placeholder="Observação deste item..."
                               style={{ width: '100%', minHeight: '60px', resize: 'vertical', padding: '8px 10px',
                                 background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(142,95,207,0.2)',
@@ -2481,6 +2543,16 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                       </div>
                     );
                   })}
+                  {editAvulso > 0 && (
+                    <div className="flex items-center gap-2 p-3" style={{ borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                      <Package className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium text-sm">Itens avulsos</p>
+                        <p className="text-xs text-muted-foreground">Digitados no orçamento, fora do catálogo. O valor é mantido.</p>
+                      </div>
+                      <span className="font-medium text-sm">{formatCurrency(editAvulso)}</span>
+                    </div>
+                  )}
                   {/* Totals */}
                   <div style={{ background: 'rgba(0,0,0,0.02)', borderTop: '1px solid rgba(0,0,0,0.06)' }}>
                     {editDescontoItensTotal > 0 && (
@@ -2535,7 +2607,7 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label>Data da Venda *</Label>
                 <Popover>
@@ -2567,6 +2639,11 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
                     <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
                     <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
                     <SelectItem value="Boleto">Boleto</SelectItem>
+                    {/* Venda convertida de orçamento pode vir com "A definir" (ou outra forma fora
+                        da lista): mostra o valor atual em vez de deixar o campo vazio. */}
+                    {editVenda.payment_method && !['Dinheiro', 'PIX', 'Cartão de Crédito', 'Cartão de Débito', 'Boleto'].includes(editVenda.payment_method) && (
+                      <SelectItem value={editVenda.payment_method}>{editVenda.payment_method}</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -2777,6 +2854,16 @@ const [dialogOpen, setDialogOpen] = useState(autoOpenNova);
         saleId={vendaParaPedido}
         onStatusUpdated={fetchVendasComPedido}
       />
+      {aConfigurar && (
+        <ConfiguradorServico
+          servico={aConfigurar}
+          onCancelar={() => setAConfigurar(null)}
+          onConfirmar={(options, precoUnitario) => {
+            adicionarLinhaEdit(novaLinhaEdit(aConfigurar.produto, precoUnitario, options));
+            setAConfigurar(null);
+          }}
+        />
+      )}
     </div>
   );
 };

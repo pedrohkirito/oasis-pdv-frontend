@@ -80,7 +80,7 @@ const FechamentoComissoes = () => {
       if (response.data?.users) {
         setVendedores(response.data.users.map((u: any) => ({
           id: u.id,
-          name: u.name || u.email?.split('@')[0] || 'Sem name',
+          name: u.name || u.email?.split('@')[0] || 'Sem nome',
         })));
       }
     } catch (e) { registrarErro('Erro ao carregar fechamento de comissões:', e); }

@@ -1,3 +1,4 @@
+import { resumoOpcoes, type RetratoServico } from '@/lib/servicos';
 import React, { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +31,7 @@ interface ItemVendaDetail {
   desconto?: number;
   discount_kind?: 'percentual' | 'amount';
   observacao?: string;
+  options?: RetratoServico | null;
 }
 
 interface OperacaoDetail {
@@ -101,7 +103,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
       const [itensRes, operacaoRes, comissaoRes] = await Promise.all([
         api
           .from('sale_item')
-          .select('product_id, quantidade, unit_price, subtotal, desconto, discount_kind, observacao')
+          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options')
           .eq('sale_id', saleId),
         api
           .from('operation')
@@ -117,15 +119,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
           .maybeSingle(),
       ]);
 
-      // If the extended columns don't exist yet, fall back to the basic query
-      let itensData: any[] = itensRes.data || [];
-      if (itensRes.error && (itensRes.error.code === '42703' || itensRes.error.message?.includes('column'))) {
-        const fallback = await api
-          .from('sale_item')
-          .select('product_id, quantidade, unit_price, subtotal')
-          .eq('sale_id', saleId);
-        itensData = (fallback.data as any[]) || [];
-      }
+      const itensData: any[] = itensRes.data || [];
 
       // Resolve product names
       if (itensData && itensData.length > 0) {
@@ -141,9 +135,10 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
             ...item,
             unit_price: Number(item.unit_price),
             subtotal: Number(item.subtotal),
-            desconto: item.desconto != null ? Number(item.desconto) : 0,
+            desconto: Number(item.discount) || 0,
             discount_kind: (item.discount_kind as 'percentual' | 'amount') || 'percentual',
-            observacao: item.observacao || '',
+            observacao: item.note || '',
+            options: item.options ?? null,
             product_name: produtoMap.get(item.product_id) || 'Produto não encontrado',
           }))
         );
@@ -222,6 +217,9 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-medium">{item.product_name}</p>
+                        {resumoOpcoes(item.options, item.unit_price).map((linha) => (
+                          <p key={linha} className="text-xs text-muted-foreground">{linha}</p>
+                        ))}
                         {temDesconto && (
                           <Badge variant="outline" style={{ backgroundColor: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.3)', color: '#10B981', borderRadius: '20px', fontSize: '0.68rem', fontFamily: 'Gilroy', fontWeight: 700, padding: '0 6px' }}>
                             {badgeLabel}

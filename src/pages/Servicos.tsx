@@ -26,7 +26,9 @@ import { useEmpresa } from '@/hooks/useEmpresa';
 import { useUserRole } from '@/hooks/useUserRole';
 import { api } from '@/lib/api';
 import { GerenciarCategoriasDialog, CategoriaDB } from '@/components/produtos/GerenciarCategoriasDialog';
-import { RECORRENCIA_OPCOES, RecorrenciaTipo, labelRecorrencia, sufixoRecorrencia } from '@/lib/servicos';
+import { RECORRENCIA_OPCOES, RecorrenciaTipo, labelRecorrencia, sufixoRecorrencia, type OpcaoServico } from '@/lib/servicos';
+import { buscarOpcoes, salvarOpcoes } from '@/lib/opcoes-servico';
+import { EditorOpcoes } from '@/components/servicos/EditorOpcoes';
 
 interface Servico {
   id: string;
@@ -107,6 +109,9 @@ const Servicos = () => {
   const [editando, setEditando] = useState<Servico | null>(null);
   const [form, setForm] = useState<FormServico>(FORM_VAZIO);
   const [salvando, setSalvando] = useState(false);
+  const [opcoes, setOpcoes] = useState<OpcaoServico[]>([]);
+  // null enquanto as opções do serviço em edição não carregaram: salvar não pode apagá-las.
+  const [opcoesSalvas, setOpcoesSalvas] = useState<OpcaoServico[] | null>([]);
   const [categoriasOpen, setCategoriasOpen] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<Servico | null>(null);
   const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
@@ -189,6 +194,8 @@ const Servicos = () => {
   const abrirNovo = () => {
     setEditando(null);
     setForm(FORM_VAZIO);
+    setOpcoes([]);
+    setOpcoesSalvas([]);
     setFormOpen(true);
   };
 
@@ -205,6 +212,14 @@ const Servicos = () => {
       recorrente: s.recorrente,
       recurrence_kind: (s.recurrence_kind as RecorrenciaTipo) || '',
     });
+    setOpcoes([]);
+    setOpcoesSalvas(null);
+    buscarOpcoes(s.id)
+      .then((lista) => {
+        setOpcoes(lista);
+        setOpcoesSalvas(lista);
+      })
+      .catch(() => toast({ title: 'Erro', description: 'Erro ao carregar as tarifas do serviço', variant: 'destructive' }));
     setFormOpen(true);
   };
 
@@ -216,6 +231,11 @@ const Servicos = () => {
     }
     if (form.recorrente && !form.recurrence_kind) {
       toast({ title: 'Erro', description: 'Escolha a periodicidade do serviço recorrente.', variant: 'destructive' });
+      return;
+    }
+
+    if (opcoes.some((o) => !o.name.trim())) {
+      toast({ title: 'Erro', description: 'Dê um nome a cada item e subserviço.', variant: 'destructive' });
       return;
     }
 
@@ -239,7 +259,7 @@ const Servicos = () => {
         recurrence_kind: form.recorrente ? form.recurrence_kind || null : null,
       };
 
-      const { error } = editando
+      const { data: criado, error } = (editando
         ? await api.from('produtos').update(dados).eq('id', editando.id)
         : await api.from('produtos').insert({
             ...dados,
@@ -249,11 +269,21 @@ const Servicos = () => {
             estoque: null,
             minimum_stock: null,
             has_variants: false,
-          });
+          }).select().single()) as any;
 
       if (error) {
         toast({ title: 'Erro', description: 'Erro ao salvar serviço', variant: 'destructive' });
         return;
+      }
+      if (opcoesSalvas) {
+        try {
+          await salvarOpcoes(editando?.id ?? criado.id, opcoes);
+        } catch (erro: any) {
+          setFormOpen(false);
+          fetchServicos();
+          toast({ title: 'Serviço salvo, mas as tarifas não', description: erro?.message || 'Abra o serviço e confira as tarifas.', variant: 'destructive' });
+          return;
+        }
       }
       setFormOpen(false);
       fetchServicos();
@@ -265,7 +295,7 @@ const Servicos = () => {
 
   const handleDuplicar = async (s: Servico) => {
     if (!user || !companyId) return;
-    const { error } = await api.from('produtos').insert({
+    const { data: copia, error } = await (api.from('produtos').insert({
       user_id: user.id,
       company_id: companyId,
       tipo: 'servico',
@@ -280,9 +310,18 @@ const Servicos = () => {
       recurrence_kind: s.recurrence_kind,
       estoque: null,
       has_variants: false,
-    });
-    if (error) toast({ title: 'Erro', description: 'Erro ao duplicar serviço', variant: 'destructive' });
-    else fetchServicos();
+    }).select().single() as any);
+    if (error) {
+      toast({ title: 'Erro', description: 'Erro ao duplicar serviço', variant: 'destructive' });
+      return;
+    }
+    try {
+      const originais = await buscarOpcoes(s.id);
+      await salvarOpcoes(copia.id, originais.map((o) => ({ ...o, id: `novo-${o.id}` })));
+    } catch {
+      toast({ title: 'Cópia criada sem as tarifas', description: 'Confira as tarifas da cópia.', variant: 'destructive' });
+    }
+    fetchServicos();
   };
 
   const handleToggleAtivo = async (s: Servico) => {
@@ -527,7 +566,7 @@ const Servicos = () => {
 
       {/* Cadastro / edição */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-1.5rem)] grid-cols-[minmax(0,1fr)] p-4 sm:w-full sm:max-w-[560px] sm:p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editando ? 'Editar Serviço' : 'Novo Serviço'}</DialogTitle>
           </DialogHeader>
@@ -549,11 +588,11 @@ const Servicos = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="srv-preco">Preço *</Label>
-                <Input id="srv-preco" type="number" min={0} step="0.01" value={form.preco || ''} onChange={(e) => setForm({ ...form, preco: parseFloat(e.target.value) || 0 })} />
+                <Input id="srv-preco" type="number" inputMode="decimal" min={0} step="0.01" value={form.preco || ''} onChange={(e) => setForm({ ...form, preco: parseFloat(e.target.value) || 0 })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="srv-custo">Custo</Label>
-                <Input id="srv-custo" type="number" min={0} step="0.01" value={form.custo || ''} onChange={(e) => setForm({ ...form, custo: parseFloat(e.target.value) || 0 })} />
+                <Input id="srv-custo" type="number" inputMode="decimal" min={0} step="0.01" value={form.custo || ''} onChange={(e) => setForm({ ...form, custo: parseFloat(e.target.value) || 0 })} />
               </div>
             </div>
             {margemForm != null && (
@@ -570,6 +609,15 @@ const Servicos = () => {
                   {categoriasUsadas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="rounded-lg border p-3 sm:p-4">
+              <p className="text-xs text-muted-foreground mb-3">O preço acima é a tarifa fixa. Os itens abaixo somam a ela.</p>
+              {opcoesSalvas ? (
+                <EditorOpcoes opcoes={opcoes} onChange={setOpcoes} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Carregando tarifas...</p>
+              )}
             </div>
 
             <div className="rounded-lg border p-4 space-y-3">

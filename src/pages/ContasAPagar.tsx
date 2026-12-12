@@ -1007,7 +1007,7 @@ const ContasAPagar = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  {novaConta.categoria === '__nova__' && <div className="grid gap-2"><Label htmlFor="nova-categoria">Nome da nova categoria *</Label><Input id="nova-categoria" placeholder="Digite o name da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} /></div>}
+                  {novaConta.categoria === '__nova__' && <div className="grid gap-2"><Label htmlFor="nova-categoria">Nome da nova categoria *</Label><Input id="nova-categoria" placeholder="Digite o nome da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} /></div>}
                   {novaConta.categoria === 'Fornecedores' && <div className="grid gap-2"><Label htmlFor="fornecedor">Fornecedor *</Label><Select value={novaConta.supplier_name} onValueChange={value => setNovaConta({ ...novaConta, supplier_name: value })}><SelectTrigger><SelectValue placeholder="Selecione um fornecedor" /></SelectTrigger><SelectContent>{fornecedores.length === 0 ? <div className="py-2 px-2 text-sm text-muted-foreground text-center">Nenhum fornecedor cadastrado</div> : fornecedores.map(fornecedor => <SelectItem key={fornecedor.id} value={fornecedor.name}>{fornecedor.name}</SelectItem>)}<div className="border-t mt-1 pt-1"><button type="button" className="w-full text-left px-2 py-1.5 text-sm text-primary hover:bg-accent rounded-sm flex items-center gap-2" onClick={() => navigate('/fornecedores')}><Plus className="h-4 w-4" />Cadastrar novo fornecedor</button></div></SelectContent></Select></div>}
                   <div className="grid gap-2">
                     <Label htmlFor="num_parcelas">Número de Parcelas *</Label>
@@ -1243,7 +1243,7 @@ const ContasAPagar = () => {
                   </div>
                   {novaConta.categoria === '__nova__' && <div className="grid gap-2">
                       <Label htmlFor="nova-categoria">Nome da nova categoria *</Label>
-                      <Input id="nova-categoria" placeholder="Digite o name da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} />
+                      <Input id="nova-categoria" placeholder="Digite o nome da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} />
                     </div>}
                   {novaConta.categoria === 'Fornecedores' && <div className="grid gap-2">
                       <Label htmlFor="fornecedor">Fornecedor *</Label>
@@ -1747,7 +1747,7 @@ const ContasAPagar = () => {
             </div>
             {editConta.categoria === '__nova__' && <div className="grid gap-2">
                 <Label htmlFor="edit-nova-categoria">Nome da nova categoria *</Label>
-                <Input id="edit-nova-categoria" placeholder="Digite o name da categoria" value={editNovaCategoria} onChange={e => setEditNovaCategoria(e.target.value)} />
+                <Input id="edit-nova-categoria" placeholder="Digite o nome da categoria" value={editNovaCategoria} onChange={e => setEditNovaCategoria(e.target.value)} />
               </div>}
             {editConta.categoria === 'Fornecedores' && <div className="grid gap-2">
                 <Label htmlFor="edit-fornecedor">Fornecedor *</Label>

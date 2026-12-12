@@ -12,10 +12,16 @@ export function useOrcamentos() {
   const buscarOrcamentos = async () => {
     const { data } = await api
       .from('quote')
-      .select('*, orcamento_itens(*)')
+      .select('*, quote_item(*)')
       .eq('company_id', companyId)
       .order('created_at', { ascending: false })
-    setOrcamentos(data || [])
+    // A tela e o PDF usam os nomes em português.
+    setOrcamentos(((data || []) as any[]).map((o: any) => ({
+      ...o,
+      numero: o.number,
+      desconto: Number(o.discount) || 0,
+      orcamento_itens: o.quote_item || [],
+    })))
     setLoading(false)
   }
 
@@ -28,35 +34,31 @@ export function useOrcamentos() {
   }
 
   const criarOrcamento = async (orcamento: any, itens: any[]) => {
-    const numero = gerarNumero()
-    const subtotal = itens.reduce(
-      (acc, i) => acc + (i.quantidade * i.unit_price), 0
-    )
-    const total = subtotal - (orcamento.desconto || 0)
+    const { desconto = 0, ...dados } = orcamento
+    // O total de cada item já vem com o desconto dele.
+    const subtotal = itens.reduce((acc, i) => acc + i.total, 0)
+    const total = Math.max(0, subtotal - desconto)
 
-    const { data, error } = await api
+    const { data, error } = await (api
       .from('quote')
       .insert({
-        ...orcamento,
-        numero,
+        ...dados,
+        number: gerarNumero(),
+        discount: desconto,
         subtotal,
         total,
         company_id: companyId
       })
-      .select().single()
+      .select().single() as any)
+    if (error || !data) return { data, error: error ?? { message: 'Erro ao salvar orçamento' } }
 
-    if (!error && data) {
-      await api.from('quote_item').insert(
-        itens.map(i => ({
-          ...i,
-          quote_id: data.id,
-          company_id: companyId,
-          total: i.quantidade * i.unit_price - (i.item_discount || 0)
-        }))
-      )
-      buscarOrcamentos()
-    }
-    return { data, error }
+    const { error: erroItens } = await api.from('quote_item').insert(
+      itens.map(i => ({ ...i, quote_id: data.id, company_id: companyId }))
+    )
+    // Orçamento sem itens não serve: desfaz o cabeçalho.
+    if (erroItens) await api.from('quote').delete().eq('id', data.id)
+    buscarOrcamentos()
+    return { data, error: erroItens }
   }
 
   const atualizarStatus = async (id: string, status: string) => {
@@ -67,54 +69,14 @@ export function useOrcamentos() {
   }
 
   const converterEmVenda = async (orcamentoId: string) => {
-    const orcamento = (orcamentos as any[]).find(o => o.id === orcamentoId)
-    if (!orcamento) return { error: 'Orçamento não encontrado' }
-
-    // Cria a venda com os campos corretos da tabela vendas
-    const { data: venda, error } = await (api
-      .from('sale')
-      .insert({
-        company_id: companyId,
-        customer_name: orcamento.customer_name || 'Cliente',
-        customer_email: orcamento.customer_email,
-        customer_phone: orcamento.customer_phone,
-        valor: orcamento.total,
-        desconto: orcamento.desconto,
-        observacoes: `Convertido do orçamento ${orcamento.numero}`,
-        payment_method: orcamento.payment_terms || 'A definir',
-        bandeira: '',
-        sold_on: new Date().toISOString().split('T')[0],
-      } as any)
-      .select().single() as any)
-
-    if (!error && venda) {
-      // Cria os itens da venda com os campos corretos de itens_venda
-      const itens: any[] = orcamento.orcamento_itens || []
-      const itensValidos = itens.filter(i => i.product_id)
-      if (itensValidos.length > 0) {
-        await api.from('sale_item').insert(
-          itensValidos.map(i => ({
-            sale_id: venda.id,
-            product_id: i.product_id,
-            quantidade: i.quantidade,
-            unit_price: i.unit_price,
-            subtotal: i.total ?? i.quantidade * i.unit_price,
-          }))
-        )
-      }
-
-      // Atualiza orçamento como convertido
-      await api.from('quote')
-        .update({
-          status: 'convertido',
-          sale_id: venda.id,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', orcamentoId)
-
-      buscarOrcamentos()
-    }
-    return { data: venda, error }
+    // O servidor cria venda, itens, estoque e contas a receber numa só transação.
+    const hoje = new Date()
+    const { data, error } = await api.rpc('convert_quote', {
+      p_quote_id: orcamentoId,
+      p_sold_on: `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`,
+    })
+    buscarOrcamentos()
+    return { data, error: error?.message ?? null }
   }
 
   const excluirOrcamento = async (id: string) => {

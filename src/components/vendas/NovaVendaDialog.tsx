@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, X, Check, User, Package, CalendarIcon, ClipboardList, ShoppingCart, MessageSquare, Wrench, Repeat } from 'lucide-react';
-import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, labelRecorrencia, sufixoRecorrencia } from '@/lib/servicos';
+import { PERIODOS_PADRAO, RecorrenciaTipo, isServico, labelRecorrencia, sufixoRecorrencia, resumoOpcoes, selecaoDoRetrato, type RetratoServico } from '@/lib/servicos';
+import { buscarOpcoes } from '@/lib/opcoes-servico';
+import { ConfiguradorServico, type ServicoAConfigurar } from '@/components/servicos/ConfiguradorServico';
 import { api } from '@/lib/api';
 import { resolveClienteId } from '@/lib/clienteResolver';
 import { useAuth } from '@/hooks/useAuth';
@@ -46,6 +48,9 @@ interface ProdutoVariacaoSimples {
 }
 
 interface ItemVenda {
+  /** Chave própria de linhas configuradas: o mesmo serviço pode entrar duas vezes. */
+  linha?: string;
+  options?: RetratoServico;
   product_id: string;
   product_name: string;
   quantidade: number;
@@ -62,6 +67,8 @@ interface ItemVenda {
   recurrence_periods?: number;
   recurrence_kind?: string | null;
 }
+
+const chaveDoItem = (item: ItemVenda) => item.linha || item.variant_id || item.product_id;
 
 interface Cliente {
   id: string;
@@ -111,6 +118,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
   const [descontoTipo, setDescontoTipo] = useState<'amount' | 'percentual'>('amount');
   const [soldOn, setDataVenda] = useState<Date>(new Date());
   const [itensVenda, setItensVenda] = useState<ItemVenda[]>([]);
+  const [aConfigurar, setAConfigurar] = useState<(ServicoAConfigurar & { produto: Produto }) | null>(null);
   const [produtoSelecionado, setProdutoSelecionado] = useState<string>('');
   const [produtoPopoverOpen, setProdutoPopoverOpen] = useState(false);
   const [quantidadeProduto, setQuantidadeProduto] = useState<number>(1);
@@ -233,6 +241,17 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     if (!produto) return;
 
     if (isServico(produto)) {
+      let opcoes;
+      try {
+        opcoes = await buscarOpcoes(produto.id);
+      } catch {
+        toast({ title: 'Erro ao carregar as tarifas do serviço', variant: 'destructive' });
+        return;
+      }
+      if (opcoes.length > 0) {
+        setAConfigurar({ produto, nome: produto.name, preco: Number(produto.preco), opcoes });
+        return;
+      }
       const itemExistente = itensVenda.find(i => i.product_id === produto.id);
       if (itemExistente) {
         const novaQuantidade = itemExistente.quantidade + quantidadeProduto;
@@ -353,13 +372,39 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
     setQuantidadeProduto(1);
   };
 
-  const handleRemoverItem = (productId: string) => {
-    setItensVenda(itensVenda.filter(i => i.product_id !== productId));
+  const handleAdicionarConfigurado = (retrato: RetratoServico, precoUnitario: number) => {
+    if (!aConfigurar) return;
+    const { produto } = aConfigurar;
+    setItensVenda([...itensVenda, {
+      linha: crypto.randomUUID(),
+      options: retrato,
+      product_id: produto.id,
+      product_name: produto.name,
+      quantidade: quantidadeProduto,
+      unit_price: precoUnitario,
+      subtotal: quantidadeProduto * precoUnitario,
+      desconto: 0,
+      discount_kind: 'percentual',
+      observacao: '',
+      obs_aberta: false,
+      servico: true,
+      recurrence_kind: produto.recorrente ? produto.recurrence_kind : null,
+      recurrence_periods: produto.recorrente
+        ? PERIODOS_PADRAO[produto.recurrence_kind as RecorrenciaTipo] ?? 1
+        : undefined,
+    }]);
+    setAConfigurar(null);
+    setProdutoSelecionado('');
+    setQuantidadeProduto(1);
+  };
+
+  const handleRemoverItem = (itemKey: string) => {
+    setItensVenda(itensVenda.filter(i => chaveDoItem(i) !== itemKey));
   };
 
   const updateItemField = (itemKey: string, updates: Partial<ItemVenda>) => {
     setItensVenda(prev => prev.map(i =>
-      (i.variant_id || i.product_id) === itemKey ? { ...i, ...updates } : i
+      chaveDoItem(i) === itemKey ? { ...i, ...updates } : i
     ));
   };
 
@@ -470,6 +515,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           discount_kind: item.desconto > 0 ? item.discount_kind : null,
           note: item.observacao || null,
           recurrence_periods: item.recurrence_periods ?? null,
+          options: selecaoDoRetrato(item.options),
         };
       }),
     } as any);
@@ -602,18 +648,20 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           <DialogTitle>Cadastrar Venda</DialogTitle>
         </DialogHeader>
 
-        <div className="grid gap-5" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '24px 24px 0' }}>
+        {/* minmax(0,1fr): sem isso a coluna do grid cresce com o texto mais largo e o
+            conteúdo passa da borda do diálogo no celular. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-4 pt-6 sm:px-6" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
           {/* Cliente */}
           <div className="grid gap-2">
             <Label>Nome do Cliente *</Label>
             <Popover open={clientePopoverOpen} onOpenChange={setClientePopoverOpen} modal={true}>
               <PopoverTrigger asChild>
                 <Button variant="outline" role="combobox" aria-expanded={clientePopoverOpen} className="justify-between w-full font-normal">
-                  {novaVenda.customer_name || "Selecione ou digite o name do cliente..."}
+                  {novaVenda.customer_name || "Selecione ou digite o nome do cliente..."}
                   <User className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[400px] p-0 z-[200]" align="start">
+              <PopoverContent className="w-[min(400px,calc(100vw-2rem))] p-0 z-[200]" align="start">
                 <Command>
                   <CommandInput placeholder="Buscar cliente..." onValueChange={value => {
                     if (!clientes.find(c => c.name.toLowerCase() === value.toLowerCase())) {
@@ -624,7 +672,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                     <CommandEmpty>
                       <span className="text-muted-foreground">Nenhum cliente encontrado.</span>
                       <br />
-                      <span className="text-xs text-muted-foreground">Digite o name para cadastrar manualmente.</span>
+                      <span className="text-xs text-muted-foreground">Digite o nome para cadastrar manualmente.</span>
                     </CommandEmpty>
                     <CommandGroup heading="Clientes Cadastrados">
                       {clientes.map(cliente => (
@@ -647,7 +695,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           </div>
 
           {/* Telefone / Email */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="vd_cliente_telefone">Telefone</Label>
               <Input id="vd_cliente_telefone" placeholder="(00) 00000-0000" value={novaVenda.customer_phone} onChange={e => setNovaVenda({ ...novaVenda, customer_phone: e.target.value })} className="h-11" />
@@ -664,13 +712,13 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
             <div className="flex gap-2">
               <Popover open={produtoPopoverOpen} onOpenChange={setProdutoPopoverOpen} modal={true}>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" role="combobox" aria-expanded={produtoPopoverOpen} className="flex-1 justify-between font-normal">
-                    {produtoSelecionado
+                  <Button variant="outline" role="combobox" aria-expanded={produtoPopoverOpen} className="min-w-0 flex-1 justify-between font-normal">
+                    <span className="truncate">{produtoSelecionado
                       ? (() => {
                           const p = produtos.find(prod => prod.id === produtoSelecionado);
                           return p ? `${p.code ? `[${p.code}] ` : ''}${p.name}` : "Selecione um produto...";
                         })()
-                      : "Buscar por código ou name..."}
+                      : "Buscar por código ou nome..."}</span>
                     <Package className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -684,7 +732,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                     if (v.includes(s)) return 1;
                     return 0;
                   }}>
-                    <CommandInput placeholder="Digite código ou name do produto..." />
+                    <CommandInput placeholder="Digite o código ou o nome do produto..." />
                     <CommandList>
                       <CommandEmpty>Nenhum produto encontrado.</CommandEmpty>
                       <CommandGroup heading="Produtos com Estoque">
@@ -739,7 +787,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                   </Command>
                 </PopoverContent>
               </Popover>
-              <Input type="number" min="1" placeholder="Qtd" className="w-20" value={quantidadeProduto} onChange={e => setQuantidadeProduto(parseInt(e.target.value) || 1)} />
+              <Input type="number" inputMode="numeric" min="1" placeholder="Qtd" aria-label="Quantidade" className="w-16 sm:w-20" value={quantidadeProduto} onChange={e => setQuantidadeProduto(parseInt(e.target.value) || 1)} />
               <Button type="button" size="icon" onClick={handleAdicionarItem}>
                 <Plus className="h-4 w-4" />
               </Button>
@@ -749,7 +797,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
             {itensVenda.length > 0 && (
               <div className="border rounded-lg overflow-hidden" style={{ maxHeight: '300px', overflowY: 'auto', overflowX: 'hidden' }}>
                 {itensVenda.map(item => {
-                  const itemKey = item.variant_id || item.product_id;
+                  const itemKey = chaveDoItem(item);
                   const discValor = item.discount_kind === 'percentual'
                     ? item.subtotal * (item.desconto / 100)
                     : Math.min(item.desconto, item.subtotal);
@@ -760,18 +808,22 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                     : item.desconto > item.subtotal;
                   return (
                     <div key={itemKey} style={{ borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
-                      <div className="flex items-center p-3 gap-3">
+                      {/* No celular: nome e remover na primeira linha; desconto, valor e observação na segunda. */}
+                      <div className="flex flex-wrap items-center p-3 gap-x-3 gap-y-2 sm:flex-nowrap">
                         {item.servico
                           ? <Wrench className="h-4 w-4 text-muted-foreground shrink-0" />
                           : <Package className="h-4 w-4 text-muted-foreground shrink-0" />}
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 max-sm:basis-[calc(100%-4.5rem)]">
                           <p className="font-medium text-sm truncate">{item.product_name}</p>
                           <p className="text-xs text-muted-foreground">
                             {item.quantidade}× {formatCurrency(item.unit_price)}
                             {item.recurrence_kind ? sufixoRecorrencia({ recurring: true, recurrence_kind: item.recurrence_kind }) : ''}
                           </p>
+                          {item.options && (
+                            <p className="text-xs text-muted-foreground">{resumoOpcoes(item.options).join(' · ')}</p>
+                          )}
                           {item.recurrence_kind && (
-                            <label className="flex items-center gap-1.5 text-xs text-sky-700 mt-1">
+                            <label className="flex flex-wrap items-center gap-1.5 whitespace-nowrap text-xs text-sky-700 mt-1">
                               <Repeat className="h-3 w-3" />
                               Cobrar por
                               <input
@@ -785,7 +837,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                           )}
                         </div>
                         {/* Per-item discount */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                        <div className="max-sm:order-2 max-sm:ml-7" style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
                           <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(142,95,207,0.3)' }}>
                             <button type="button" onClick={() => updateItemField(itemKey, { discount_kind: 'percentual' })}
                               style={{ padding: '3px 7px', fontSize: '0.68rem', fontFamily: 'Gilroy', fontWeight: 700,
@@ -814,7 +866,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                           />
                         </div>
                         {/* Value display */}
-                        <div style={{ minWidth: '90px', textAlign: 'right', flexShrink: 0 }}>
+                        <div className="max-sm:order-2 max-sm:ml-auto" style={{ minWidth: '72px', textAlign: 'right', flexShrink: 0 }}>
                           {temDesconto && !invalido ? (
                             <div>
                               <span style={{ textDecoration: 'line-through', color: '#9CA3AF', fontSize: '0.75rem' }}>{formatCurrency(item.subtotal)}</span>
@@ -831,7 +883,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                           )}
                         </div>
                         {/* Obs button */}
-                        <button type="button" title="Adicionar observação"
+                        <button type="button" title="Adicionar observação" aria-label="Adicionar observação" className="max-sm:order-2"
                           onClick={() => updateItemField(itemKey, { obs_aberta: !item.obs_aberta })}
                           style={{ padding: '4px', border: 'none', background: 'transparent', cursor: 'pointer',
                             color: item.observacao ? '#8E5FCF' : '#9CA3AF', position: 'relative', flexShrink: 0 }}
@@ -844,8 +896,9 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                           )}
                         </button>
                         {/* Remove */}
-                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0"
-                          onClick={() => handleRemoverItem(item.product_id)}>
+                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0 max-sm:order-1"
+                          title="Remover item" aria-label={`Remover ${item.product_name}`}
+                          onClick={() => handleRemoverItem(itemKey)}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
@@ -880,7 +933,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
                     </div>
                   )}
                   {/* Desconto geral */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px', marginBottom: '4px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span style={{ fontSize: '0.82rem', color: '#6B7280' }}>Desc. geral:</span>
                       <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(142,95,207,0.3)' }}>
@@ -949,7 +1002,7 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
           </div>
 
           {/* Data + Método pagamento */}
-          <div className="grid grid-cols-2 gap-4" style={{ gap: '16px' }}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label>Data da Venda *</Label>
               {dataFixaHoje ? (
@@ -1117,6 +1170,10 @@ export function NovaVendaDialog({ open, onOpenChange, onVendaSalva, dataFixaHoje
         </div>
       </DialogContent>
     </Dialog>
+
+    {aConfigurar && (
+      <ConfiguradorServico servico={aConfigurar} onCancelar={() => setAConfigurar(null)} onConfirmar={handleAdicionarConfigurado} />
+    )}
 
     {/* ── Seletor de variação ─────────────────────────────────────────────── */}
     <Dialog open={variacaoDialogOpen} onOpenChange={setVariacaoDialogOpen}>

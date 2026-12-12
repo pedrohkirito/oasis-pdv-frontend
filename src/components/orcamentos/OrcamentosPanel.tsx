@@ -1,3 +1,4 @@
+import { resumoOpcoes, type RetratoServico } from '@/lib/servicos'
 import React, { useState, useMemo } from 'react'
 import { useOrcamentos } from '@/hooks/useOrcamentos'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -23,6 +24,7 @@ type StatusOrcamento =
   | 'recusado' | 'expirado' | 'convertido'
 
 interface OrcamentoItem {
+  options?: RetratoServico | null
   id: string
   product_name: string
   variacao?: string
@@ -668,7 +670,7 @@ export function OrcamentosPanel() {
                 </div>
                 <div style={{ borderTop: '1px solid rgba(16,185,129,0.1)', paddingTop: 12 }}>
                   <p style={{ fontSize: '0.8rem', color: '#6B7280', fontFamily: 'Gilroy', margin: '0 0 4px' }}>
-                    {aprovarOrc.orcamento_itens?.length ?? 0} iten{(aprovarOrc.orcamento_itens?.length ?? 0) !== 1 ? 's' : ''}
+                    {aprovarOrc.orcamento_itens?.length ?? 0} {(aprovarOrc.orcamento_itens?.length ?? 0) === 1 ? 'item' : 'itens'}
                   </p>
                   <p style={{ fontSize: '1.5rem', fontWeight: 800, color: '#10B981', fontFamily: 'Gilroy', margin: 0 }}>
                     {fmtBRL(aprovarOrc.total)}
@@ -843,6 +845,9 @@ export function OrcamentosPanel() {
                           <td style={{ padding: '10px 14px', fontFamily: 'Gilroy', color: '#374151' }}>
                             {item.product_name}
                             {item.variacao && <span style={{ color: '#9CA3AF', marginLeft: 4 }}>({item.variacao})</span>}
+                            {item.options && (
+                              <div style={{ color: '#6B7280', fontSize: '0.72rem' }}>{resumoOpcoes(item.options, item.unit_price).join(' · ')}</div>
+                            )}
                           </td>
                           <td style={{ padding: '10px 14px', textAlign: 'right', fontFamily: 'Gilroy', color: '#6B7280' }}>{item.quantidade}</td>
                           <td style={{ padding: '10px 14px', textAlign: 'right', fontFamily: 'Gilroy', color: '#6B7280' }}>{fmtBRL(item.unit_price)}</td>

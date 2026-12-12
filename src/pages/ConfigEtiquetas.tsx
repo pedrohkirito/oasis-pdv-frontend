@@ -274,7 +274,7 @@ function TabProdutos({
             <input
               value={busca}
               onChange={e => setBusca(e.target.value)}
-              placeholder="Buscar por name, código ou EAN…"
+              placeholder="Buscar por nome, código ou EAN…"
               style={{ ...inputStyle, paddingLeft: 32 }}
             />
           </div>

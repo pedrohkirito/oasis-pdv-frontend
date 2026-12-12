@@ -420,7 +420,7 @@ const Comissoes = () => {
       setVendedores(
         data.users.map((u: any) => ({
           id: u.id,
-          name: u.name || u.email?.split('@')[0] || 'Sem name',
+          name: u.name || u.email?.split('@')[0] || 'Sem nome',
           email: u.email || '',
         }))
       );

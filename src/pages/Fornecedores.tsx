@@ -897,7 +897,7 @@ const Fornecedores = () => {
             <input
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Buscar por name, CNPJ..."
+              placeholder="Buscar por nome, CNPJ..."
               style={{ ...inputStyle, paddingLeft: 36, width: '100%', boxSizing: 'border-box' as const }}
               onFocus={onFocusInput}
               onBlur={onBlurInput}

@@ -261,7 +261,7 @@ export default function Perfil() {
                   id="name"
                   value={name}
                   onChange={(e) => setNome(e.target.value)}
-                  placeholder="Seu name"
+                  placeholder="Seu nome"
                 />
               </div>
 

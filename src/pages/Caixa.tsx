@@ -5,10 +5,13 @@ import {
   ArrowDownCircle, ArrowUpCircle, Plus, ShoppingBag,
   Scale, Banknote, LockKeyhole, Unlock, Lock,
   ArrowDown, ArrowUp,
+  AlertTriangle,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCaixa } from '@/hooks/useCaixa';
+import { deOutroDia } from '@/lib/datas';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { useUserRole } from '@/hooks/useUserRole';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { NovaVendaDialog } from '@/components/vendas/NovaVendaDialog';
@@ -107,20 +110,22 @@ const pageBg: React.CSSProperties = {
 
 function PageOrbs() {
   return (
-    <>
+    // Numa camada do tamanho da tela: soltos, com position fixed e parte fora da
+    // tela, alargavam a página no celular.
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
       <div style={{
-        position: 'fixed', top: '-200px', left: '-200px',
+        position: 'absolute', top: '-200px', left: '-200px',
         width: 600, height: 600, borderRadius: '50%',
         background: '#8E5FCF', opacity: 0.06,
         filter: 'blur(80px)', zIndex: 0, pointerEvents: 'none',
       }} />
       <div style={{
-        position: 'fixed', bottom: '-150px', right: '-150px',
+        position: 'absolute', bottom: '-150px', right: '-150px',
         width: 400, height: 400, borderRadius: '50%',
         background: '#FAF66B', opacity: 0.04,
         filter: 'blur(80px)', zIndex: 0, pointerEvents: 'none',
       }} />
-    </>
+    </div>
   );
 }
 
@@ -129,6 +134,7 @@ function PageOrbs() {
 export default function Caixa() {
   const { sessaoAtiva, loading, abrirCaixa, fecharCaixa, registrarMovimentacao } = useCaixa();
   const { companyId } = useEmpresa();
+  const { pode } = useUserRole();
   const { toast } = useToast();
 
   const [valorAbertura, setValorAbertura] = useState('');
@@ -149,7 +155,6 @@ export default function Caixa() {
   const [fechando, setFechando] = useState(false);
 
   const [modalVenda, setModalVenda] = useState(false);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
 
   // ── Busca dados do dia ──────────────────────────────────────────────────────
@@ -353,7 +358,7 @@ export default function Caixa() {
             style={{
               width: '100%', padding: '14px 32px', fontSize: '1rem', fontWeight: 700,
               fontFamily: 'Gilroy', borderRadius: 14, border: 'none', cursor: abrindo ? 'not-allowed' : 'pointer',
-              background: abrindo ? 'rgba(16,185,129,0.4)' : 'linear-gradient(135deg, #10B981, #059669)',
+              background: abrindo ? 'rgba(16,185,129,0.4)' : 'var(--sucesso)',
               color: '#fff', boxShadow: abrindo ? 'none' : '0 4px 15px rgba(16,185,129,0.35)',
               transition: 'all 0.2s',
             }}
@@ -382,38 +387,34 @@ export default function Caixa() {
     {
       label: 'Vendas no Caixa',
       value: fmtBRL(totais.total),
-      sub: `${vendas.length} venda${vendas.length !== 1 ? 's' : ''} realizadas`,
-      accentGradient: 'linear-gradient(90deg, #8E5FCF, #B987FF)',
+      sub: `${vendas.length} ${vendas.length === 1 ? 'venda realizada' : 'vendas realizadas'}`,
       valueColor: '#8E5FCF',
       icon: <ShoppingBag style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+      iconBg: 'var(--acao)',
     },
     {
       label: 'Sangrias',
       value: fmtBRL(totalSangrias),
       sub: `${movimentacoes.filter(m => m.kind === 'sangria').length} retirada${movimentacoes.filter(m => m.kind === 'sangria').length !== 1 ? 's' : ''}`,
-      accentGradient: 'linear-gradient(90deg, #EF4444, #FCA5A5)',
       valueColor: '#EF4444',
       icon: <ArrowDownCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #EF4444, #DC2626)',
+      iconBg: 'var(--erro)',
     },
     {
       label: 'Suprimentos',
       value: fmtBRL(totalSuprimentos),
       sub: `${movimentacoes.filter(m => m.kind === 'suprimento').length} suprimento${movimentacoes.filter(m => m.kind === 'suprimento').length !== 1 ? 's' : ''}`,
-      accentGradient: 'linear-gradient(90deg, #10B981, #6EE7B7)',
       valueColor: '#10B981',
       icon: <ArrowUpCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #10B981, #059669)',
+      iconBg: 'var(--sucesso)',
     },
     {
       label: 'Quebra de Caixa',
       value: fmtBRL(0),
       sub: 'disponível no fechamento',
-      accentGradient: 'linear-gradient(90deg, #F59E0B, #FCD34D)',
       valueColor: '#F59E0B',
       icon: <Scale style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #F59E0B, #D97706)',
+      iconBg: 'var(--aviso)',
     },
   ];
 
@@ -438,10 +439,12 @@ export default function Caixa() {
     })),
   ].sort((a, b) => b.hora.localeCompare(a.hora));
 
+  const abertoOutroDia = deOutroDia(sessaoAtiva.opened_at);
+
   return (
     <div style={pageBg}>
       <PageOrbs />
-      <div style={{ padding: '32px', position: 'relative', zIndex: 1 }}>
+      <div className="p-4 sm:p-8" style={{ position: 'relative', zIndex: 1 }}>
 
         {/* ── Header ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
@@ -451,9 +454,7 @@ export default function Caixa() {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.2, margin: 0,
+              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
             }}>
               Controle de Caixa
             </h1>
@@ -461,7 +462,8 @@ export default function Caixa() {
               Abertura, movimentações e fechamento do caixa
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexShrink: 0, alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* Sem flexShrink 0: no celular os botões quebram linha em vez de alargar a página. */}
+          <div style={{ display: 'flex', gap: 10, minWidth: 0, maxWidth: '100%', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               onClick={() => setModalMov('sangria')}
               style={{
@@ -494,21 +496,23 @@ export default function Caixa() {
             >
               <ArrowUp style={{ width: 14, height: 14 }} /> Suprimento
             </button>
-            <button
-              onClick={() => setModalVenda(true)}
-              style={{
-                padding: '10px 18px', borderRadius: 12, cursor: 'pointer',
-                fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)', color: '#fff',
-                border: 'none', boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-                display: 'flex', alignItems: 'center', gap: 6,
-                transition: 'transform 0.2s ease',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
-              onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
-            >
-              <Plus style={{ width: 16, height: 16 }} /> Nova Venda
-            </button>
+            {pode('vendas', 'create') && (
+              <button
+                onClick={() => setModalVenda(true)}
+                style={{
+                  padding: '10px 18px', borderRadius: 12, cursor: 'pointer',
+                  fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
+                  background: 'var(--acao)', color: '#fff',
+                  border: 'none', boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  transition: 'transform 0.2s ease',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
+              >
+                <Plus style={{ width: 16, height: 16 }} /> Nova Venda
+              </button>
+            )}
             <button
               onClick={() => setModalFechar(true)}
               style={{
@@ -528,8 +532,22 @@ export default function Caixa() {
           </div>
         </div>
 
+        {abertoOutroDia && (
+          <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+            <div className="text-sm">
+              <p className="font-semibold text-foreground">
+                Este caixa está aberto desde {new Date(sessaoAtiva.opened_at).toLocaleDateString('pt-BR')}
+              </p>
+              <p className="text-muted-foreground">
+                Os totais abaixo somam todas as vendas desde a abertura. Para começar o dia separado, feche este caixa e abra um novo.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* ── Status Card (Caixa Aberto) ── */}
-        <div style={{ ...glassCard, padding: 32, marginBottom: 24 }}>
+        <div className="p-5 sm:p-8" style={{ ...glassCard, marginBottom: 24 }}>
           {/* Badge */}
           <div style={{ textAlign: 'center', marginBottom: 24 }}>
             <span style={{
@@ -549,7 +567,7 @@ export default function Caixa() {
           </div>
 
           {/* Métricas 3 colunas */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16, marginBottom: 28 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 16, marginBottom: 28 }}>
             {[
               {
                 icon: <Wallet style={{ width: 20, height: 20, color: '#3B82F6' }} />,
@@ -562,7 +580,7 @@ export default function Caixa() {
                 icon: <TrendingUp style={{ width: 20, height: 20, color: '#10B981' }} />,
                 iconBg: 'rgba(16,185,129,0.1)',
                 value: fmtBRL(totais.total),
-                label: `total vendido (${vendas.length} venda${vendas.length !== 1 ? 's' : ''})`,
+                label: `total vendido (${vendas.length} ${vendas.length === 1 ? 'venda' : 'vendas'})`,
                 color: '#10B981',
               },
               {
@@ -597,9 +615,7 @@ export default function Caixa() {
             </p>
             <p style={{
               fontSize: '3rem', fontWeight: 800, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.1, margin: 0,
+              color: 'var(--titulo)', lineHeight: 1.1, margin: 0,
             }}>
               {fmtBRL(saldoEstimado)}
             </p>
@@ -607,30 +623,27 @@ export default function Caixa() {
               Abertura {fmtBRL(Number(sessaoAtiva.opening_amount))} + Vendas em Dinheiro {fmtBRL(totais.dinheiro)} + Suprimentos {fmtBRL(totalSuprimentos)} − Sangrias {fmtBRL(totalSangrias)}
             </p>
             <p style={{ fontSize: '0.8rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginTop: 6 }}>
-              Aberto em {new Date(sessaoAtiva.opened_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às {fmtHora(sessaoAtiva.opened_at)}
+              Aberto em {new Date(sessaoAtiva.opened_at).toLocaleDateString('pt-BR')} às {fmtHora(sessaoAtiva.opened_at)}
               {sessaoAtiva.operator_name ? ` — ${sessaoAtiva.operator_name}` : ''}
             </p>
           </div>
         </div>
 
         {/* ── KPI Cards ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, marginBottom: 24 }}
-          className="grid-cols-2 xl:grid-cols-4">
+        {/* As colunas vêm das classes: o gridTemplateColumns inline anulava o grid-cols-2 do celular. */}
+        <div style={{ gap: 16, marginBottom: 24 }}
+          className="grid grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((card, idx) => (
             <div
               key={idx}
               style={{
                 ...glassCard,
                 padding: 24,
-                boxShadow: hoveredKpi === idx ? '0 16px 48px rgba(71,17,143,0.14)' : '0 8px 32px rgba(71,17,143,0.08)',
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
+                boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 position: 'relative', overflow: 'hidden',
               }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
             >
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: card.accentGradient, borderRadius: '20px 20px 0 0' }} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                 <p style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
                   {card.label}
@@ -658,7 +671,7 @@ export default function Caixa() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{
                 width: 44, height: 44, borderRadius: 14,
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                background: 'var(--acao)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 boxShadow: '0 6px 18px rgba(142,95,207,0.35)',
               }}>
@@ -666,7 +679,7 @@ export default function Caixa() {
               </div>
               <div>
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'Gilroy', color: '#1F2937', margin: 0, lineHeight: 1.2 }}>
-                  Vendas de Hoje
+                  {abertoOutroDia ? 'Vendas desde a abertura' : 'Vendas de hoje'}
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: '#6B7280', fontFamily: 'Gilroy', margin: '4px 0 0' }}>
                   Movimentações da sessão atual em tempo real
@@ -679,8 +692,7 @@ export default function Caixa() {
                   Total vendido
                 </p>
                 <p style={{ fontSize: '1.4rem', fontWeight: 800, fontFamily: 'Gilroy', margin: '2px 0 0',
-                  background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-                  WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                  color: 'var(--titulo)' }}>
                   {fmtBRL(totais.total)}
                 </p>
               </div>
@@ -895,7 +907,7 @@ export default function Caixa() {
               disabled={salvandoMov}
               style={{
                 padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none',
-                background: salvandoMov ? 'rgba(0,0,0,0.2)' : modalMov === 'sangria' ? 'linear-gradient(135deg, #EF4444, #DC2626)' : 'linear-gradient(135deg, #10B981, #059669)',
+                background: salvandoMov ? 'rgba(0,0,0,0.2)' : modalMov === 'sangria' ? 'var(--erro)' : 'var(--sucesso)',
                 color: '#fff', cursor: salvandoMov ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy',
               }}
             >{salvandoMov ? 'Salvando...' : 'Confirmar'}</button>
@@ -1027,7 +1039,7 @@ export default function Caixa() {
               disabled={fechando}
               style={{
                 padding: '14px 24px', fontSize: 13, fontWeight: 700, borderRadius: 14, border: 'none',
-                background: fechando ? 'rgba(239,68,68,0.4)' : 'linear-gradient(135deg, #EF4444, #DC2626)',
+                background: fechando ? 'rgba(239,68,68,0.4)' : 'var(--erro)',
                 color: '#fff', cursor: fechando ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy',
                 width: '100%',
               }}

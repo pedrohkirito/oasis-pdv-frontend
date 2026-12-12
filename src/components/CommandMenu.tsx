@@ -17,7 +17,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useUserRole } from '@/hooks/useUserRole';
 
 const sections = [
-  { label: 'Painel', icon: LayoutDashboard, to: '/', permission: 'canViewDashboard' as const, keywords: ['inicio', 'home', 'painel'] },
+  { label: 'Painel', icon: LayoutDashboard, to: '/painel', permission: 'canViewDashboard' as const, keywords: ['inicio', 'home', 'painel'] },
   { label: 'Vendas', icon: ShoppingCart, to: '/vendas', permission: 'canViewVendas' as const, keywords: ['venda', 'pedido', 'faturamento'] },
   { label: 'Produtos', icon: Package, to: '/produtos', permission: 'canViewProdutos' as const, keywords: ['produto', 'estoque', 'item', 'mercadoria'] },
   { label: 'Serviços', icon: Wrench, to: '/servicos', permission: 'canViewServicos' as const, keywords: ['servico', 'serviço', 'montagem', 'manutencao', 'recorrente'] },

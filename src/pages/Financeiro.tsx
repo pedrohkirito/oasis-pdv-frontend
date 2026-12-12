@@ -35,7 +35,7 @@ const fmtK = (v: number) => {
 // ─── Card métrica ─────────────────────────────────────────────────────────────
 
 function CardMetrica({
-  titulo, valor, icone, gradiente, negativo, badge, sub, borderColor,
+  titulo, valor, icone, gradiente, negativo, badge, sub,
 }: {
   titulo: string
   valor: number
@@ -44,19 +44,13 @@ function CardMetrica({
   negativo?: boolean
   badge?: React.ReactNode
   sub?: string
-  borderColor?: string
 }) {
   const cor = negativo ? '#EF4444' : valor < 0 ? '#EF4444' : '#1F2937'
-  const [hovered, setHovered] = React.useState(false)
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         ...glassCard,
-        borderTop: `3px solid ${borderColor || '#8E5FCF'}`,
-        boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)',
-        transform: hovered ? 'translateY(-4px)' : 'translateY(0)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '12px' }}>
@@ -133,10 +127,9 @@ function GaugeKPI({ valor, label, descricao, benchmarkLabel }: {
   const cor = pct >= 15 ? '#10B981' : pct >= 5 ? '#F59E0B' : '#EF4444'
   const circum = 2 * Math.PI * 36
   const offset = circum - (pct / 100) * circum
-  const [hovered, setHovered] = React.useState(false)
 
   return (
-    <div style={{ ...glassCard, boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: hovered ? 'translateY(-4px)' : 'translateY(0)' }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <div style={{ ...glassCard, boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
         <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', color: '#374151', marginBottom: '12px' }}>{label}</p>
         <div style={{ position: 'relative', width: '96px', height: '96px' }}>
@@ -171,9 +164,8 @@ function KPINumerico({ label, valor, unidade, descricao, benchmark, positivo }: 
   positivo?: boolean
 }) {
   const cor = positivo === undefined ? '#1F2937' : positivo ? '#10B981' : '#EF4444'
-  const [hovered, setHovered] = React.useState(false)
   return (
-    <div style={{ ...glassCard, boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: hovered ? 'translateY(-4px)' : 'translateY(0)' }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <div style={{ ...glassCard, boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
       <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', color: '#374151', marginBottom: '8px' }}>{label}</p>
       <p style={{ fontFamily: 'Gilroy', fontWeight: 800, fontSize: '2.5rem', color: cor, lineHeight: 1.1 }}>
         {valor} <span style={{ fontSize: '1.125rem', fontWeight: 500, color: '#9CA3AF' }}>{unidade}</span>
@@ -318,7 +310,7 @@ export default function Financeiro() {
           <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
             Oasis › Central Financeira
           </p>
-          <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+          <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
             Central Financeira
           </h1>
           <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -352,7 +344,7 @@ export default function Financeiro() {
       {/* Tabs */}
       <Tabs value={tabAtual} onValueChange={setTabAtual}>
         {/* Custom pill tabs */}
-        <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '16px', padding: '6px', gap: '4px' }}>
+        <div style={{ display: 'inline-flex', flexWrap: 'wrap', background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.12)', borderRadius: '16px', padding: '6px', gap: '4px' }}>
           {[
             { value: 'visao', label: 'Visão geral' },
             { value: 'fluxo', label: 'Fluxo de caixa' },
@@ -371,7 +363,7 @@ export default function Financeiro() {
                 fontSize: '0.875rem',
                 cursor: 'pointer',
                 transition: 'all 0.25s ease',
-                background: tabAtual === tab.value ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent',
+                background: tabAtual === tab.value ? 'var(--acao)' : 'transparent',
                 color: tabAtual === tab.value ? 'white' : '#6B7280',
                 boxShadow: tabAtual === tab.value ? '0 4px 15px rgba(142,95,207,0.4)' : 'none',
                 transform: tabAtual === tab.value ? 'translateY(-1px)' : 'none',
@@ -401,16 +393,14 @@ export default function Financeiro() {
                   titulo="Receita do Mês"
                   valor={visao.receitaRealizada}
                   icone={<TrendingUp size={18} />}
-                  gradiente="linear-gradient(135deg,#10B981,#059669)"
-                  borderColor="#10B981"
+                  gradiente="var(--sucesso)"
                 />
                 <CardMetrica
                   titulo="Despesas Pagas"
                   valor={visao.despesasPagas}
                   icone={<TrendingDown size={18} />}
-                  gradiente="linear-gradient(135deg,#EF4444,#B91C1C)"
+                  gradiente="var(--erro)"
                   negativo
-                  borderColor="#EF4444"
                   badge={visao.despesasPendentes > 0 && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(245,158,11,0.1)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.2)', borderRadius: '20px', padding: '3px 10px', fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600 }}>
                       + {fmtBRL(visao.despesasPendentes)} pendente
@@ -421,8 +411,7 @@ export default function Financeiro() {
                   titulo="Resultado Operacional"
                   valor={visao.saldoOperacional}
                   icone={<Calculator size={18} />}
-                  gradiente={visao.saldoOperacional >= 0 ? 'linear-gradient(135deg,#8E5FCF,#47118F)' : 'linear-gradient(135deg,#EF4444,#B91C1C)'}
-                  borderColor={visao.saldoOperacional >= 0 ? '#8E5FCF' : '#EF4444'}
+                  gradiente={visao.saldoOperacional >= 0 ? 'var(--acao)' : 'var(--erro)'}
                   badge={
                     <span style={{ display: 'inline-flex', alignItems: 'center', background: visao.margem >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)', color: visao.margem >= 0 ? '#10B981' : '#EF4444', borderRadius: '20px', padding: '3px 10px', fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600 }}>
                       Margem {visao.margem.toFixed(1)}%
@@ -433,8 +422,7 @@ export default function Financeiro() {
                   titulo="Saldo Projetado"
                   valor={visao.saldoProjetado}
                   icone={<Wallet size={18} />}
-                  gradiente="linear-gradient(135deg,#3B82F6,#1D4ED8)"
-                  borderColor="#3B82F6"
+                  gradiente="var(--info)"
                   sub="Inclui recebíveis pendentes"
                 />
               </div>
@@ -442,7 +430,7 @@ export default function Financeiro() {
               {/* Alertas */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {visao.saldoProjetado < 0 && (
-                  <div style={{ background: 'rgba(239,68,68,0.06)', borderLeft: '4px solid #EF4444', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ background: 'rgba(239,68,68,0.06)', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <AlertTriangle size={18} style={{ color: '#EF4444', flexShrink: 0 }} />
                     <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#EF4444', fontSize: '0.875rem' }}>
                       Saldo projetado negativo: <strong>{fmtBRL(visao.saldoProjetado)}</strong>
@@ -450,14 +438,14 @@ export default function Financeiro() {
                   </div>
                 )}
                 {visao.margem > 20 && (
-                  <div style={{ background: 'rgba(16,185,129,0.06)', borderLeft: '4px solid #10B981', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ background: 'rgba(16,185,129,0.06)', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#10B981', fontSize: '0.875rem' }}>
                       Ótimo mês! Margem de <strong>{visao.margem.toFixed(1)}%</strong>
                     </p>
                   </div>
                 )}
                 {visao.despesasVencidas > 0 && (
-                  <div style={{ background: 'rgba(245,158,11,0.06)', borderLeft: '4px solid #F59E0B', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ background: 'rgba(245,158,11,0.06)', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <AlertTriangle size={18} style={{ color: '#F59E0B', flexShrink: 0 }} />
                     <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#F59E0B', fontSize: '0.875rem' }}>
                       Você tem <strong>{fmtBRL(visao.despesasVencidas)}</strong> em contas vencidas
@@ -474,7 +462,7 @@ export default function Financeiro() {
                 </div>
                 <ResponsiveContainer width="100%" height={300}>
                   <ComposedChart data={diasGrafico} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="dia" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                     <YAxis tickFormatter={fmtK} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={60} />
                     <Tooltip content={<TooltipDia />} />
@@ -500,7 +488,7 @@ export default function Financeiro() {
                     {(visao.proximasSaidas || []).length === 0
                       ? <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>Nenhuma saída prevista</p>
                       : (visao.proximasSaidas || []).map((c: any, i: number) => (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px', borderRadius: '8px', borderLeft: '3px solid #EF4444', background: 'transparent', transition: 'background 0.15s' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.04)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px', borderRadius: '8px', background: 'transparent', transition: 'background 0.15s' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.04)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>
                           <span style={{ fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#6B7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.description || 'Conta'}</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                             <span style={{ fontFamily: 'Gilroy', fontWeight: 700, color: '#EF4444', fontSize: '0.875rem' }}>{fmtBRL(c.amount)}</span>
@@ -524,7 +512,7 @@ export default function Financeiro() {
                     {(visao.proximasEntradas || []).length === 0
                       ? <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>Nenhuma entrada prevista</p>
                       : (visao.proximasEntradas || []).map((c: any, i: number) => (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px', borderRadius: '8px', borderLeft: '3px solid #10B981', background: 'transparent', transition: 'background 0.15s' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.04)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px', borderRadius: '8px', background: 'transparent', transition: 'background 0.15s' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.04)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>
                           <span style={{ fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#6B7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.description || c.customer_name || 'Recebível'}</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                             <span style={{ fontFamily: 'Gilroy', fontWeight: 700, color: '#10B981', fontSize: '0.875rem' }}>{fmtBRL(c.amount)}</span>
@@ -557,7 +545,7 @@ export default function Financeiro() {
                   fontSize: '0.8rem',
                   cursor: 'pointer',
                   transition: 'all 0.2s',
-                  background: periodoFluxo === d ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'rgba(255,255,255,0.7)',
+                  background: periodoFluxo === d ? 'var(--acao)' : 'rgba(255,255,255,0.7)',
                   color: periodoFluxo === d ? 'white' : '#6B7280',
                   backdropFilter: periodoFluxo === d ? undefined : 'blur(20px)',
                   boxShadow: periodoFluxo === d ? '0 4px 15px rgba(142,95,207,0.35)' : 'none',
@@ -574,7 +562,7 @@ export default function Financeiro() {
             <>
               {/* Alertas pontos críticos */}
               {(fluxo.pontosCriticos || []).length > 0 && (
-                <div style={{ background: 'rgba(239,68,68,0.06)', borderLeft: '4px solid #EF4444', borderRadius: '16px', padding: '16px 20px' }}>
+                <div style={{ background: 'rgba(239,68,68,0.06)', borderRadius: '16px', padding: '16px 20px' }}>
                   <p style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', color: '#EF4444', marginBottom: '8px' }}>
                     <AlertTriangle size={16} /> Pontos críticos detectados
                   </p>
@@ -603,7 +591,7 @@ export default function Financeiro() {
                         <stop offset="95%" stopColor="#EF4444" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="semana" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                     <YAxis tickFormatter={fmtK} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={60} />
                     <Tooltip content={<TooltipSemana />} />
@@ -785,7 +773,7 @@ export default function Financeiro() {
                           fontSize: '0.8rem',
                           cursor: 'pointer',
                           transition: 'all 0.2s',
-                          background: periodoCenario === d ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'rgba(255,255,255,0.5)',
+                          background: periodoCenario === d ? 'var(--acao)' : 'rgba(255,255,255,0.5)',
                           color: periodoCenario === d ? 'white' : '#6B7280',
                         }}
                       >
@@ -820,7 +808,7 @@ export default function Financeiro() {
                           <stop offset="95%" stopColor="#EF4444" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                       <XAxis dataKey="semana" tick={{ fontSize: 10, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                       <YAxis tickFormatter={fmtK} tick={{ fontSize: 10, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={55} />
                       <Tooltip content={<TooltipSemana />} />
@@ -837,7 +825,6 @@ export default function Financeiro() {
               {cenario && (
                 <div style={{
                   ...glassCard,
-                  borderLeft: `4px solid ${statusCenario === 'saudavel' ? '#10B981' : statusCenario === 'atencao' ? '#F59E0B' : '#EF4444'}`,
                   borderRadius: '20px',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
@@ -973,7 +960,7 @@ export default function Financeiro() {
                     ]}
                     margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="mes" tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} />
                     <YAxis yAxisId="left" tickFormatter={fmtK} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={60} />
                     <YAxis yAxisId="right" orientation="right" tickFormatter={v => `${v.toFixed(0)}%`} tick={{ fontSize: 11, fill: '#9CA3AF', fontFamily: 'Gilroy' }} width={40} />

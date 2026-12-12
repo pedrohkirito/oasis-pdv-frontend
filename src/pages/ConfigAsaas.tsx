@@ -85,7 +85,7 @@ export default function ConfigAsaas() {
               onClick={salvar}
               disabled={saving || !apiKey.trim()}
               className="self-end px-5 py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50"
-              style={{ background: 'linear-gradient(135deg, #47118F, #8E5FCF)' }}
+              style={{ background: 'var(--acao)' }}
             >
               {saving ? 'Validando...' : 'Salvar'}
             </button>

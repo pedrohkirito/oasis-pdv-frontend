@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
@@ -73,6 +74,8 @@ const ContasAPagar = () => {
   const {
     toast
   } = useToast();
+  const { pode } = useUserRole();
+  const podeEditar = pode('contas_pagar', 'edit');
   const {
     user,
     loading: authLoading
@@ -145,7 +148,6 @@ const ContasAPagar = () => {
   const [contaParaEstender, setContaParaEstender] = useState<ContaPagar | null>(null);
   const [mesesParaEstender, setMesesParaEstender] = useState(6);
   const [modoCalendario, setModoCalendario] = useState(false);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   // Payment modal
   const [modalPagamento, setModalPagamento] = useState(false);
   const [contaSelecionada, setContaSelecionada] = useState<ContaPagar | null>(null);
@@ -939,7 +941,7 @@ const ContasAPagar = () => {
             <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
               Oasis › Contas a Pagar
             </p>
-            <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+            <h1 style={{ fontSize: '2rem', fontFamily: 'Gilroy', fontWeight: 700, color: 'var(--titulo)', margin: 0 }}>
               Contas a Pagar
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -964,15 +966,17 @@ const ContasAPagar = () => {
             </div>
             {/* Nova Conta */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF 0%, #47118F 100%)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
-                >
-                  <Plus style={{ width: '16px', height: '16px' }} />
-                  Nova Conta
-                </button>
-              </DialogTrigger>
+              {pode('contas_pagar', 'create') && (
+                <DialogTrigger asChild>
+                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
+                  >
+                    <Plus style={{ width: '16px', height: '16px' }} />
+                    Nova Conta
+                  </button>
+                </DialogTrigger>
+              )}
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle>Cadastrar Conta a Pagar</DialogTitle>
@@ -1007,7 +1011,7 @@ const ContasAPagar = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  {novaConta.categoria === '__nova__' && <div className="grid gap-2"><Label htmlFor="nova-categoria">Nome da nova categoria *</Label><Input id="nova-categoria" placeholder="Digite o name da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} /></div>}
+                  {novaConta.categoria === '__nova__' && <div className="grid gap-2"><Label htmlFor="nova-categoria">Nome da nova categoria *</Label><Input id="nova-categoria" placeholder="Digite o nome da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} /></div>}
                   {novaConta.categoria === 'Fornecedores' && <div className="grid gap-2"><Label htmlFor="fornecedor">Fornecedor *</Label><Select value={novaConta.supplier_name} onValueChange={value => setNovaConta({ ...novaConta, supplier_name: value })}><SelectTrigger><SelectValue placeholder="Selecione um fornecedor" /></SelectTrigger><SelectContent>{fornecedores.length === 0 ? <div className="py-2 px-2 text-sm text-muted-foreground text-center">Nenhum fornecedor cadastrado</div> : fornecedores.map(fornecedor => <SelectItem key={fornecedor.id} value={fornecedor.name}>{fornecedor.name}</SelectItem>)}<div className="border-t mt-1 pt-1"><button type="button" className="w-full text-left px-2 py-1.5 text-sm text-primary hover:bg-accent rounded-sm flex items-center gap-2" onClick={() => navigate('/fornecedores')}><Plus className="h-4 w-4" />Cadastrar novo fornecedor</button></div></SelectContent></Select></div>}
                   <div className="grid gap-2">
                     <Label htmlFor="num_parcelas">Número de Parcelas *</Label>
@@ -1051,7 +1055,7 @@ const ContasAPagar = () => {
           {/* Status pills */}
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {(['todos', 'pendente', 'vencido', 'pago'] as const).map(status => (
-              <button key={status} onClick={() => setFilterStatus(status)} style={{ padding: '6px 16px', borderRadius: '20px', border: filterStatus === status ? 'none' : '1px solid rgba(142,95,207,0.2)', background: filterStatus === status ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent', color: filterStatus === status ? 'white' : '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: filterStatus === status ? '0 4px 12px rgba(142,95,207,0.3)' : 'none', transition: 'all 0.2s ease' }}>
+              <button key={status} onClick={() => setFilterStatus(status)} style={{ padding: '6px 16px', borderRadius: '20px', border: filterStatus === status ? 'none' : '1px solid rgba(142,95,207,0.2)', background: filterStatus === status ? 'var(--acao)' : 'transparent', color: filterStatus === status ? 'white' : '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', boxShadow: filterStatus === status ? '0 4px 12px rgba(142,95,207,0.3)' : 'none', transition: 'all 0.2s ease' }}>
                 {status === 'todos' ? 'Todos' : status.charAt(0).toUpperCase() + status.slice(1)}
               </button>
             ))}
@@ -1143,7 +1147,7 @@ const ContasAPagar = () => {
                                 </Badge>
                                 <Badge variant="outline" style={{
                               backgroundColor: `${getCategoriaColor(conta.categoria)}20`,
-                              borderColor: getCategoriaColor(conta.categoria),
+                              borderColor: 'transparent',
                               color: getCategoriaColor(conta.categoria)
                             }} className="text-xs">
                                   {conta.categoria}
@@ -1154,21 +1158,25 @@ const ContasAPagar = () => {
                               </p>
                             </div>
                             <div className="flex flex-col gap-2">
-                              {precisaEstender && <Button variant="default" size="sm" className="bg-warning hover:bg-warning/90 text-warning-foreground" onClick={() => handleEstenderRecorrencia(conta)}>
+                              {podeEditar && precisaEstender && <Button variant="default" size="sm" className="bg-warning hover:bg-warning/90 text-warning-foreground" onClick={() => handleEstenderRecorrencia(conta)}>
                                   <Plus className="h-3 w-3 mr-1" />
                                   Estender
                                 </Button>}
-                              {!precisaEstender && <Button variant="outline" size="sm" onClick={() => handleEstenderRecorrencia(conta)}>
+                              {podeEditar && !precisaEstender && <Button variant="outline" size="sm" onClick={() => handleEstenderRecorrencia(conta)}>
                                   <Plus className="h-3 w-3 mr-1" />
                                   Estender
                                 </Button>}
-                              <Button variant="outline" size="sm" onClick={() => handleEditarValorRecorrente(conta)}>
-                                <Edit className="h-3 w-3 mr-1" />
-                                Editar Valor
-                              </Button>
-                              <Button variant="destructive" size="sm" onClick={() => handleDesmarcarRecorrente(conta)}>
-                                Desmarcar
-                              </Button>
+                              {podeEditar && (
+                                <Button variant="outline" size="sm" onClick={() => handleEditarValorRecorrente(conta)}>
+                                  <Edit className="h-3 w-3 mr-1" />
+                                  Editar Valor
+                                </Button>
+                              )}
+                              {podeEditar && (
+                                <Button variant="destructive" size="sm" onClick={() => handleDesmarcarRecorrente(conta)}>
+                                  Desmarcar
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </div>;
@@ -1186,12 +1194,14 @@ const ContasAPagar = () => {
             </button>
             {/* END_ACTION_BUTTONS */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="h-8 text-xs px-2">
-                  <Plus className="h-3.5 w-3.5 mr-1.5" />
-                  Nova Conta
-                </Button>
-              </DialogTrigger>
+              {pode('contas_pagar', 'create') && (
+                <DialogTrigger asChild>
+                  <Button size="sm" className="h-8 text-xs px-2">
+                    <Plus className="h-3.5 w-3.5 mr-1.5" />
+                    Nova Conta
+                  </Button>
+                </DialogTrigger>
+              )}
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle>Cadastrar Conta a Pagar</DialogTitle>
@@ -1243,7 +1253,7 @@ const ContasAPagar = () => {
                   </div>
                   {novaConta.categoria === '__nova__' && <div className="grid gap-2">
                       <Label htmlFor="nova-categoria">Nome da nova categoria *</Label>
-                      <Input id="nova-categoria" placeholder="Digite o name da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} />
+                      <Input id="nova-categoria" placeholder="Digite o nome da categoria" value={novaCategoria} onChange={e => setNovaCategoria(e.target.value)} />
                     </div>}
                   {novaConta.categoria === 'Fornecedores' && <div className="grid gap-2">
                       <Label htmlFor="fornecedor">Fornecedor *</Label>
@@ -1422,15 +1432,14 @@ const ContasAPagar = () => {
         {/* KPI Cards */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: 'A Pagar', sub: `${contasPendentesCount} contas pendentes`, value: formatCurrency(totalPendente), icon: Clock, color: '#F59E0B', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
-            { label: 'Vencidas', sub: `${contasVencidasCount} contas vencidas`, value: formatCurrency(totalVencido), icon: AlertCircle, color: '#EF4444', bg: 'linear-gradient(135deg, #EF4444, #DC2626)' },
-            { label: 'Pago', sub: 'Total pago', value: formatCurrency(totalPago), icon: CheckCircle, color: '#10B981', bg: 'linear-gradient(135deg, #10B981, #059669)' },
-            { label: 'Total em Aberto', sub: 'Pendente + Vencido', value: formatCurrency(totalEmAberto), icon: Wallet, color: '#8E5FCF', bg: 'linear-gradient(135deg, #8E5FCF, #47118F)' },
+            { label: 'A Pagar', sub: `${contasPendentesCount} contas pendentes`, value: formatCurrency(totalPendente), icon: Clock, color: '#F59E0B', bg: 'var(--aviso)' },
+            { label: 'Vencidas', sub: `${contasVencidasCount} contas vencidas`, value: formatCurrency(totalVencido), icon: AlertCircle, color: '#EF4444', bg: 'var(--erro)' },
+            { label: 'Pago', sub: 'Total pago', value: formatCurrency(totalPago), icon: CheckCircle, color: '#10B981', bg: 'var(--sucesso)' },
+            { label: 'Total em Aberto', sub: 'Pendente + Vencido', value: formatCurrency(totalEmAberto), icon: Wallet, color: '#8E5FCF', bg: 'var(--acao)' },
           ].map((kpi, i) => {
             const KpiIcon = kpi.icon;
-            const isHovered = hoveredKpi === i;
             return (
-              <div key={i} onMouseEnter={() => setHoveredKpi(i)} onMouseLeave={() => setHoveredKpi(null)} style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.8)', borderTop: `3px solid ${kpi.color}`, padding: '24px', boxShadow: isHovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: isHovered ? 'translateY(-4px)' : 'translateY(0)', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}>
+              <div key={i} style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '20px', border: '1px solid hsl(var(--border))', padding: '24px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <KpiIcon style={{ width: '20px', height: '20px', color: 'white' }} />
@@ -1552,7 +1561,7 @@ const ContasAPagar = () => {
                             <div key={conta.id}
                               onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateX(4px)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 4px 20px rgba(71,17,143,0.08)'; (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(142,95,207,0.2)'; }}
                               onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateX(0)'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'none'; (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(142,95,207,0.1)'; }}
-                              style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.1)', borderLeft: `4px solid ${sColor}`, borderRadius: '16px', marginBottom: '8px', overflow: 'hidden', transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)', cursor: 'default', opacity: conta.status === 'pago' ? 0.85 : 1 }}>
+                              style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(20px)', border: '1px solid rgba(142,95,207,0.1)', borderRadius: '16px', marginBottom: '8px', overflow: 'hidden', transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)', cursor: 'default', opacity: conta.status === 'pago' ? 0.85 : 1 }}>
 
                               {/* 1. Date block */}
                               <div style={{ width: '72px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px 8px', background: sBg, gap: '1px' }}>
@@ -1640,17 +1649,17 @@ const ContasAPagar = () => {
 
                               {/* 5. Actions */}
                               <div style={{ width: '110px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '12px 10px' }}>
-                                {conta.status !== 'pago' && (
+                                {podeEditar && conta.status !== 'pago' && (
                                   <button
                                     onClick={() => abrirModalPagamento(conta)}
                                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(16,185,129,0.3)'; }}
                                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
-                                    style={{ background: 'linear-gradient(135deg, #10B981, #059669)', color: 'white', borderRadius: '10px', padding: '7px 0', width: '88px', fontSize: '0.78rem', fontFamily: 'Gilroy', fontWeight: 700, border: 'none', cursor: 'pointer', transition: 'all 0.2s' }}>
+                                    style={{ background: 'var(--sucesso)', color: 'white', borderRadius: '10px', padding: '7px 0', width: '88px', fontSize: '0.78rem', fontFamily: 'Gilroy', fontWeight: 700, border: 'none', cursor: 'pointer', transition: 'all 0.2s' }}>
                                     Pagar
                                   </button>
                                 )}
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-                                  {conta.status !== 'pago' && (
+                                  {podeEditar && conta.status !== 'pago' && (
                                     <button title="Marcar como pago" onClick={() => abrirModalPagamento(conta)}
                                       onMouseEnter={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.1)'; }}
                                       onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
@@ -1658,24 +1667,30 @@ const ContasAPagar = () => {
                                       <CheckCircle style={{ width: '15px', height: '15px' }} />
                                     </button>
                                   )}
-                                  <button title="Duplicar em parcelas" onClick={() => handleDuplicar(conta)}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(107,114,128,0.1)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-                                    style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#9CA3AF', transition: 'background 0.15s' }}>
-                                    <Copy style={{ width: '15px', height: '15px' }} />
-                                  </button>
-                                  <button title="Editar" onClick={() => handleEdit(conta)}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-                                    style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#8E5FCF', transition: 'background 0.15s' }}>
-                                    <Edit style={{ width: '15px', height: '15px' }} />
-                                  </button>
-                                  <button title="Excluir" onClick={() => handleDelete(conta.id)}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.1)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-                                    style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#EF4444', transition: 'background 0.15s' }}>
-                                    <Trash2 style={{ width: '15px', height: '15px' }} />
-                                  </button>
+                                  {pode('contas_pagar', 'create') && (
+                                    <button title="Duplicar em parcelas" onClick={() => handleDuplicar(conta)}
+                                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(107,114,128,0.1)'; }}
+                                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                      style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#9CA3AF', transition: 'background 0.15s' }}>
+                                      <Copy style={{ width: '15px', height: '15px' }} />
+                                    </button>
+                                  )}
+                                  {podeEditar && (
+                                    <button title="Editar" onClick={() => handleEdit(conta)}
+                                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; }}
+                                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                      style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#8E5FCF', transition: 'background 0.15s' }}>
+                                      <Edit style={{ width: '15px', height: '15px' }} />
+                                    </button>
+                                  )}
+                                  {pode('contas_pagar', 'delete') && (
+                                    <button title="Excluir" onClick={() => handleDelete(conta.id)}
+                                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.1)'; }}
+                                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                      style={{ padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#EF4444', transition: 'background 0.15s' }}>
+                                      <Trash2 style={{ width: '15px', height: '15px' }} />
+                                    </button>
+                                  )}
                                 </div>
                               </div>
 
@@ -1747,7 +1762,7 @@ const ContasAPagar = () => {
             </div>
             {editConta.categoria === '__nova__' && <div className="grid gap-2">
                 <Label htmlFor="edit-nova-categoria">Nome da nova categoria *</Label>
-                <Input id="edit-nova-categoria" placeholder="Digite o name da categoria" value={editNovaCategoria} onChange={e => setEditNovaCategoria(e.target.value)} />
+                <Input id="edit-nova-categoria" placeholder="Digite o nome da categoria" value={editNovaCategoria} onChange={e => setEditNovaCategoria(e.target.value)} />
               </div>}
             {editConta.categoria === 'Fornecedores' && <div className="grid gap-2">
                 <Label htmlFor="edit-fornecedor">Fornecedor *</Label>
@@ -2133,7 +2148,7 @@ const ContasAPagar = () => {
               {/* Total preview */}
               <div style={{ background: 'linear-gradient(135deg, rgba(142,95,207,0.08), rgba(71,17,143,0.06))', borderRadius: '14px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.85rem', color: '#6B7280', fontWeight: 600 }}>Total a pagar</span>
-                <span style={{ fontSize: '1.4rem', fontWeight: 800, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                <span style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--titulo)' }}>
                   {formatCurrency(Number((contaSelecionada as any).original_amount ?? contaSelecionada.valor) + pagJuros + pagMulta - pagDesconto)}
                 </span>
               </div>
@@ -2148,7 +2163,7 @@ const ContasAPagar = () => {
               </button>
               <button
                 onClick={confirmarPagamento}
-                style={{ flex: 2, padding: '12px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #10B981, #059669)', color: 'white', fontSize: '0.9rem', fontFamily: 'Gilroy', fontWeight: 700, cursor: 'pointer' }}>
+                style={{ flex: 2, padding: '12px', borderRadius: '12px', border: 'none', background: 'var(--sucesso)', color: 'white', fontSize: '0.9rem', fontFamily: 'Gilroy', fontWeight: 700, cursor: 'pointer' }}>
                 Confirmar Pagamento
               </button>
             </div>

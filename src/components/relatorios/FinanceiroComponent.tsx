@@ -37,7 +37,7 @@ const card: React.CSSProperties = {
   backdropFilter: 'blur(20px)',
   border: '1px solid rgba(142,95,207,0.12)',
   borderRadius: '20px',
-  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 rgba(255,255,255,0.9) inset',
+  boxShadow: '0 8px 32px rgba(71,17,143,0.08), 0 1px 0 var(--brilho-vidro) inset',
 };
 
 const label: React.CSSProperties = {
@@ -438,7 +438,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
 
       {/* ── SEÇÃO 1 — KPIs ────────────────────────────────────────────────────── */}
       {loading ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16 }}>
           {[0,1,2,3].map(i => (
             <div key={i} style={{ ...card, padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <Sk w={44} h={44} r={12} /><Sk w="60%" /><Sk w="80%" h={28} r={8} /><Sk w="50%" h={20} r={20} />
@@ -446,12 +446,11 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
           ))}
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16 }}>
           {[
             {
               titulo: 'Receita Líquida', valor: fmt(dados.receitaLiquida),
               sub: 'após descontos e devoluções',
-              borda: 'linear-gradient(90deg,#10B981,#34D399)',
               iconeBg: 'rgba(16,185,129,0.1)', icone: <TrendingUp size={20} color={C.verde} />,
               badge: <Variacao atual={dados.receitaLiquida} anterior={dados.receitaAnterior} label="vs anterior" />,
             },
@@ -459,7 +458,6 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
               titulo: 'Margem Líquida',
               valor: fmtPct(dados.margemLiquida),
               sub: '(Receita − Despesas) / Receita',
-              borda: 'linear-gradient(90deg,#8E5FCF,#B987FF)',
               iconeBg: 'rgba(142,95,207,0.1)', icone: <Percent size={20} color={C.roxo} />,
               badge: (
                 <span style={{ padding: '3px 8px', borderRadius: 99, fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600,
@@ -472,7 +470,6 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
             {
               titulo: 'Despesas Totais', valor: fmt(dados.despesasPagas),
               sub: `${dados.receitaLiquida > 0 ? fmtPct(dados.despesasPagas/dados.receitaLiquida*100) : '0%'} da receita`,
-              borda: 'linear-gradient(90deg,#EF4444,#FCA5A5)',
               iconeBg: 'rgba(239,68,68,0.1)', icone: <TrendingDown size={20} color={C.verm} />,
               badge: <Variacao atual={dados.despesasPagas} anterior={dados.despesasAnterior} label="vs anterior" />,
             },
@@ -480,7 +477,6 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
               titulo: 'Resultado Líquido',
               valor: fmt(dados.resultado),
               sub: `Margem: ${fmtPct(dados.margemLiquida)}`,
-              borda: dados.resultado >= 0 ? 'linear-gradient(90deg,#10B981,#34D399)' : 'linear-gradient(90deg,#EF4444,#FCA5A5)',
               iconeBg: dados.resultado >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
               icone: <Calculator size={20} color={dados.resultado >= 0 ? C.verde : C.verm} />,
               badge: dados.resultado >= 0
@@ -488,10 +484,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
                 : <span style={{ padding: '3px 8px', borderRadius: 99, fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600, background: 'rgba(239,68,68,0.1)', color: C.verm }}>Negativo</span>,
             },
           ].map((kpi, i) => (
-            <div key={i} style={{ ...card, padding: 24, position: 'relative', overflow: 'hidden', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}
-              onMouseEnter={e => { e.currentTarget.style.transform='translateY(-4px)'; e.currentTarget.style.boxShadow='0 16px 48px rgba(71,17,143,0.14)'; }}
-              onMouseLeave={e => { e.currentTarget.style.transform='translateY(0)'; e.currentTarget.style.boxShadow='0 8px 32px rgba(71,17,143,0.08)'; }}>
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: kpi.borda, borderRadius: '20px 20px 0 0' }} />
+            <div key={i} style={{ ...card, padding: 24, position: 'relative', overflow: 'hidden', transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)', cursor: 'default' }}>
               <div style={{ width: 44, height: 44, borderRadius: 12, background: kpi.iconeBg, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
                 {kpi.icone}
               </div>
@@ -510,7 +503,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
         {loading ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}><Sk h={280} r={12} /><Sk h={280} r={12} /></div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: 24, alignItems: 'start' }}>
+          <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr]" style={{ gap: 24, alignItems: 'start' }}>
             {/* Gráfico */}
             <div>
               <ResponsiveContainer width="100%" height={280}>
@@ -525,7 +518,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
                       <stop offset="95%" stopColor={C.verde} stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="periodo" tick={{ fontSize: 11, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
                   <Tooltip content={<GlassTooltip />} />
@@ -567,7 +560,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
       </div>
 
       {/* ── SEÇÃO 3 — CUSTOS E DESPESAS ─────────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: 20 }}>
         {/* Donut */}
         <div style={{ ...card, padding: 24 }}>
           <p style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: '0 0 4px' }}>Onde vai o dinheiro</p>
@@ -678,7 +671,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
           <>
             <ResponsiveContainer width="100%" height={280}>
               <ComposedChart data={dados.fluxo} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="semana" tick={{ fontSize: 11, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
                 <Tooltip content={<GlassTooltip />} />
@@ -687,7 +680,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
                 <Line type="monotone" dataKey="saldo" name="Saldo" stroke={C.roxo} strokeWidth={2} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 12, marginTop: 16 }}>
               {[
                 { l: 'Total Entradas', v: fmt(totalEntradas), cor: C.verde },
                 { l: 'Total Saídas',   v: fmt(totalSaidas),   cor: C.verm  },
@@ -704,7 +697,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
       </div>
 
       {/* ── SEÇÃO 5 — RECEBÍVEIS ────────────────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: 20 }}>
         {/* Aging */}
         <div style={{ ...card, padding: 24 }}>
           <p style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: '0 0 4px' }}>Aging de Contas a Receber</p>
@@ -713,7 +706,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
             <>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={dados.aging} layout="vertical" margin={{ top: 0, right: 60, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
                   <XAxis type="number" tick={{ fontSize: 10, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
                   <YAxis type="category" dataKey="faixa" tick={{ fontSize: 10, fill: '#374151', fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} width={80} />
                   <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ fontFamily: 'Gilroy', borderRadius: 12 }} />
@@ -779,7 +772,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
           <>
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={dados.comparativo} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="mes" tick={{ fontSize: 11, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
                 <Tooltip content={<GlassTooltip />} />
@@ -847,10 +840,10 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
         {loading ? <Sk h={200} r={12} /> : dados.formas.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 32, color: C.cinza, fontFamily: 'Gilroy' }}>Sem vendas no período</div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: 24, alignItems: 'start' }}>
+          <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr]" style={{ gap: 24, alignItems: 'start' }}>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={dados.formas} layout="vertical" margin={{ top: 0, right: 20, left: 20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 10, fill: C.cinza, fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
                 <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#374151', fontFamily: 'Gilroy' }} axisLine={false} tickLine={false} width={100} />
                 <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ fontFamily: 'Gilroy', borderRadius: 12 }} />
@@ -910,11 +903,11 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{[0,1,2].map(i => <Sk key={i} h={60} r={10} />)}</div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%, 300px),1fr))', gap: 12 }}>
             {dados.insights.map((ins, i) => {
               const s = insightStyle[ins.kind] ?? insightStyle.tendencia;
               return (
-                <div key={i} style={{ background: s.bg, border: `1px solid ${s.border}22`, borderLeft: `4px solid ${s.border}`, borderRadius: 12, padding: '12px 14px' }}>
+                <div key={i} style={{ background: s.bg, border: `1px solid ${s.border}22`, borderRadius: 12, padding: '12px 14px' }}>
                   <p style={{ fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Gilroy', color: s.color, margin: '0 0 4px' }}>
                     {ins.titulo}
                   </p>

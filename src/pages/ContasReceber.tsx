@@ -20,6 +20,7 @@ import { useContasReceber, type ContaReceber } from '@/hooks/useContasReceber';
 import { api } from '@/lib/api';
 import CobrancaAsaasDialog, { podeGerarCobranca } from '@/components/asaas/CobrancaAsaasDialog';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { useUserRole } from '@/hooks/useUserRole';
 import { parseMaskedValue, formatMaskedValue } from '@/utils/currencyMask';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -119,9 +120,16 @@ function gerarDatas(base: string, qtd: number, periodicidade: 'mensal' | 'quinze
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 
+const CATEGORIAS = ['Venda', 'Serviço', 'Aluguel', 'Mensalidade', 'Outro'];
+
+// O servidor usa este código para achar as contas dos períodos: só o texto da tela muda.
+const rotuloCategoria = (categoria: string) => categoria === 'servico_recorrente' ? 'Serviço recorrente' : categoria;
+
 export default function ContasReceber() {
   const { toast } = useToast();
   const { companyId } = useEmpresa();
+  const { pode } = useUserRole();
+  const podeEditar = pode('contas_receber', 'edit');
   const { contas, loading, criarConta, editarConta, receberConta, cancelarConta, excluirConta, buscarContas } = useContasReceber();
 
   const [clientes, setClientes] = useState<{ id: string; name: string; tax_id?: string | null }[]>([]);
@@ -163,7 +171,6 @@ export default function ContasReceber() {
 
   const [editConta, setEditConta] = useState({ ...NOVA_INICIAL, installment_number: '', installment_count: '' });
   const [recebimento, setRecebimento] = useState(RECEBER_INICIAL);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
 
   // ─── Preview parcelas ────────────────────────────────────────────────────────
@@ -411,37 +418,33 @@ export default function ContasReceber() {
       label: 'A Receber',
       value: formatCurrency(totalAReceber),
       sub: 'vence nos próximos 30 dias',
-      accentGradient: 'linear-gradient(90deg, #10B981, #6EE7B7)',
       valueColor: '#10B981',
       icon: <TrendingUp style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #10B981, #059669)',
+      iconBg: 'var(--sucesso)',
     },
     {
       label: 'Vencidas',
       value: formatCurrency(totalVencido),
       sub: `${contas.filter(c => c.status === 'vencido').length} contas em atraso`,
-      accentGradient: 'linear-gradient(90deg, #EF4444, #FCA5A5)',
       valueColor: '#EF4444',
       icon: <AlertCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #EF4444, #DC2626)',
+      iconBg: 'var(--erro)',
     },
     {
       label: 'Recebido no Mês',
       value: formatCurrency(totalRecebidoMes),
       sub: format(hoje, "MMMM 'de' yyyy", { locale: ptBR }),
-      accentGradient: 'linear-gradient(90deg, #8B5CF6, #C4B5FD)',
       valueColor: '#8B5CF6',
       icon: <CheckCircle style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #8B5CF6, #7C3AED)',
+      iconBg: 'var(--acao)',
     },
     {
       label: 'Total em Aberto',
       value: formatCurrency(totalEmAberto),
       sub: 'pendente + parcial + vencido',
-      accentGradient: 'linear-gradient(90deg, #3B82F6, #93C5FD)',
       valueColor: '#3B82F6',
       icon: <Wallet style={{ width: 16, height: 16, color: '#fff' }} />,
-      iconBg: 'linear-gradient(135deg, #3B82F6, #2563EB)',
+      iconBg: 'var(--info)',
     },
   ];
 
@@ -478,9 +481,7 @@ export default function ContasReceber() {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.2, margin: 0,
+              color: 'var(--titulo)', lineHeight: 1.2, margin: 0,
             }}>
               Contas a Receber
             </h1>
@@ -505,22 +506,24 @@ export default function ContasReceber() {
               <Download style={{ width: 16, height: 16 }} />
               Exportar CSV
             </button>
-            <button
-              onClick={() => setNovaDialogOpen(true)}
-              style={{
-                background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
-                color: '#fff', borderRadius: 12, padding: '10px 20px',
-                border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
-                boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
-                transition: 'transform 0.2s ease',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
-              onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
-            >
-              <Plus style={{ width: 16, height: 16 }} />
-              Nova Conta
-            </button>
+            {pode('contas_receber', 'create') && (
+              <button
+                onClick={() => setNovaDialogOpen(true)}
+                style={{
+                  background: 'var(--acao)',
+                  color: '#fff', borderRadius: 12, padding: '10px 20px',
+                  border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
+                  boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
+                  transition: 'transform 0.2s ease',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
+              >
+                <Plus style={{ width: 16, height: 16 }} />
+                Nova Conta
+              </button>
+            )}
           </div>
         </div>
 
@@ -530,7 +533,6 @@ export default function ContasReceber() {
             ...glassCard,
             padding: '14px 20px',
             marginBottom: 24,
-            borderLeft: '3px solid #F59E0B',
             display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#D97706' }}>
@@ -545,7 +547,7 @@ export default function ContasReceber() {
               {vencendoBreve.map(c => (
                 <button
                   key={c.id}
-                  onClick={() => openReceber(c)}
+                  onClick={podeEditar ? () => openReceber(c) : undefined}
                   style={{
                     fontSize: '0.7rem', fontFamily: 'Gilroy', fontWeight: 600,
                     padding: '3px 10px', borderRadius: 20, cursor: 'pointer',
@@ -562,7 +564,7 @@ export default function ContasReceber() {
         )}
 
         {/* ── KPI Cards ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 24 }}
           className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((card, idx) => (
             <div
@@ -570,20 +572,11 @@ export default function ContasReceber() {
               style={{
                 ...glassCard,
                 padding: 24,
-                boxShadow: hoveredKpi === idx
-                  ? '0 16px 48px rgba(71,17,143,0.14)'
-                  : '0 8px 32px rgba(71,17,143,0.08)',
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
+                boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 position: 'relative', overflow: 'hidden',
               }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
             >
-              <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, height: 4,
-                background: card.accentGradient, borderRadius: '20px 20px 0 0',
-              }} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                 <p style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
                   {card.label}
@@ -708,18 +701,20 @@ export default function ContasReceber() {
                 <p style={{ fontSize: '0.875rem', color: '#9CA3AF', fontFamily: 'Gilroy', marginBottom: 20 }}>
                   {searchTerm || filterStatus !== 'todos' ? 'Tente ajustar os filtros' : 'Registre sua primeira conta'}
                 </p>
-                <button
-                  onClick={() => setNovaDialogOpen(true)}
-                  style={{
-                    background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
-                    color: '#fff', borderRadius: 12, padding: '10px 20px',
-                    border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
-                    cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
-                  }}
-                >
-                  <Plus style={{ width: 16, height: 16 }} />
-                  Nova Conta
-                </button>
+                {pode('contas_receber', 'create') && (
+                  <button
+                    onClick={() => setNovaDialogOpen(true)}
+                    style={{
+                      background: 'var(--acao)',
+                      color: '#fff', borderRadius: 12, padding: '10px 20px',
+                      border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
+                      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
+                    }}
+                  >
+                    <Plus style={{ width: 16, height: 16 }} />
+                    Nova Conta
+                  </button>
+                )}
               </div>
             ) : (
               <div>
@@ -766,7 +761,7 @@ export default function ContasReceber() {
                           )}
                           {conta.categoria && (
                             <span style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
-                              {conta.categoria}
+                              {rotuloCategoria(conta.categoria)}
                             </span>
                           )}
                         </div>
@@ -817,7 +812,7 @@ export default function ContasReceber() {
                         opacity: isHovered ? 1 : 0, transition: 'opacity 0.2s',
                       }}>
                         {/* Em conta recebida, o diálogo serve para ver a cobrança paga e os estornos. */}
-                        {(podeGerarCobranca(conta) || conta.status === 'recebido') && (
+                        {podeEditar && (podeGerarCobranca(conta) || conta.status === 'recebido') && (
                           <button
                             onClick={() => setCobrancaConta(conta)}
                             title="Cobrança Asaas"
@@ -830,11 +825,11 @@ export default function ContasReceber() {
                             Cobrança
                           </button>
                         )}
-                        {canReceber && (
+                        {podeEditar && canReceber && (
                           <button
                             onClick={() => openReceber(conta)}
                             style={{
-                              background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                              background: 'var(--acao)',
                               color: '#fff', borderRadius: 8, padding: '5px 12px',
                               border: 'none', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem',
                               cursor: 'pointer',
@@ -843,17 +838,19 @@ export default function ContasReceber() {
                             Receber
                           </button>
                         )}
-                        <button
-                          onClick={() => openEditar(conta)}
-                          style={{
-                            width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            background: 'rgba(142,95,207,0.08)', border: '1px solid rgba(142,95,207,0.15)',
-                            color: '#8E5FCF', cursor: 'pointer',
-                          }}
-                        >
-                          <Edit style={{ width: 13, height: 13 }} />
-                        </button>
-                        {!['cancelado', 'recebido'].includes(conta.status) && (
+                        {podeEditar && (
+                          <button
+                            onClick={() => openEditar(conta)}
+                            style={{
+                              width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              background: 'rgba(142,95,207,0.08)', border: '1px solid rgba(142,95,207,0.15)',
+                              color: '#8E5FCF', cursor: 'pointer',
+                            }}
+                          >
+                            <Edit style={{ width: 13, height: 13 }} />
+                          </button>
+                        )}
+                        {podeEditar && !['cancelado', 'recebido'].includes(conta.status) && (
                           <button
                             onClick={async () => { await cancelarConta(conta.id); toast({ title: 'Conta cancelada' }); }}
                             style={{
@@ -865,16 +862,18 @@ export default function ContasReceber() {
                             <X style={{ width: 13, height: 13 }} />
                           </button>
                         )}
-                        <button
-                          onClick={() => { setContaAtiva(conta); setDeleteDialogOpen(true); }}
-                          style={{
-                            width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)',
-                            color: '#EF4444', cursor: 'pointer',
-                          }}
-                        >
-                          <Trash2 style={{ width: 13, height: 13 }} />
-                        </button>
+                        {pode('contas_receber', 'delete') && (
+                          <button
+                            onClick={() => { setContaAtiva(conta); setDeleteDialogOpen(true); }}
+                            style={{
+                              width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)',
+                              color: '#EF4444', cursor: 'pointer',
+                            }}
+                          >
+                            <Trash2 style={{ width: 13, height: 13 }} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -960,11 +959,7 @@ export default function ContasReceber() {
                 <Select value={novaConta.categoria} onValueChange={v => setNovaConta(p => ({ ...p, categoria: v }))}>
                   <SelectTrigger className="h-9"><SelectValue placeholder="Selecione" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Venda">Venda</SelectItem>
-                    <SelectItem value="Serviço">Serviço</SelectItem>
-                    <SelectItem value="Aluguel">Aluguel</SelectItem>
-                    <SelectItem value="Mensalidade">Mensalidade</SelectItem>
-                    <SelectItem value="Outro">Outro</SelectItem>
+                    {CATEGORIAS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -1037,7 +1032,7 @@ export default function ContasReceber() {
             >Cancelar</button>
             <button
               onClick={handleCriar}
-              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
+              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >{parcelar ? `Criar ${numParcelas} parcelas` : 'Salvar'}</button>
           </div>
         </DialogContent>
@@ -1086,11 +1081,11 @@ export default function ContasReceber() {
                 <Select value={editConta.categoria} onValueChange={v => setEditConta(p => ({ ...p, categoria: v }))}>
                   <SelectTrigger className="h-9"><SelectValue placeholder="Selecione" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Venda">Venda</SelectItem>
-                    <SelectItem value="Serviço">Serviço</SelectItem>
-                    <SelectItem value="Aluguel">Aluguel</SelectItem>
-                    <SelectItem value="Mensalidade">Mensalidade</SelectItem>
-                    <SelectItem value="Outro">Outro</SelectItem>
+                    {CATEGORIAS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    {/* Categoria gravada pelo sistema: sem a opção, o campo apareceria vazio. */}
+                    {editConta.categoria && !CATEGORIAS.includes(editConta.categoria) && (
+                      <SelectItem value={editConta.categoria}>{rotuloCategoria(editConta.categoria)}</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -1121,7 +1116,7 @@ export default function ContasReceber() {
               style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Cancelar</button>
             <button onClick={handleEditar}
-              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
+              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Salvar</button>
           </div>
         </DialogContent>
@@ -1211,7 +1206,7 @@ export default function ContasReceber() {
               style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Cancelar</button>
             <button onClick={handleReceber}
-              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
+              style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy' }}
             >Confirmar Recebimento</button>
           </div>
         </DialogContent>

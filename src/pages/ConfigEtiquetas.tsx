@@ -142,7 +142,7 @@ function Pill({ active, onClick, label }: { active: boolean; onClick: () => void
       style={{
         padding: '6px 14px', borderRadius: 10,
         border: active ? 'none' : '1px solid rgba(142,95,207,0.2)',
-        background: active ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : 'rgba(255,255,255,0.8)',
+        background: active ? 'var(--acao)' : 'rgba(255,255,255,0.8)',
         color: active ? '#fff' : '#6B7280',
         cursor: 'pointer', fontSize: 12, fontWeight: 600,
         fontFamily: 'Gilroy, sans-serif', transition: 'all 0.15s',
@@ -274,7 +274,7 @@ function TabProdutos({
             <input
               value={busca}
               onChange={e => setBusca(e.target.value)}
-              placeholder="Buscar por name, código ou EAN…"
+              placeholder="Buscar por nome, código ou EAN…"
               style={{ ...inputStyle, paddingLeft: 32 }}
             />
           </div>
@@ -419,7 +419,7 @@ function TabProdutos({
           disabled={totalSelecionados === 0}
           style={{
             padding: '9px 20px', borderRadius: 12, border: 'none',
-            background: totalSelecionados > 0 ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : '#E5E7EB',
+            background: totalSelecionados > 0 ? 'var(--acao)' : '#E5E7EB',
             color: totalSelecionados > 0 ? '#fff' : '#9CA3AF',
             cursor: totalSelecionados > 0 ? 'pointer' : 'not-allowed',
             fontSize: 13, fontWeight: 700, fontFamily: 'Gilroy, sans-serif',
@@ -473,7 +473,7 @@ function TabModelo({
         {/* Grid de modelos */}
         <div style={glass}>
           <p style={{ ...labelSt, marginBottom: 16 }}>Modelos prontos</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16 }}>
             {MODELOS_ETIQUETA.map(modelo => {
               const active = config.modeloId === modelo.id;
               return (
@@ -687,7 +687,7 @@ function TabConfiguracoes({
         </div>
 
         {(config.tipoPapel === 'A4' || config.tipoPapel === 'Carta') && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, paddingTop: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12, paddingTop: 12 }}>
             <div>
               <label style={labelSt}>Colunas</label>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -695,7 +695,7 @@ function TabConfiguracoes({
                   <button key={n} onClick={() => set('colunas', n)} style={{
                     width: 36, height: 34, borderRadius: 8,
                     border: config.colunas === n ? 'none' : '1px solid rgba(142,95,207,0.2)',
-                    background: config.colunas === n ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : 'rgba(255,255,255,0.8)',
+                    background: config.colunas === n ? 'var(--acao)' : 'rgba(255,255,255,0.8)',
                     color: config.colunas === n ? '#fff' : '#6B7280',
                     cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Gilroy, sans-serif',
                   }}>{n}</button>
@@ -784,7 +784,7 @@ function TabConfiguracoes({
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <label style={{ ...labelSt, marginBottom: 0 }}>Tamanho</label>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#fff', background: 'linear-gradient(135deg,#47118F,#8E5FCF)', padding: '2px 8px', borderRadius: 99, fontFamily: 'Gilroy, sans-serif' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#fff', background: 'var(--acao)', padding: '2px 8px', borderRadius: 99, fontFamily: 'Gilroy, sans-serif' }}>
                 {config.tamFonte}px
               </span>
             </div>
@@ -837,7 +837,7 @@ function TabConfiguracoes({
         <textarea
           value={config.obsPersonalizada}
           onChange={e => set('obsPersonalizada', e.target.value)}
-          placeholder="Texto livre que aparecerá na etiqueta quando o campo 'obs' estiver active…"
+          placeholder="Texto livre que aparecerá na etiqueta quando o campo 'obs' estiver ativo…"
           rows={3}
           style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.5 }}
         />
@@ -943,7 +943,7 @@ function TabImprimir({
           disabled={gerando || !produtosParaImprimir.length}
           style={{
             padding: '11px 24px', borderRadius: 12, border: 'none',
-            background: !produtosParaImprimir.length ? '#E5E7EB' : 'linear-gradient(135deg,#47118F,#8E5FCF)',
+            background: !produtosParaImprimir.length ? '#E5E7EB' : 'var(--acao)',
             color: !produtosParaImprimir.length ? '#9CA3AF' : '#fff',
             cursor: !produtosParaImprimir.length ? 'not-allowed' : 'pointer',
             fontSize: 14, fontWeight: 700, fontFamily: 'Gilroy, sans-serif',
@@ -1126,7 +1126,7 @@ export default function ConfigEtiquetas() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}
         >
           <div>
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
@@ -1134,8 +1134,7 @@ export default function ConfigEtiquetas() {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0,
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+              color: 'var(--titulo)',
             }}>
               Etiquetas de Produto
             </h1>
@@ -1143,7 +1142,7 @@ export default function ConfigEtiquetas() {
               Configure e imprima etiquetas
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {/* Badge resumo */}
             {totalEtiquetas > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 12, background: 'rgba(142,95,207,0.08)', border: '1px solid rgba(142,95,207,0.15)' }}>
@@ -1158,7 +1157,7 @@ export default function ConfigEtiquetas() {
               disabled={gerando || !produtosParaImprimir.length}
               style={{
                 padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none',
-                background: !produtosParaImprimir.length ? '#E5E7EB' : 'linear-gradient(135deg,#47118F,#8E5FCF)',
+                background: !produtosParaImprimir.length ? '#E5E7EB' : 'var(--acao)',
                 color: !produtosParaImprimir.length ? '#9CA3AF' : '#fff',
                 cursor: !produtosParaImprimir.length ? 'not-allowed' : 'pointer',
                 fontFamily: 'Gilroy, sans-serif', display: 'flex', alignItems: 'center', gap: 6,
@@ -1186,7 +1185,7 @@ export default function ConfigEtiquetas() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
           style={{
-            display: 'flex', gap: 0, marginBottom: 28,
+            display: 'flex', flexWrap: 'wrap', gap: 0, marginBottom: 28,
             background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)',
             borderRadius: 16, padding: 4,
             border: '1px solid rgba(142,95,207,0.1)',
@@ -1203,7 +1202,7 @@ export default function ConfigEtiquetas() {
                 style={{
                   display: 'flex', alignItems: 'center', gap: 7,
                   padding: '9px 18px', borderRadius: 12, border: 'none',
-                  background: ativa ? 'linear-gradient(135deg,#47118F,#8E5FCF)' : 'transparent',
+                  background: ativa ? 'var(--acao)' : 'transparent',
                   color: ativa ? '#fff' : '#6B7280',
                   cursor: 'pointer', fontSize: 13, fontWeight: ativa ? 700 : 600,
                   fontFamily: 'Gilroy, sans-serif', transition: 'all 0.2s',

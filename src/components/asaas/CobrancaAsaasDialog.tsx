@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, ExternalLink, Loader2, QrCode } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { asaas, cobrancaAtiva, podeCancelarCobranca, statusCobranca, STATUS_CONTESTADOS, type CobrancaAsaasDetalhe } from '@/lib/asaas';
 import type { ContaReceber } from '@/hooks/useContasReceber';
@@ -27,6 +37,7 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [mostrarQr, setMostrarQr] = useState(false);
+  const [confirmarCancelamento, setConfirmarCancelamento] = useState(false);
 
   const erro = useCallback(
     (e: unknown) => toast({ title: 'Erro', description: e instanceof Error ? e.message : 'Falha na operação', variant: 'destructive' }),
@@ -37,6 +48,7 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
   useEffect(() => {
     setCobranca(null);
     setMostrarQr(false);
+    setConfirmarCancelamento(false);
     if (!contaId) return;
     let ativo = true;
     setLoading(true);
@@ -88,7 +100,7 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
     padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 10, cursor: busy ? 'default' : 'pointer',
     fontFamily: 'Gilroy', display: 'inline-flex', alignItems: 'center', gap: 6,
     border: primario ? 'none' : '1px solid rgba(142,95,207,0.25)',
-    background: primario ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'transparent',
+    background: primario ? 'var(--acao)' : 'transparent',
     color: primario ? '#fff' : '#6B7280',
     opacity: busy ? 0.6 : 1,
   });
@@ -164,7 +176,7 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
                 )}
                 {podeCancelarCobranca(cobranca) && (
                   <div className="flex justify-end">
-                    <button style={{ ...btn(false), color: '#EF4444', borderColor: 'rgba(239,68,68,0.3)' }} disabled={busy} onClick={cancelar}>Cancelar cobrança</button>
+                    <button style={{ ...btn(false), color: '#EF4444', borderColor: 'rgba(239,68,68,0.3)' }} disabled={busy} onClick={() => setConfirmarCancelamento(true)}>Cancelar cobrança</button>
                   </div>
                 )}
               </>
@@ -187,6 +199,23 @@ export default function CobrancaAsaasDialog({ conta, clienteTemDocumento, onOpen
             )}
           </div>
         )}
+        <AlertDialog open={confirmarCancelamento} onOpenChange={setConfirmarCancelamento}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Cancelar esta cobrança?</AlertDialogTitle>
+              <AlertDialogDescription>
+                A cobrança de {brl(Number(conta?.valor ?? 0))} de {conta?.customer_name || 'cliente sem nome'} será cancelada no Asaas, e o link e o Pix já enviados deixam de funcionar.
+                A conta a receber continua aberta, e você pode gerar outra cobrança depois.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Manter cobrança</AlertDialogCancel>
+              <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={cancelar}>
+                Cancelar cobrança
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );

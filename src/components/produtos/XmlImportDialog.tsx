@@ -30,6 +30,7 @@ interface ProdutoXml {
   existingStock?: number;
   existingPreco?: number;
   existingCodigo?: string | null;
+  existingHasVariants?: boolean;
   predictedCodigo?: string | null;
 }
 
@@ -64,7 +65,7 @@ interface XmlImportDialogProps {
   onOpenChange: (open: boolean) => void;
   onImport: (produtos: ProdutoXml[], updateExisting: boolean, mergeStock: boolean, fornecedor?: FornecedorXml, destinatario?: DestinatarioXml) => Promise<void>;
   existingCodes: string[];
-  existingProducts: { id: string; code: string | null; name: string; ean: string | null; supplier_code: string | null; estoque: number | null; preco: number | null }[];
+  existingProducts: { id: string; code: string | null; name: string; ean: string | null; supplier_code: string | null; estoque: number | null; preco: number | null; has_variants?: boolean | null }[];
 }
 
 const parseXmlNFe = (xmlContent: string): { produtos: ProdutoXml[]; fornecedor?: FornecedorXml; destinatario?: DestinatarioXml } => {
@@ -239,6 +240,7 @@ export const XmlImportDialog: React.FC<XmlImportDialogProps> = ({
         existingProductId: existingProduct?.id,
         existingStock: existingProduct?.estoque ?? 0,
         existingPreco: existingProduct?.preco ?? 0,
+        existingHasVariants: Boolean(existingProduct?.has_variants),
         existingCodigo: existingProduct?.code ?? null,
         predictedCodigo,
         precoVenda: existingProduct?.preco ?? 0,
@@ -710,11 +712,15 @@ export const XmlImportDialog: React.FC<XmlImportDialogProps> = ({
                               </div>
                               {produto.isDuplicate && (
                                 <div className="mt-2 space-y-1">
-                                  {updateExisting && mergeStock ? (
+                                  {updateExisting && mergeStock && produto.existingHasVariants ? (
+                                    <p className="text-xs text-amber-600">
+                                      Este produto tem variações: a quantidade não será somada. Lance na grade depois de importar.
+                                    </p>
+                                  ) : updateExisting && mergeStock ? (
                                     <div className="flex items-center gap-2 p-2 rounded bg-amber-100/80 border border-amber-200">
                                       <Layers className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                                       <div className="text-xs text-amber-800">
-                                        <span className="font-medium">Preview de estoque:</span>
+                                        <span className="font-medium">Prévia do estoque:</span>
                                         <span className="ml-2">
                                           {produto.existingStock ?? 0} atual + {produto.quantidade} XML = 
                                           <span className="font-bold text-amber-900 ml-1">

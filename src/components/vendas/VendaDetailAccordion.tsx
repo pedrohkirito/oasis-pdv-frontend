@@ -1,3 +1,4 @@
+import { resumoOpcoes, type RetratoServico } from '@/lib/servicos';
 import React, { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
@@ -5,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Package, CreditCard, Truck, ClipboardList, Percent, MessageSquare, ChevronDown } from 'lucide-react';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { ResumoContrato } from '@/components/vendas/ResumoContrato';
 
 interface VendaDetailProps {
   saleId: string;
@@ -30,6 +32,8 @@ interface ItemVendaDetail {
   desconto?: number;
   discount_kind?: 'percentual' | 'amount';
   observacao?: string;
+  options?: RetratoServico | null;
+  periodos?: number | null;
 }
 
 interface OperacaoDetail {
@@ -84,6 +88,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
   isAdmin,
 }) => {
   const { companyId } = useEmpresa();
+  const [proximasGravadas, setProximasGravadas] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [itens, setItens] = useState<ItemVendaDetail[]>([]);
   const [obsAberta, setObsAberta] = useState<Record<string, boolean>>({});
@@ -98,10 +103,10 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
       if (!companyId) return;
 
       // Fetch all in parallel - all queries filter by empresa context
-      const [itensRes, operacaoRes, comissaoRes] = await Promise.all([
+      const [itensRes, operacaoRes, comissaoRes, periodosRes] = await Promise.all([
         api
           .from('sale_item')
-          .select('product_id, quantidade, unit_price, subtotal, desconto, discount_kind, observacao')
+          .select('product_id, quantity, unit_price, subtotal, discount, discount_kind, note, options, recurrence_periods')
           .eq('sale_id', saleId),
         api
           .from('operation')
@@ -115,17 +120,19 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
           .eq('sale_id', saleId)
           .eq('company_id', companyId)
           .maybeSingle(),
+        api
+          .from('receivable')
+          .select('amount')
+          .eq('sale_id', saleId)
+          .eq('company_id', companyId)
+          .eq('category', 'servico_recorrente'),
       ]);
 
-      // If the extended columns don't exist yet, fall back to the basic query
-      let itensData: any[] = itensRes.data || [];
-      if (itensRes.error && (itensRes.error.code === '42703' || itensRes.error.message?.includes('column'))) {
-        const fallback = await api
-          .from('sale_item')
-          .select('product_id, quantidade, unit_price, subtotal')
-          .eq('sale_id', saleId);
-        itensData = (fallback.data as any[]) || [];
-      }
+      // Sem acesso ao financeiro (ou sem contas), a tela calcula o contrato pelos itens.
+      const periodos = (periodosRes.data ?? []) as { amount: number | string }[];
+      setProximasGravadas(periodos.length > 0 ? periodos.reduce((soma, c) => soma + Number(c.amount), 0) : null);
+
+      const itensData: any[] = itensRes.data || [];
 
       // Resolve product names
       if (itensData && itensData.length > 0) {
@@ -141,9 +148,11 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
             ...item,
             unit_price: Number(item.unit_price),
             subtotal: Number(item.subtotal),
-            desconto: item.desconto != null ? Number(item.desconto) : 0,
+            desconto: Number(item.discount) || 0,
             discount_kind: (item.discount_kind as 'percentual' | 'amount') || 'percentual',
-            observacao: item.observacao || '',
+            observacao: item.note || '',
+            options: item.options ?? null,
+            periodos: Number(item.recurrence_periods) || null,
             product_name: produtoMap.get(item.product_id) || 'Produto não encontrado',
           }))
         );
@@ -222,6 +231,9 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-medium">{item.product_name}</p>
+                        {resumoOpcoes(item.options, item.unit_price).map((linha) => (
+                          <p key={linha} className="text-xs text-muted-foreground">{linha}</p>
+                        ))}
                         {temDesconto && (
                           <Badge variant="outline" style={{ backgroundColor: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.3)', color: '#10B981', borderRadius: '20px', fontSize: '0.68rem', fontFamily: 'Gilroy', fontWeight: 700, padding: '0 6px' }}>
                             {badgeLabel}
@@ -230,6 +242,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {item.quantidade}x {formatCurrency(item.unit_price)}
+                        {item.periodos > 1 && ` · cobrado por ${item.periodos} períodos`}
                       </p>
                     </div>
                     {/* Right: original (struck) + final (green), or just final */}
@@ -279,6 +292,12 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
                     <span>{formatCurrency(valorBruto)}</span>
                   </div>
                 )}
+            <ResumoContrato
+              valorVenda={finalAmount ?? valor}
+              antesDoGeral={(finalAmount ?? valor) + Math.max(0, (desconto || 0) - itens.reduce((soma, i) => soma + (i.desconto || 0), 0))}
+              proximasGravadas={proximasGravadas}
+              itens={itens.map(i => ({ liquido: i.subtotal, periodos: i.periodos }))}
+            />
                 {desconto != null && desconto > 0 && (
                   <div className="flex justify-between p-3 text-sm text-destructive">
                     <span>Desconto</span>

@@ -16,7 +16,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, Trash2, Edit, Wrench, Repeat, TrendingUp, Settings2, Copy, ShoppingCart } from 'lucide-react';
+import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart } from 'lucide-react';
 import { staggerContainer, staggerItem } from '@/components/layout/PageTransition';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { cn } from '@/lib/utils';
@@ -26,7 +26,9 @@ import { useEmpresa } from '@/hooks/useEmpresa';
 import { useUserRole } from '@/hooks/useUserRole';
 import { api } from '@/lib/api';
 import { GerenciarCategoriasDialog, CategoriaDB } from '@/components/produtos/GerenciarCategoriasDialog';
-import { RECORRENCIA_OPCOES, RecorrenciaTipo, labelRecorrencia, sufixoRecorrencia } from '@/lib/servicos';
+import { RECORRENCIA_OPCOES, RecorrenciaTipo, labelRecorrencia, sufixoRecorrencia, type OpcaoServico } from '@/lib/servicos';
+import { buscarOpcoes, salvarOpcoes } from '@/lib/opcoes-servico';
+import { EditorOpcoes } from '@/components/servicos/EditorOpcoes';
 
 interface Servico {
   id: string;
@@ -34,7 +36,6 @@ interface Servico {
   codigo: string | null;
   descricao: string | null;
   preco: number;
-  custo: number | null;
   categoria: string | null;
   ativo: boolean | null;
   recorrente: boolean;
@@ -47,7 +48,6 @@ interface FormServico {
   codigo: string;
   descricao: string;
   preco: number;
-  custo: number;
   categoria: string;
   ativo: boolean;
   recorrente: boolean;
@@ -59,7 +59,6 @@ const FORM_VAZIO: FormServico = {
   codigo: '',
   descricao: '',
   preco: 0,
-  custo: 0,
   categoria: '',
   ativo: true,
   recorrente: false,
@@ -68,17 +67,6 @@ const FORM_VAZIO: FormServico = {
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-
-const calcMargem = (preco: number, custo: number | null) => {
-  if (!custo || custo <= 0 || preco <= 0) return null;
-  return (preco - custo) / preco;
-};
-
-const getMargemBg = (percentual: number) => {
-  if (percentual >= 0.4) return 'bg-emerald-500/10 border-emerald-500/30';
-  if (percentual >= 0.2) return 'bg-amber-500/10 border-amber-500/30';
-  return 'bg-red-500/10 border-red-500/30';
-};
 
 const toolbarButtonStyle: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px',
@@ -107,9 +95,12 @@ const Servicos = () => {
   const [editando, setEditando] = useState<Servico | null>(null);
   const [form, setForm] = useState<FormServico>(FORM_VAZIO);
   const [salvando, setSalvando] = useState(false);
+  const [nomeRepetido, setNomeRepetido] = useState<Servico | null>(null);
+  const [opcoes, setOpcoes] = useState<OpcaoServico[]>([]);
+  // null enquanto as opções do serviço em edição não carregaram: salvar não pode apagá-las.
+  const [opcoesSalvas, setOpcoesSalvas] = useState<OpcaoServico[] | null>([]);
   const [categoriasOpen, setCategoriasOpen] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<Servico | null>(null);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
 
   useEffect(() => {
     if (user && companyId) {
@@ -127,7 +118,7 @@ const Servicos = () => {
     setLoading(true);
     const { data, error } = await api
       .from('produtos')
-      .select('id, nome, codigo, descricao, preco, custo, categoria, ativo, recorrente, recurrence_kind, created_at')
+      .select('id, nome, codigo, descricao, preco, categoria, ativo, recorrente, recurrence_kind, created_at')
       .eq('company_id', companyId)
       .eq('tipo', 'servico')
       .order('nome', { ascending: true });
@@ -189,6 +180,8 @@ const Servicos = () => {
   const abrirNovo = () => {
     setEditando(null);
     setForm(FORM_VAZIO);
+    setOpcoes([]);
+    setOpcoesSalvas([]);
     setFormOpen(true);
   };
 
@@ -199,16 +192,31 @@ const Servicos = () => {
       codigo: s.codigo || '',
       descricao: s.descricao || '',
       preco: Number(s.preco),
-      custo: Number(s.custo) || 0,
       categoria: s.categoria || '',
       ativo: s.ativo ?? true,
       recorrente: s.recorrente,
       recurrence_kind: (s.recurrence_kind as RecorrenciaTipo) || '',
     });
+    setOpcoes([]);
+    setOpcoesSalvas(null);
+    buscarOpcoes(s.id)
+      .then((lista) => {
+        setOpcoes(lista);
+        setOpcoesSalvas(lista);
+      })
+      .catch(() => toast({ title: 'Erro', description: 'Erro ao carregar as tarifas do serviço', variant: 'destructive' }));
     setFormOpen(true);
   };
 
-  const handleSalvar = async () => {
+  const homonimo = () => {
+    const normalizar = (nome: string) =>
+      nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const nome = normalizar(form.nome);
+    if (editando && normalizar(editando.nome) === nome) return null;
+    return servicos.find((s) => s.id !== editando?.id && normalizar(s.nome) === nome) ?? null;
+  };
+
+  const handleSalvar = async (aceitarRepetido = false) => {
     if (!user || !companyId) return;
     if (!form.nome.trim() || !form.preco) {
       toast({ title: 'Erro', description: 'Preencha nome e preço.', variant: 'destructive' });
@@ -216,6 +224,17 @@ const Servicos = () => {
     }
     if (form.recorrente && !form.recurrence_kind) {
       toast({ title: 'Erro', description: 'Escolha a periodicidade do serviço recorrente.', variant: 'destructive' });
+      return;
+    }
+
+    if (opcoes.some((o) => !o.name.trim())) {
+      toast({ title: 'Erro', description: 'Dê um nome a cada item e subserviço.', variant: 'destructive' });
+      return;
+    }
+
+    const repetido = aceitarRepetido ? null : homonimo();
+    if (repetido) {
+      setNomeRepetido(repetido);
       return;
     }
 
@@ -232,14 +251,13 @@ const Servicos = () => {
         codigo,
         descricao: form.descricao.trim() || null,
         preco: form.preco,
-        custo: form.custo || null,
         categoria: form.categoria || null,
         ativo: form.ativo,
         recorrente: form.recorrente,
         recurrence_kind: form.recorrente ? form.recurrence_kind || null : null,
       };
 
-      const { error } = editando
+      const { data: criado, error } = (editando
         ? await api.from('produtos').update(dados).eq('id', editando.id)
         : await api.from('produtos').insert({
             ...dados,
@@ -249,11 +267,21 @@ const Servicos = () => {
             estoque: null,
             minimum_stock: null,
             has_variants: false,
-          });
+          }).select().single()) as any;
 
       if (error) {
         toast({ title: 'Erro', description: 'Erro ao salvar serviço', variant: 'destructive' });
         return;
+      }
+      if (opcoesSalvas) {
+        try {
+          await salvarOpcoes(editando?.id ?? criado.id, opcoes);
+        } catch (erro: any) {
+          setFormOpen(false);
+          fetchServicos();
+          toast({ title: 'Serviço salvo, mas as tarifas não', description: erro?.message || 'Abra o serviço e confira as tarifas.', variant: 'destructive' });
+          return;
+        }
       }
       setFormOpen(false);
       fetchServicos();
@@ -265,7 +293,7 @@ const Servicos = () => {
 
   const handleDuplicar = async (s: Servico) => {
     if (!user || !companyId) return;
-    const { error } = await api.from('produtos').insert({
+    const { data: copia, error } = await (api.from('produtos').insert({
       user_id: user.id,
       company_id: companyId,
       tipo: 'servico',
@@ -273,16 +301,24 @@ const Servicos = () => {
       codigo: await gerarProximoCodigo(),
       descricao: s.descricao,
       preco: s.preco,
-      custo: s.custo,
       categoria: s.categoria,
       ativo: true,
       recorrente: s.recorrente,
       recurrence_kind: s.recurrence_kind,
       estoque: null,
       has_variants: false,
-    });
-    if (error) toast({ title: 'Erro', description: 'Erro ao duplicar serviço', variant: 'destructive' });
-    else fetchServicos();
+    }).select().single() as any);
+    if (error) {
+      toast({ title: 'Erro', description: 'Erro ao duplicar serviço', variant: 'destructive' });
+      return;
+    }
+    try {
+      const originais = await buscarOpcoes(s.id);
+      await salvarOpcoes(copia.id, originais.map((o) => ({ ...o, id: `novo-${o.id}` })));
+    } catch {
+      toast({ title: 'Cópia criada sem as tarifas', description: 'Confira as tarifas da cópia.', variant: 'destructive' });
+    }
+    fetchServicos();
   };
 
   const handleToggleAtivo = async (s: Servico) => {
@@ -320,8 +356,6 @@ const Servicos = () => {
   );
 
   const ativos = servicos.filter((s) => s.ativo);
-  const margens = ativos.map((s) => calcMargem(Number(s.preco), Number(s.custo))).filter((m): m is number => m != null);
-  const margemMedia = margens.length ? margens.reduce((a, b) => a + b, 0) / margens.length : null;
   const receitaRecorrenteMensal = ativos
     .filter((s) => s.recorrente)
     .reduce((soma, s) => {
@@ -330,13 +364,10 @@ const Servicos = () => {
     }, 0);
 
   const kpis = [
-    { label: 'Serviços Ativos', value: ativos.length, icon: Wrench, color: '#8E5FCF', bg: 'linear-gradient(135deg, #8E5FCF, #47118F)' },
-    { label: 'Recorrentes', value: ativos.filter((s) => s.recorrente).length, icon: Repeat, color: '#0EA5E9', bg: 'linear-gradient(135deg, #0EA5E9, #0284C7)' },
-    { label: 'Tabela mensal (recorrentes)', value: formatCurrency(receitaRecorrenteMensal), icon: ShoppingCart, color: '#F59E0B', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
-    { label: 'Margem Média', value: margemMedia == null ? '—' : `${(margemMedia * 100).toFixed(1)}%`, icon: TrendingUp, color: '#10B981', bg: 'linear-gradient(135deg, #10B981, #059669)' },
+    { label: 'Serviços Ativos', value: ativos.length, icon: Wrench, color: '#8E5FCF', bg: 'var(--acao)' },
+    { label: 'Recorrentes', value: ativos.filter((s) => s.recorrente).length, icon: Repeat, color: '#0EA5E9', bg: 'var(--info)' },
+    { label: 'Tabela mensal (recorrentes)', value: formatCurrency(receitaRecorrenteMensal), icon: ShoppingCart, color: '#F59E0B', bg: 'var(--aviso)' },
   ];
-
-  const margemForm = calcMargem(form.preco, form.custo);
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #FAFAFC 0%, #F0EAFA 50%, #FAFAFC 100%)', position: 'relative', overflow: 'hidden' }}>
@@ -351,7 +382,7 @@ const Servicos = () => {
               <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
                 Oasis › Serviços
               </p>
-              <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+              <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, color: 'var(--titulo)', margin: 0 }}>
                 Serviços
               </h1>
               <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -361,7 +392,7 @@ const Servicos = () => {
             {podeGerenciar && (
               <button
                 onClick={abrirNovo}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: '#fff', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
               >
                 <Plus style={{ width: '16px', height: '16px' }} />
                 Novo Serviço
@@ -407,16 +438,13 @@ const Servicos = () => {
           </div>
 
           {/* KPIs */}
-          <motion.div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" variants={staggerContainer} initial="initial" animate="animate">
+          <motion.div className="grid gap-4 md:grid-cols-3" variants={staggerContainer} initial="initial" animate="animate">
             {kpis.map((kpi, i) => {
               const Icon = kpi.icon;
-              const hovered = hoveredKpi === i;
               return (
                 <motion.div key={kpi.label} variants={staggerItem}>
                   <div
-                    onMouseEnter={() => setHoveredKpi(i)}
-                    onMouseLeave={() => setHoveredKpi(null)}
-                    style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.8)', borderTop: `3px solid ${kpi.color}`, padding: '20px', boxShadow: hovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: hovered ? 'translateY(-4px)' : 'none', transition: 'all 0.3s ease' }}
+                    style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid hsl(var(--border))', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transform: 'none', transition: 'all 0.3s ease' }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                       <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -445,7 +473,6 @@ const Servicos = () => {
               ) : (
                 <div className="space-y-3">
                   {filtrados.map((s) => {
-                    const margem = calcMargem(Number(s.preco), Number(s.custo));
                     const ultimaVenda = vendidos[s.id];
                     return (
                       <div
@@ -464,7 +491,6 @@ const Servicos = () => {
                             </div>
                             {s.descricao && <p className="text-sm text-muted-foreground truncate max-w-[420px]">{s.descricao}</p>}
                             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                              {s.custo ? <span>Custo: {formatCurrency(Number(s.custo))}</span> : null}
                               {ultimaVenda && (
                                 <span className="flex items-center gap-1">
                                   <ShoppingCart className="h-3 w-3" />
@@ -475,9 +501,6 @@ const Servicos = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-3 flex-wrap">
-                          {margem != null && (
-                            <Badge variant="outline" className={cn('text-xs', getMargemBg(margem))}>{(margem * 100).toFixed(0)}%</Badge>
-                          )}
                           <Badge variant="outline" className={s.recorrente ? 'bg-sky-500/10 border-sky-500 text-sky-600 gap-1' : ''}>
                             {s.recorrente && <Repeat className="h-3 w-3" />}
                             {s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso'}
@@ -507,7 +530,7 @@ const Servicos = () => {
                   })}
                   {filtrados.length === 0 && (
                     <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                      <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Wrench style={{ width: '28px', height: '28px', color: 'white' }} />
                       </div>
                       <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>
@@ -527,7 +550,7 @@ const Servicos = () => {
 
       {/* Cadastro / edição */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-1.5rem)] grid-cols-[minmax(0,1fr)] p-4 sm:w-full sm:max-w-[560px] sm:p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editando ? 'Editar Serviço' : 'Novo Serviço'}</DialogTitle>
           </DialogHeader>
@@ -546,21 +569,10 @@ const Servicos = () => {
               <Label htmlFor="srv-descricao">Descrição</Label>
               <Textarea id="srv-descricao" rows={2} value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="O que está incluído no serviço" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="srv-preco">Preço *</Label>
-                <Input id="srv-preco" type="number" min={0} step="0.01" value={form.preco || ''} onChange={(e) => setForm({ ...form, preco: parseFloat(e.target.value) || 0 })} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="srv-custo">Custo</Label>
-                <Input id="srv-custo" type="number" min={0} step="0.01" value={form.custo || ''} onChange={(e) => setForm({ ...form, custo: parseFloat(e.target.value) || 0 })} />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="srv-preco">Preço *</Label>
+              <Input id="srv-preco" type="number" inputMode="decimal" min={0} step="0.01" value={form.preco || ''} onChange={(e) => setForm({ ...form, preco: parseFloat(e.target.value) || 0 })} />
             </div>
-            {margemForm != null && (
-              <p className="text-xs text-muted-foreground">
-                Margem: {formatCurrency(form.preco - form.custo)} ({(margemForm * 100).toFixed(1)}%)
-              </p>
-            )}
             <div className="space-y-2">
               <Label>Categoria</Label>
               <Select value={form.categoria || 'nenhuma'} onValueChange={(v) => setForm({ ...form, categoria: v === 'nenhuma' ? '' : v })}>
@@ -570,6 +582,15 @@ const Servicos = () => {
                   {categoriasUsadas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="rounded-lg border p-3 sm:p-4">
+              <p className="text-xs text-muted-foreground mb-3">O preço acima é a tarifa fixa. Os itens abaixo somam a ela.</p>
+              {opcoesSalvas ? (
+                <EditorOpcoes opcoes={opcoes} onChange={setOpcoes} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Carregando tarifas...</p>
+              )}
             </div>
 
             <div className="rounded-lg border p-4 space-y-3">
@@ -607,7 +628,7 @@ const Servicos = () => {
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setFormOpen(false)}>Cancelar</Button>
-              <Button onClick={handleSalvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</Button>
+              <Button onClick={() => handleSalvar()} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</Button>
             </div>
           </div>
         </DialogContent>
@@ -624,6 +645,21 @@ const Servicos = () => {
       )}
 
       {/* Exclusão: serviço já vendido não é excluído, para não deixar vendas sem item. */}
+      <AlertDialog open={!!nomeRepetido} onOpenChange={(open) => !open && setNomeRepetido(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Já existe um serviço com este nome</AlertDialogTitle>
+            <AlertDialogDescription>
+              "{nomeRepetido?.nome}"{nomeRepetido?.codigo ? ` (código ${nomeRepetido.codigo})` : ''} já está cadastrado{nomeRepetido?.ativo === false ? ', mas inativo' : ''}. Com nomes iguais, fica difícil saber qual escolher na venda.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button variant="outline" onClick={() => { setNomeRepetido(null); handleSalvar(true); }}>Salvar mesmo assim</Button>
+            <Button onClick={() => setNomeRepetido(null)}>Mudar o nome</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={!!paraExcluir} onOpenChange={(open) => !open && setParaExcluir(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

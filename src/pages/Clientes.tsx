@@ -22,6 +22,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
@@ -61,8 +62,10 @@ interface ImportedCliente {
   cep?: string;
 }
 
-function ClienteRow({ cliente, onEdit, onDelete }: {
+function ClienteRow({ cliente, podeEditar, podeExcluir, onEdit, onDelete }: {
   cliente: Cliente;
+  podeEditar: boolean;
+  podeExcluir: boolean;
   onEdit: (c: Cliente) => void;
   onDelete: (id: string) => void;
 }) {
@@ -80,7 +83,7 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div style={{
             width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0,
-            background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+            background: 'var(--acao)',
             color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -100,12 +103,16 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(cliente)}>
-              <Edit className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            {podeEditar && (
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(cliente)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            )}
+            {podeExcluir && (
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
             <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -190,6 +197,7 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
 
 const Clientes = () => {
   const { toast } = useToast();
+  const { pode } = useUserRole();
   const { user, loading: authLoading } = useAuth();
   const { companyId } = useEmpresa();
   const navigate = useNavigate();
@@ -207,7 +215,6 @@ const Clientes = () => {
   const [importedClientes, setImportedClientes] = useState<ImportedCliente[]>([]);
   const [importLoading, setImportLoading] = useState(false);
   const [importErrors, setImportErrors] = useState<string[]>([]);
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   
   const [novoCliente, setNovoCliente] = useState({
     name: '',
@@ -332,7 +339,7 @@ const Clientes = () => {
     if (!novoCliente.name || !user) {
       toast({
         title: "Erro",
-        description: "O name do cliente é obrigatório",
+        description: "O nome do cliente é obrigatório",
         variant: "destructive"
       });
       return;
@@ -369,7 +376,10 @@ const Clientes = () => {
       cidade: novoCliente.cidade || null,
       estado: novoCliente.estado || null,
       cep: novoCliente.cep || null,
-      observacoes: novoCliente.observacoes || null
+      observacoes: novoCliente.observacoes || null,
+      // Sem isso o cliente nasce com active vazio: a lista mostra "Ativo", mas a busca
+      // da venda e do orçamento (active = true) não o encontra.
+      active: true,
     });
 
     if (error) {
@@ -425,7 +435,7 @@ const Clientes = () => {
     if (!editingCliente || !editCliente.name) {
       toast({
         title: "Erro",
-        description: "O name do cliente é obrigatório",
+        description: "O nome do cliente é obrigatório",
         variant: "destructive"
       });
       return;
@@ -499,7 +509,16 @@ const Clientes = () => {
     setImportedClientes([]);
 
     try {
-      const text = await file.text();
+      // Excel no Brasil costuma salvar CSV em Windows-1252; file.text() só lê UTF-8 e
+      // estragaria os acentos. Tenta UTF-8 estrito e, se falhar, lê como Windows-1252.
+      const bytes = await file.arrayBuffer();
+      let text: string;
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch {
+        text = new TextDecoder('windows-1252').decode(bytes);
+      }
+      text = text.replace(/^\uFEFF/, '');
       const lines = text.split('\n').filter(line => line.trim());
       
       if (lines.length < 2) {
@@ -510,20 +529,26 @@ const Clientes = () => {
 
       // Detectar separador (vírgula ou ponto-vírgula)
       const separator = lines[0].includes(';') ? ';' : ',';
-      const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/"/g, ''));
-      
-      // Mapear colunas
-      const nomeIndex = headers.findIndex(h => h.includes('name'));
-      const cpfIndex = headers.findIndex(h => h.includes('tax_id'));
-      const telefoneIndex = headers.findIndex(h => h.includes('phone') || h.includes('celular') || h.includes('fone'));
-      const emailIndex = headers.findIndex(h => h.includes('email') || h.includes('e-mail'));
-      const enderecoIndex = headers.findIndex(h => h.includes('street') || h.includes('endereço'));
-      const cidadeIndex = headers.findIndex(h => h.includes('city'));
-      const estadoIndex = headers.findIndex(h => h.includes('state') || h.includes('uf'));
-      const cepIndex = headers.findIndex(h => h.includes('postal_code'));
+      // Cabeçalho sem acento, em minúsculas e com espaços simples, para aceitar
+      // "Endereço" e "endereco" igual.
+      const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/"/g, '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]+/g, ' ').trim());
+
+      // Mapear colunas pelo nome inteiro (não por trecho: "sobrenome" não é "nome" e
+      // "estado civil" não é "estado"). Aceita os nomes em português que a tela anuncia
+      // e os em inglês da API.
+      const coluna = (...nomes: string[]) => headers.findIndex(h => nomes.includes(h));
+      const nomeIndex = coluna('nome', 'name', 'nome completo', 'nome do cliente', 'cliente');
+      const cpfIndex = coluna('cpf', 'cpf/cnpj', 'cnpj', 'documento', 'tax id');
+      const telefoneIndex = coluna('telefone', 'celular', 'fone', 'whatsapp', 'phone');
+      const emailIndex = coluna('email', 'e-mail');
+      const enderecoIndex = coluna('endereco', 'logradouro', 'rua', 'street');
+      const cidadeIndex = coluna('cidade', 'municipio', 'city');
+      const estadoIndex = coluna('estado', 'uf', 'state');
+      const cepIndex = coluna('cep', 'postal code');
 
       if (nomeIndex === -1) {
-        setImportErrors(['A coluna "name" é obrigatória no arquivo']);
+        setImportErrors(['A coluna "nome" é obrigatória no arquivo']);
         setImportLoading(false);
         return;
       }
@@ -591,7 +616,8 @@ const Clientes = () => {
       endereco: c.endereco || null,
       cidade: c.cidade || null,
       estado: c.estado || null,
-      cep: c.cep || null
+      cep: c.cep || null,
+      active: true,
     }));
 
     const { error } = await api.from('customer').insert(clientesParaInserir);
@@ -605,7 +631,7 @@ const Clientes = () => {
     } else {
       toast({
         title: "Sucesso!",
-        description: `${clientesValidos.length} clientes importados com sucesso`
+        description: clientesValidos.length === 1 ? '1 cliente importado' : `${clientesValidos.length} clientes importados`
       });
       setImportDialogOpen(false);
       setImportedClientes([]);
@@ -657,9 +683,7 @@ const Clientes = () => {
             </p>
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text', lineHeight: 1.2,
+              color: 'var(--titulo)', lineHeight: 1.2,
             }}>
               Clientes
             </h1>
@@ -669,32 +693,34 @@ const Clientes = () => {
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
-              <DialogTrigger asChild>
-                <button
-                  style={{
-                    background: 'rgba(255,255,255,0.7)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
-                    border: '1px solid rgba(142,95,207,0.3)',
-                    color: '#8E5FCF', borderRadius: '12px',
-                    padding: '10px 20px', cursor: 'pointer',
-                    fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
-                    display: 'flex', alignItems: 'center', gap: '8px',
-                    transition: 'all 0.2s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = '#8E5FCF';
-                    e.currentTarget.style.color = 'white';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.7)';
-                    e.currentTarget.style.color = '#8E5FCF';
-                  }}
-                >
-                  <Upload className="h-4 w-4" />
-                  Importar
-                </button>
-              </DialogTrigger>
+              {pode('clientes', 'create') && (
+                <DialogTrigger asChild>
+                  <button
+                    style={{
+                      background: 'rgba(255,255,255,0.7)',
+                      backdropFilter: 'blur(10px)',
+                      WebkitBackdropFilter: 'blur(10px)',
+                      border: '1px solid rgba(142,95,207,0.3)',
+                      color: '#8E5FCF', borderRadius: '12px',
+                      padding: '10px 20px', cursor: 'pointer',
+                      fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem',
+                      display: 'flex', alignItems: 'center', gap: '8px',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#8E5FCF';
+                      e.currentTarget.style.color = 'white';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.7)';
+                      e.currentTarget.style.color = '#8E5FCF';
+                    }}
+                  >
+                    <Upload className="h-4 w-4" />
+                    Importar
+                  </button>
+                </DialogTrigger>
+              )}
               <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
@@ -715,7 +741,7 @@ const Clientes = () => {
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      O arquivo deve conter uma coluna "name" (obrigatória). Colunas opcionais: cpf, telefone, email, endereco, cidade, estado, cep.
+                      O arquivo deve conter uma coluna "nome" (obrigatória). Colunas opcionais: cpf, telefone, email, endereco, cidade, estado, cep.
                     </p>
                   </div>
 
@@ -746,7 +772,7 @@ const Clientes = () => {
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-success">
                         <CheckCircle className="h-4 w-4" />
-                        <span>{importedClientes.length} clientes prontos para importar</span>
+                        <span>{importedClientes.length} {importedClientes.length === 1 ? 'cliente pronto' : 'clientes prontos'} para importar</span>
                       </div>
                       <div className="border rounded-lg max-h-[200px] overflow-auto">
                         <Table>
@@ -798,7 +824,7 @@ const Clientes = () => {
                           Importando...
                         </>
                       ) : (
-                        <>Importar {importedClientes.length} clientes</>
+                        <>Importar {importedClientes.length} {importedClientes.length === 1 ? 'cliente' : 'clientes'}</>
                       )}
                     </Button>
                   </div>
@@ -806,24 +832,26 @@ const Clientes = () => {
               </DialogContent>
             </Dialog>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <button
-                style={{
-                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
-                  color: 'white', borderRadius: '12px',
-                  padding: '10px 20px', border: 'none',
-                  fontFamily: 'Gilroy', fontWeight: 600,
-                  boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px',
-                  transition: 'transform 0.2s ease', fontSize: '0.875rem',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-              >
-                <Plus className="h-4 w-4" />
-                Novo Cliente
-              </button>
-            </DialogTrigger>
+            {pode('clientes', 'create') && (
+              <DialogTrigger asChild>
+                <button
+                  style={{
+                    background: 'var(--acao)',
+                    color: 'white', borderRadius: '12px',
+                    padding: '10px 20px', border: 'none',
+                    fontFamily: 'Gilroy', fontWeight: 600,
+                    boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
+                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px',
+                    transition: 'transform 0.2s ease', fontSize: '0.875rem',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                >
+                  <Plus className="h-4 w-4" />
+                  Novo Cliente
+                </button>
+              </DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Cadastrar Cliente</DialogTitle>
@@ -995,7 +1023,7 @@ const Clientes = () => {
           <div className="relative" style={{ maxWidth: '480px' }}>
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4" style={{ color: '#9CA3AF' }} />
             <input
-              placeholder="Buscar por name, e-mail, telefone ou CPF..."
+              placeholder="Buscar por nome, e-mail, telefone ou CPF..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               style={{
@@ -1029,21 +1057,18 @@ const Clientes = () => {
               label: 'Total de Clientes',
               value: String(clientes.length),
               sub: 'cadastrados',
-              accentGradient: 'linear-gradient(90deg, #8E5FCF, #B987FF)',
               valueColor: '#8E5FCF',
             },
             {
               label: 'Clientes Ativos',
               value: String(clientes.filter(c => c.active !== false).length),
               sub: 'ativos no sistema',
-              accentGradient: 'linear-gradient(90deg, #10B981, #6EE7B7)',
               valueColor: '#10B981',
             },
             {
               label: 'Com E-mail',
               value: String(clientes.filter(c => c.email).length),
               sub: 'para contato',
-              accentGradient: 'linear-gradient(90deg, #3B82F6, #93C5FD)',
               valueColor: '#3B82F6',
             },
           ].map((card, idx) => (
@@ -1055,19 +1080,13 @@ const Clientes = () => {
                 WebkitBackdropFilter: 'blur(20px)',
                 border: '1px solid rgba(142,95,207,0.12)',
                 borderRadius: '20px',
-                boxShadow: hoveredKpi === idx
-                  ? '0 16px 48px rgba(71,17,143,0.14)'
-                  : '0 8px 32px rgba(71,17,143,0.08)',
+                boxShadow: '0 8px 32px rgba(71,17,143,0.08)',
                 padding: '24px',
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 position: 'relative',
                 overflow: 'hidden',
               }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
             >
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: card.accentGradient, borderRadius: '20px 20px 0 0' }} />
               <p style={{ fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
                 {card.label}
               </p>
@@ -1105,7 +1124,7 @@ const Clientes = () => {
               borderRadius: '20px', padding: '4px 12px',
               fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.75rem',
             }}>
-              {filteredClientes.length} clientes
+              {filteredClientes.length} {filteredClientes.length === 1 ? 'cliente' : 'clientes'}
             </span>
           </div>
           <div style={{ padding: '16px 24px' }}>
@@ -1135,6 +1154,8 @@ const Clientes = () => {
                     key={cliente.id}
                     cliente={cliente}
                     onEdit={handleEdit}
+                    podeEditar={pode('clientes', 'edit')}
+                    podeExcluir={pode('clientes', 'delete')}
                     onDelete={handleDelete}
                   />
                 ))}

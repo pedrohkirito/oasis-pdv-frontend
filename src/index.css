@@ -1,3 +1,5 @@
+@import './styles/marca.css';
+
 /* ── Gilroy Font Family (all weights) ─────────────────────── */
 @font-face { font-family: 'Gilroy'; src: url('/fonts/Gilroy-Thin.woff2') format('woff2'); font-weight: 100; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Gilroy'; src: url('/fonts/Gilroy-ThinItalic.woff2') format('woff2'); font-weight: 100; font-style: italic; font-display: swap; }
@@ -41,6 +43,9 @@
     --app-canvas: 240 20% 98%;
     --app-surface: 0 0% 100%;
     --app-surface-muted: 240 17% 96%;
+    --brilho-vidro: rgba(255, 255, 255, 0.9);
+    --titulo: var(--roxo-900);       /* título de tela e de diálogo */
+    --acao: var(--roxo-900);         /* botão primário: Roxo Noite */
 
     /* ── Superfícies ──────────────────────────────────────────────── */
     --background: 0 0% 100%;         /* #FFFFFF */
@@ -115,6 +120,9 @@
     --app-canvas: 240 14% 7%;
     --app-surface: 240 17% 14%;
     --app-surface-muted: 240 18% 18%;
+    --brilho-vidro: transparent;
+    --titulo: hsl(var(--foreground));
+    --acao: var(--roxo-500);         /* Roxo Noite some no fundo escuro */
 
     /* ── Backgrounds ──────────────────────────────────────────────── */
     --background: 240 14% 7%;          /* #0F0F14 — base principal */
@@ -247,19 +255,6 @@
     transition: opacity 0.4s ease;
   }
 
-  .liquid-glass-white:hover:not([role="dialog"]):not([data-state]) {
-    backdrop-filter: blur(34px) saturate(190%) contrast(112%);
-    -webkit-backdrop-filter: blur(34px) saturate(190%) contrast(112%);
-    box-shadow:
-      0 14px 40px -12px rgba(142, 95, 207, 0.08),
-      inset 0  3px 10px rgba(255, 255, 255, 0.10),
-      inset 0 -4px 10px rgba(0,   0,   0,   0.02);
-  }
-
-  .liquid-glass-white:hover::before {
-    opacity: 0.35;
-  }
-
   /* Conteúdo acima do ::before (z-index 2) → precisa de z-index 3 */
   .liquid-glass-white > * {
     position: relative;
@@ -283,13 +278,6 @@
       rgba(255, 255, 255, 0.04) 40%,
       transparent 70%
     );
-  }
-
-  .dark .liquid-glass-white:hover {
-    box-shadow:
-      0 18px 44px -12px rgba(0, 0, 0, 0.55),
-      inset 0  4px 14px rgba(255, 255, 255, 0.04),
-      inset 0 -6px 14px rgba(0, 0, 0, 0.40);
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -759,6 +747,7 @@
 /* ── Badges azuis (Em andamento / Homologação) ─────────────────────────── */
 .dark .bg-blue-100  { background-color: #0D1829; }
 .dark .text-blue-800,
+.dark :is(.text-sky-600, .text-sky-700) { color: #60A5FA; }
 .dark .text-blue-700 { color: #60A5FA; }
 .dark .border-blue-200 { border-color: #1E3A5F; }
 
@@ -790,6 +779,10 @@
 .dark .text-text-secondary { color: #A09CC0; }
 .dark .text-text-primary   { color: #F1F0FF; }
 
+/* Roxo da marca em texto (contas contábeis) */
+.dark .text-brand,
+.dark .text-brand-dark { color: hsl(var(--accent-foreground)); }
+
 /* Fix 3: alerta "Contas Próximas do Vencimento" */
 .dark .bg-warning\/10       { background-color: #1C1800; }
 .dark .border-warning\/50   { border-color: #4D4000; }
@@ -815,51 +808,136 @@
   border: 1px solid #166534;
 }
 
-/* Keep legacy inline-styled module screens on the active theme. */
+/* Telas com estilo inline (hex fixo) no tema ativo.
+   data-papel marca prévia de impressão (etiqueta, pedido): fica branca nos dois temas. */
 .app-content {
   min-width: 0;
   background-color: hsl(var(--app-canvas));
   color: hsl(var(--foreground));
 }
 
-.dark .app-content [style*="min-height: 100vh"],
-.dark .app-content [style*="min-height:100vh"],
-.dark [data-app-theme-surface] [style*="min-height: 100vh"],
-.dark [data-app-theme-surface] [style*="min-height:100vh"] {
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is([style*="min-height: 100vh"], [style*="min-height:100vh"]) {
   background: hsl(var(--app-canvas)) !important;
   color: hsl(var(--foreground)) !important;
 }
 
-.dark .app-content [style*="background: rgba(255, 255, 255"],
-.dark .app-content [style*="background: rgb(255, 255, 255"],
-.dark .app-content [style*="background: #fff"],
-.dark .app-content [style*="background: #FFF"],
-.dark .app-content [style*="background-color: rgb(255, 255, 255"],
-.dark .app-content [style*="background-color: #fff"],
-.dark .app-content [style*="background-color: #FFF"],
-.dark [data-app-theme-surface] [style*="background: rgba(255, 255, 255"],
-.dark [data-app-theme-surface] [style*="background: rgb(255, 255, 255"],
-.dark [data-app-theme-surface] [style*="background: #fff"],
-.dark [data-app-theme-surface] [style*="background: #FFF"],
-.dark [data-app-theme-surface] [style*="background-color: rgb(255, 255, 255"],
-.dark [data-app-theme-surface] [style*="background-color: #fff"],
-.dark [data-app-theme-surface] [style*="background-color: #FFF"] {
+/* Superfícies brancas. Vale também para o próprio diálogo, que traz o fundo no style. */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style*="background: rgba(255, 255, 255"],
+  [style*="background-color: rgba(255, 255, 255"],
+  [style*="background: rgb(255, 255, 255"],
+  [style*="background-color: rgb(255, 255, 255"],
+  [style*="background: rgba(250, 250, 252"],
+  [style*="background-color: rgba(250, 250, 252"],
+  [style*="background: rgba(255, 251, 235"],
+  [style*="background-color: rgba(255, 251, 235"]
+):not([data-papel], [data-papel] *) {
   background-color: hsl(var(--app-surface)) !important;
   background-image: none !important;
 }
 
-.dark .app-content [style*="color: #1F2937"],
-.dark .app-content [style*="color: rgb(31, 41, 55)"],
-.dark [data-app-theme-surface] [style*="color: #1F2937"],
-.dark [data-app-theme-surface] [style*="color: rgb(31, 41, 55)"] {
+/* Borda branca do vidro claro */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is([style*="solid rgba(255, 255, 255"], [style*="border-color: rgba(255, 255, 255"]):not([data-papel], [data-papel] *) {
+  border-color: hsl(var(--border)) !important;
+}
+
+/* Trilhos de progresso e botões desativados */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style*="background: rgb(243, 244, 246"],
+  [style*="background-color: rgb(243, 244, 246"],
+  [style*="background: rgb(229, 231, 235"],
+  [style*="background-color: rgb(229, 231, 235"]
+):not([data-papel], [data-papel] *) {
+  background-color: hsl(var(--app-surface-muted)) !important;
+  background-image: none !important;
+}
+
+/* Texto principal e títulos */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style^="color: rgb(31, 41, 55)"],
+  [style*="; color: rgb(31, 41, 55)"],
+  [style^="color: rgb(55, 65, 81)"],
+  [style*="; color: rgb(55, 65, 81)"],
+  [style^="color: rgb(26, 26, 26)"],
+  [style*="; color: rgb(26, 26, 26)"]
+):not([data-papel], [data-papel] *) {
   color: hsl(var(--foreground)) !important;
 }
 
-.dark .app-content [style*="color: #6B7280"],
-.dark .app-content [style*="color: rgb(107, 114, 128)"],
-.dark [data-app-theme-surface] [style*="color: #6B7280"],
-.dark [data-app-theme-surface] [style*="color: rgb(107, 114, 128)"] {
+/* Texto secundário */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style^="color: rgb(107, 114, 128)"],
+  [style*="; color: rgb(107, 114, 128)"],
+  [style^="color: rgb(75, 85, 99)"],
+  [style*="; color: rgb(75, 85, 99)"]
+):not([data-papel], [data-papel] *) {
   color: hsl(var(--muted-foreground)) !important;
+}
+
+/* Roxo em texto: o tom da marca não tem contraste no escuro */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style^="color: rgb(142, 95, 207)"],
+  [style*="; color: rgb(142, 95, 207)"],
+  [style^="color: rgb(71, 17, 143)"],
+  [style*="; color: rgb(71, 17, 143)"],
+  [style^="color: rgb(109, 40, 217)"],
+  [style*="; color: rgb(109, 40, 217)"],
+  [style^="color: rgb(76, 29, 149)"],
+  [style*="; color: rgb(76, 29, 149)"],
+  [style^="color: rgb(124, 58, 237)"],
+  [style*="; color: rgb(124, 58, 237)"]
+):not([data-papel], [data-papel] *) {
+  color: hsl(var(--accent-foreground)) !important;
+}
+
+/* Erro */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style^="color: rgb(239, 68, 68)"],
+  [style*="; color: rgb(239, 68, 68)"],
+  [style^="color: rgb(220, 38, 38)"],
+  [style*="; color: rgb(220, 38, 38)"],
+  [style^="color: rgb(185, 28, 28)"],
+  [style*="; color: rgb(185, 28, 28)"],
+  [style^="color: rgb(153, 27, 27)"],
+  [style*="; color: rgb(153, 27, 27)"]
+):not([data-papel], [data-papel] *) {
+  color: hsl(var(--destructive)) !important;
+}
+
+/* Aviso */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style^="color: rgb(217, 119, 6)"],
+  [style*="; color: rgb(217, 119, 6)"],
+  [style^="color: rgb(180, 83, 9)"],
+  [style*="; color: rgb(180, 83, 9)"],
+  [style^="color: rgb(146, 64, 14)"],
+  [style*="; color: rgb(146, 64, 14)"]
+):not([data-papel], [data-papel] *) {
+  color: hsl(var(--warning)) !important;
+}
+
+/* Sucesso */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style^="color: rgb(5, 150, 105)"],
+  [style*="; color: rgb(5, 150, 105)"],
+  [style^="color: rgb(6, 95, 70)"],
+  [style*="; color: rgb(6, 95, 70)"]
+):not([data-papel], [data-papel] *) {
+  color: hsl(var(--success)) !important;
+}
+
+/* Informação: mesmo azul de .dark .text-blue-700 */
+.dark :is(.app-content *, [data-app-theme-surface], [data-app-theme-surface] *):is(
+  [style^="color: rgb(59, 130, 246)"],
+  [style*="; color: rgb(59, 130, 246)"],
+  [style^="color: rgb(37, 99, 235)"],
+  [style*="; color: rgb(37, 99, 235)"],
+  [style^="color: rgb(29, 78, 216)"],
+  [style*="; color: rgb(29, 78, 216)"],
+  [style^="color: rgb(30, 64, 175)"],
+  [style*="; color: rgb(30, 64, 175)"]
+):not([data-papel], [data-papel] *) {
+  color: #60A5FA !important;
 }
 
 /* Carrossel de funcionalidades da landing: só transform, roda no compositor. */

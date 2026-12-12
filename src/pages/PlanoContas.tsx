@@ -182,7 +182,7 @@ function ModalNovaConta({
 
   const handleCriar = async () => {
     if (!pai || !code || !name) {
-      toast({ title: 'Preencha conta pai, código e name', variant: 'destructive' })
+      toast({ title: 'Preencha conta pai, código e nome', variant: 'destructive' })
       return
     }
     if (contas.some(c => c.code === code)) {
@@ -276,7 +276,7 @@ function ModalEditarConta({
 
   const handleSalvar = async () => {
     if (!name) {
-      toast({ title: 'O name não pode ficar vazio', variant: 'destructive' })
+      toast({ title: 'O nome não pode ficar vazio', variant: 'destructive' })
       return
     }
     setSalvando(true)
@@ -307,7 +307,7 @@ function ModalEditarConta({
 
           {conta.padrao ? (
             <p className="text-xs text-muted-foreground">
-              Esta é uma conta padrão do sistema — só o name pode ser alterado.
+              Esta é uma conta padrão do sistema — só o nome pode ser alterado.
             </p>
           ) : (
             <div className="flex items-center gap-3">
@@ -363,7 +363,7 @@ export default function PlanoContas() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <p className="text-xs text-muted-foreground mb-1">Oasis › Financeiro › Plano de Contas</p>
-          <h1 className="text-2xl font-bold text-brand-dark">Plano de Contas</h1>
+          <h1 className="text-2xl font-bold text-[color:var(--titulo)]">Plano de Contas</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Estrutura contábil da empresa — base para os lançamentos em partida dobrada.
           </p>

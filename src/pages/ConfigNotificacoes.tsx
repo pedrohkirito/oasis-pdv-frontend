@@ -143,7 +143,6 @@ export default function ConfigNotificacoes() {
 
   // ── UI-only states ─────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<'alertas' | 'email' | 'whatsapp' | 'historico'>('alertas');
-  const [hoveredCard, setHoveredCard] = useState<number | null>(null);
   const [emailAtivo, setEmailAtivo] = useState(false);
   const [emailProvider, setEmailProvider] = useState<'gmail' | 'outlook' | 'yahoo' | 'smtp'>('gmail');
   const [emailDestinatarios, setEmailDestinatarios] = useState<string[]>(['gestor@loja.com']);
@@ -205,7 +204,6 @@ export default function ConfigNotificacoes() {
       sub: 'alertas configurados',
       icon: <Bell style={{ width: 18, height: 18, color: '#8E5FCF' }} />,
       iconBg: 'rgba(142,95,207,0.12)',
-      borderColor: '#8E5FCF',
       valueColor: '#8E5FCF',
     },
     {
@@ -214,7 +212,6 @@ export default function ConfigNotificacoes() {
       sub: 'aguardando visualização',
       icon: <BellRing style={{ width: 18, height: 18, color: '#F59E0B' }} />,
       iconBg: 'rgba(245,158,11,0.12)',
-      borderColor: '#F59E0B',
       valueColor: '#F59E0B',
     },
     {
@@ -223,7 +220,6 @@ export default function ConfigNotificacoes() {
       sub: 'notificações enviadas',
       icon: <CheckCircle style={{ width: 18, height: 18, color: '#10B981' }} />,
       iconBg: 'rgba(16,185,129,0.12)',
-      borderColor: '#10B981',
       valueColor: '#10B981',
     },
   ];
@@ -259,34 +255,31 @@ export default function ConfigNotificacoes() {
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}>
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
           <div>
             <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: '0 0 6px' }}>
               Oasis › Configurações › Notificações
             </p>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+            <h1 style={{ fontSize: '2rem', fontWeight: 700, fontFamily: 'Gilroy, sans-serif', margin: 0, color: 'var(--titulo)' }}>
               Notificações
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy, sans-serif', margin: '6px 0 0' }}>
               Configure alertas e notificações do sistema
             </p>
           </div>
-          <button onClick={handleSave} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
+          <button onClick={handleSave} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
             Salvar Configurações
           </button>
         </motion.div>
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 28 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 28 }}>
           {kpiCards.map((card, i) => (
             <motion.div key={card.label}
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.08 }}
-              onMouseEnter={() => setHoveredCard(i)} onMouseLeave={() => setHoveredCard(null)}
               style={{
                 background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
                 border: '1px solid rgba(142,95,207,0.12)', borderRadius: 20, padding: 24,
-                borderTop: `4px solid ${card.borderColor}`,
-                transform: hoveredCard === i ? 'translateY(-4px)' : 'translateY(0)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 cursor: 'default',
               }}>
@@ -311,7 +304,7 @@ export default function ConfigNotificacoes() {
         {/* Tabs */}
         <div style={{ marginBottom: 24 }}>
           <div style={{
-            display: 'inline-flex', gap: 4, padding: 6,
+            display: 'inline-flex', flexWrap: 'wrap', gap: 4, padding: 6,
             background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
             border: '1px solid rgba(142,95,207,0.12)', borderRadius: 16,
           }}>
@@ -320,7 +313,7 @@ export default function ConfigNotificacoes() {
                 style={{
                   padding: '10px 20px', borderRadius: 12, border: 'none', cursor: 'pointer',
                   fontFamily: 'Gilroy, sans-serif', fontSize: 13, fontWeight: 600,
-                  background: activeTab === tab.id ? 'linear-gradient(135deg, #8E5FCF, #47118F)' : 'transparent',
+                  background: activeTab === tab.id ? 'var(--acao)' : 'transparent',
                   color: activeTab === tab.id ? '#fff' : '#6B7280',
                   boxShadow: activeTab === tab.id ? '0 4px 15px rgba(142,95,207,0.4)' : 'none',
                   transform: activeTab === tab.id ? 'translateY(-1px)' : 'none',
@@ -484,7 +477,7 @@ export default function ConfigNotificacoes() {
                       <button key={p} onClick={() => setEmailProvider(p)}
                         style={{
                           padding: '7px 16px', borderRadius: 10, border: emailProvider === p ? 'none' : '1px solid rgba(142,95,207,0.2)',
-                          background: emailProvider === p ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'rgba(255,255,255,0.8)',
+                          background: emailProvider === p ? 'var(--acao)' : 'rgba(255,255,255,0.8)',
                           color: emailProvider === p ? '#fff' : '#6B7280',
                           cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: 'Gilroy, sans-serif', transition: 'all 0.2s',
                         }}>
@@ -639,7 +632,7 @@ export default function ConfigNotificacoes() {
                 <button key={f} onClick={() => setHistFiltro(f)}
                   style={{
                     padding: '6px 14px', borderRadius: 20, border: histFiltro === f ? 'none' : '1px solid rgba(142,95,207,0.2)',
-                    background: histFiltro === f ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'transparent',
+                    background: histFiltro === f ? 'var(--acao)' : 'transparent',
                     color: histFiltro === f ? '#fff' : '#6B7280',
                     cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: 'Gilroy, sans-serif', transition: 'all 0.2s',
                   }}>

@@ -681,7 +681,7 @@ export function OperacaoDetailPanel({ operacao, open, onOpenChange, onStatusChan
                       ? 'rgba(16,185,129,0.12)'
                       : (savingObs || novaObs.trim().length < MIN_OBS_LEN)
                         ? 'rgba(142,95,207,0.08)'
-                        : 'linear-gradient(135deg, #47118F, #8E5FCF)',
+                        : 'var(--acao)',
                     color: savedObsFlash
                       ? '#059669'
                       : (savingObs || novaObs.trim().length < MIN_OBS_LEN)
@@ -770,7 +770,7 @@ export function OperacaoDetailPanel({ operacao, open, onOpenChange, onStatusChan
                 </button>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #47118F, #8E5FCF)', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}
+                  style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}
                 >
                   Não, manter
                 </button>

@@ -63,7 +63,6 @@ const FechamentoComissoes = () => {
   const [vendedores, setVendedores] = useState<{ id: string; name: string }[]>([]);
 
   // UI state
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,7 +79,7 @@ const FechamentoComissoes = () => {
       if (response.data?.users) {
         setVendedores(response.data.users.map((u: any) => ({
           id: u.id,
-          name: u.name || u.email?.split('@')[0] || 'Sem name',
+          name: u.name || u.email?.split('@')[0] || 'Sem nome',
         })));
       }
     } catch (e) { registrarErro('Erro ao carregar fechamento de comissões:', e); }
@@ -471,8 +470,7 @@ const FechamentoComissoes = () => {
             <h1 style={{
               fontSize: '2rem', fontWeight: 700, margin: '0 0 4px 0',
               fontFamily: 'Gilroy, sans-serif',
-              background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+              color: 'var(--titulo)',
             }}>
               Fechamento de Comissões
             </h1>
@@ -483,20 +481,16 @@ const FechamentoComissoes = () => {
         </div>
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 20, marginBottom: 24 }}>
           {kpiCards.map((card, idx) => (
             <motion.div
               key={card.label}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.1, duration: 0.4 }}
-              onMouseEnter={() => setHoveredKpi(idx)}
-              onMouseLeave={() => setHoveredKpi(null)}
               style={{
                 ...glassCard,
                 padding: 24,
-                borderTop: `4px solid ${card.color}`,
-                transform: hoveredKpi === idx ? 'translateY(-4px)' : 'translateY(0)',
                 transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
                 cursor: 'default',
               }}
@@ -539,7 +533,7 @@ const FechamentoComissoes = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{
                 width: 36, height: 36, borderRadius: 10,
-                background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
+                background: 'var(--acao)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <CalendarIcon style={{ width: 16, height: 16, color: '#fff' }} />
@@ -709,7 +703,7 @@ const FechamentoComissoes = () => {
                             borderRadius: 10, border: 'none',
                             background: actionLoading === f.reference_month
                               ? 'rgba(142,95,207,0.3)'
-                              : 'linear-gradient(135deg, #47118F, #8E5FCF)',
+                              : 'var(--acao)',
                             color: '#fff', cursor: actionLoading === f.reference_month ? 'not-allowed' : 'pointer',
                             fontFamily: 'Gilroy, sans-serif',
                             transition: 'all 0.2s',
@@ -817,8 +811,7 @@ const FechamentoComissoes = () => {
                   <h2 style={{
                     fontSize: 16, fontWeight: 700, margin: 0,
                     fontFamily: 'Gilroy, sans-serif',
-                    background: 'linear-gradient(135deg, #47118F, #8E5FCF)',
-                    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                    color: 'var(--titulo)',
                   }}>
                     {confirmDialog.action === 'fechar' ? 'Fechar Comissão do Mês' : 'Reabrir Mês'}
                   </h2>
@@ -885,7 +878,6 @@ const FechamentoComissoes = () => {
               {/* Warning */}
               <div style={{
                 background: 'rgba(245,158,11,0.06)',
-                borderLeft: '4px solid #F59E0B',
                 borderRadius: 12, padding: '14px 16px',
               }}>
                 <p style={{ fontSize: '0.875rem', color: '#F59E0B', margin: 0, fontFamily: 'Gilroy, sans-serif', lineHeight: 1.5 }}>
@@ -918,7 +910,7 @@ const FechamentoComissoes = () => {
                 style={{
                   flex: 1, padding: '12px 0', fontSize: 13, fontWeight: 700,
                   borderRadius: 12, border: 'none',
-                  background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+                  background: 'var(--acao)',
                   color: '#fff', cursor: 'pointer',
                   fontFamily: 'Gilroy, sans-serif',
                 }}

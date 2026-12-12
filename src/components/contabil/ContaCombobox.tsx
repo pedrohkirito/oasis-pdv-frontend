@@ -37,7 +37,7 @@ export function ContaCombobox({
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[320px] p-0" align="start">
         <Command>
-          <CommandInput placeholder="Buscar por código ou name…" />
+          <CommandInput placeholder="Buscar por código ou nome…" />
           <CommandList>
             <CommandEmpty>Nenhuma conta encontrada.</CommandEmpty>
             <CommandGroup>

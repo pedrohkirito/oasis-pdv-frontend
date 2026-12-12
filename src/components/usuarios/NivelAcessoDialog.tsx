@@ -135,8 +135,8 @@ export function NivelAcessoDialog({ open, onOpenChange, nivel, onSave }: NivelAc
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? 'Edite o name e as permissões deste nível de acesso.'
-              : 'Defina um name e selecione quais telas e ações este nível pode acessar.'}
+              ? 'Edite o nome e as permissões deste nível de acesso.'
+              : 'Defina um nome e selecione quais telas e ações este nível pode acessar.'}
           </DialogDescription>
         </DialogHeader>
 

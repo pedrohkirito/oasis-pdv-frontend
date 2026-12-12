@@ -109,7 +109,7 @@ export default function Operacoes() {
           <p style={{ fontSize: 12, color: '#8E5FCF', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>
             PDV • Operações
           </p>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, background: 'linear-gradient(135deg, #47118F, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0, lineHeight: 1.2 }}>
+          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--titulo)', margin: 0, lineHeight: 1.2 }}>
             Operações
           </h1>
           <p style={{ fontSize: 14, color: '#6B7280', marginTop: 4 }}>
@@ -154,7 +154,7 @@ export default function Operacoes() {
               <button
                 key={id}
                 onClick={() => setView(id)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', fontSize: 12, borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, transition: 'all 0.2s', background: view === id ? 'linear-gradient(135deg, #47118F, #8E5FCF)' : 'transparent', color: view === id ? '#fff' : '#6B7280' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', fontSize: 12, borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, transition: 'all 0.2s', background: view === id ? 'var(--acao)' : 'transparent', color: view === id ? '#fff' : '#6B7280' }}
               >
                 <Icon style={{ width: 13, height: 13 }} />
                 {label}

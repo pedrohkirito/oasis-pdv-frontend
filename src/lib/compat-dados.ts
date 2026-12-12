@@ -38,6 +38,9 @@ const COLUMN_ALIASES: Record<string, string> = {
   valor: 'amount',
   empresa_id: 'company_id',
   quantidade: 'quantity',
+  percentual: 'percent',
+  titulo: 'title',
+  ordem: 'sort_order',
 };
 
 const RESPONSE_PAIRS: Array<[string, string]> = [
@@ -66,6 +69,9 @@ const RESPONSE_PAIRS: Array<[string, string]> = [
   ['amount', 'valor'],
   ['company_id', 'empresa_id'],
   ['quantity', 'quantidade'],
+  ['percent', 'percentual'],
+  ['title', 'titulo'],
+  ['sort_order', 'ordem'],
 ];
 
 const EMBED_ALIASES: Array<[string, string]> = [

@@ -67,7 +67,6 @@ function DraggableContaCard({
 
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
-    borderLeft: `3px solid ${cor}`,
     outline: altoValor ? `1px solid ${cor}` : undefined,
     opacity: isDragging ? 0.5 : 1,
   }
@@ -81,7 +80,7 @@ function DraggableContaCard({
             style={style}
             {...listeners}
             {...attributes}
-            className={`group relative rounded px-1.5 py-1 text-[10px] cursor-grab active:cursor-grabbing bg-card mb-0.5 select-none border-y border-r border-border/40 transition-opacity
+            className={`group relative rounded px-1.5 py-1 text-[10px] cursor-grab active:cursor-grabbing bg-card mb-0.5 select-none border border-border/40 transition-opacity
               ${altoValor ? 'animate-pulse' : ''}
             `}
           >

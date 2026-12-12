@@ -99,7 +99,7 @@ export function PluggyConnect({ onSuccess, onError }: Props) {
         disabled={loading || conectando}
         className="gap-2"
         style={{
-          background: 'linear-gradient(135deg, #8E5FCF, #47118F)',
+          background: 'var(--acao)',
           color: 'white',
         }}
       >

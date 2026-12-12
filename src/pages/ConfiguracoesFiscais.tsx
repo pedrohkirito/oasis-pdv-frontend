@@ -268,7 +268,7 @@ export default function ConfiguracoesFiscais() {
   ];
 
   const tabActiveStyle: React.CSSProperties = {
-    background: "linear-gradient(135deg, #8E5FCF, #47118F)",
+    background: "var(--acao)",
     color: "#fff",
     boxShadow: "0 4px 15px rgba(142,95,207,0.4)",
     transform: "translateY(-1px)",
@@ -317,7 +317,7 @@ export default function ConfiguracoesFiscais() {
             <p style={{ fontSize: 11, color: "#9CA3AF", fontWeight: 500, marginBottom: 4, fontFamily: "Gilroy, sans-serif" }}>
               Oasis › Configurações › Fiscal
             </p>
-            <h1 style={{ fontSize: "2rem", fontWeight: 700, margin: "0 0 4px 0", fontFamily: "Gilroy, sans-serif", background: "linear-gradient(135deg, #47118F, #8E5FCF)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+            <h1 style={{ fontSize: "2rem", fontWeight: 700, margin: "0 0 4px 0", fontFamily: "Gilroy, sans-serif", color: 'var(--titulo)' }}>
               Configurações Fiscais
             </h1>
             <p style={{ fontSize: "0.875rem", color: "#6B7280", margin: 0, fontFamily: "Gilroy, sans-serif" }}>
@@ -327,10 +327,10 @@ export default function ConfiguracoesFiscais() {
         </div>
 
         {/* Status Cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, marginBottom: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 20, marginBottom: 24 }}>
           {/* Dados da Empresa */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0, duration: 0.4 }}
-            style={{ ...glassCard, padding: 24, borderTop: `4px solid ${empresaFiscal ? "#10B981" : "#F59E0B"}` }}>
+            style={{ ...glassCard, padding: 24 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div style={{ width: 44, height: 44, borderRadius: 12, background: empresaFiscal ? "rgba(16,185,129,0.12)" : "rgba(245,158,11,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Building2 style={{ width: 20, height: 20, color: empresaFiscal ? "#10B981" : "#F59E0B" }} />
@@ -348,7 +348,7 @@ export default function ConfiguracoesFiscais() {
 
           {/* Certificado Digital */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }}
-            style={{ ...glassCard, padding: 24, borderTop: `4px solid ${empresaFiscal?.certificate_valid ? "#10B981" : "#EF4444"}` }}>
+            style={{ ...glassCard, padding: 24 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div style={{ width: 44, height: 44, borderRadius: 12, background: empresaFiscal?.certificate_valid ? "rgba(16,185,129,0.12)" : "rgba(239,68,68,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {empresaFiscal?.certificate_valid
@@ -368,7 +368,7 @@ export default function ConfiguracoesFiscais() {
 
           {/* Ambiente */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.4 }}
-            style={{ ...glassCard, padding: 24, borderTop: `4px solid ${empresaFiscal?.ambiente === "producao" ? "#10B981" : "#F59E0B"}` }}>
+            style={{ ...glassCard, padding: 24 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div style={{ width: 44, height: 44, borderRadius: 12, background: empresaFiscal?.ambiente === "producao" ? "rgba(16,185,129,0.12)" : "rgba(245,158,11,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Settings style={{ width: 20, height: 20, color: empresaFiscal?.ambiente === "producao" ? "#10B981" : "#F59E0B" }} />
@@ -580,7 +580,7 @@ export default function ConfiguracoesFiscais() {
                   <button
                     type="submit"
                     disabled={saveEmpresaMutation.isPending}
-                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 700, borderRadius: 12, border: "none", background: saveEmpresaMutation.isPending ? "rgba(142,95,207,0.3)" : "linear-gradient(135deg, #47118F, #8E5FCF)", color: "#fff", cursor: saveEmpresaMutation.isPending ? "not-allowed" : "pointer", fontFamily: "Gilroy, sans-serif" }}
+                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 700, borderRadius: 12, border: "none", background: saveEmpresaMutation.isPending ? "rgba(142,95,207,0.3)" : "var(--acao)", color: "#fff", cursor: saveEmpresaMutation.isPending ? "not-allowed" : "pointer", fontFamily: "Gilroy, sans-serif" }}
                   >
                     {saveEmpresaMutation.isPending && <Loader2 style={{ width: 16, height: 16, animation: "spin 1s linear infinite" }} />}
                     Salvar Dados da Empresa
@@ -705,7 +705,7 @@ export default function ConfiguracoesFiscais() {
 
                     {/* Provedor info */}
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }}
-                      style={{ background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.15)", borderLeft: "4px solid #10B981", borderRadius: 16, padding: "16px 20px", display: "flex", gap: 12, alignItems: "flex-start" }}>
+                      style={{ background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.15)", borderRadius: 16, padding: "16px 20px", display: "flex", gap: 12, alignItems: "flex-start" }}>
                       <CheckCircle2 style={{ width: 20, height: 20, color: "#10B981", flexShrink: 0, marginTop: 2 }} />
                       <div>
                         <p style={{ fontSize: 14, fontWeight: 700, color: "#10B981", margin: "0 0 4px", fontFamily: "Gilroy, sans-serif" }}>Provedor Becoming</p>
@@ -745,7 +745,7 @@ export default function ConfiguracoesFiscais() {
                       </div>
 
                       {nfceForm.watch("ambiente") !== "homologacao" && (
-                        <div style={{ background: "rgba(245,158,11,0.06)", borderLeft: "4px solid #F59E0B", borderRadius: 12, padding: "12px 16px", marginBottom: 12 }}>
+                        <div style={{ background: "rgba(245,158,11,0.06)", borderRadius: 12, padding: "12px 16px", marginBottom: 12 }}>
                           <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
                             <AlertTriangle style={{ width: 16, height: 16, color: "#F59E0B", flexShrink: 0, marginTop: 1 }} />
                             <div>
@@ -759,7 +759,7 @@ export default function ConfiguracoesFiscais() {
                       )}
 
                       {testResult && (
-                        <div style={{ background: testResult.success ? "rgba(16,185,129,0.06)" : "rgba(239,68,68,0.06)", border: `1px solid ${testResult.success ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)"}`, borderLeft: `4px solid ${testResult.success ? "#10B981" : "#EF4444"}`, borderRadius: 12, padding: "14px 16px" }}>
+                        <div style={{ background: testResult.success ? "rgba(16,185,129,0.06)" : "rgba(239,68,68,0.06)", border: `1px solid ${testResult.success ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)"}`, borderRadius: 12, padding: "14px 16px" }}>
                           <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                             {testResult.success
                               ? <CheckCircle2 style={{ width: 16, height: 16, color: "#10B981", flexShrink: 0 }} />
@@ -788,7 +788,7 @@ export default function ConfiguracoesFiscais() {
                       <button
                         type="submit"
                         disabled={saveNfceMutation.isPending}
-                        style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 700, borderRadius: 12, border: "none", background: saveNfceMutation.isPending ? "rgba(142,95,207,0.3)" : "linear-gradient(135deg, #47118F, #8E5FCF)", color: "#fff", cursor: saveNfceMutation.isPending ? "not-allowed" : "pointer", fontFamily: "Gilroy, sans-serif" }}
+                        style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 700, borderRadius: 12, border: "none", background: saveNfceMutation.isPending ? "rgba(142,95,207,0.3)" : "var(--acao)", color: "#fff", cursor: saveNfceMutation.isPending ? "not-allowed" : "pointer", fontFamily: "Gilroy, sans-serif" }}
                       >
                         {saveNfceMutation.isPending && <Loader2 style={{ width: 16, height: 16, animation: "spin 1s linear infinite" }} />}
                         Salvar Configurações NFC-e

@@ -280,7 +280,7 @@ export const PedidoEntregaDialog: React.FC<Props> = ({ open, onOpenChange, saleI
             </div>
 
             {/* Print Content */}
-            <div ref={printRef} style={{ fontFamily: 'Arial, sans-serif', color: '#1a1a1a', lineHeight: 1.6 }}>
+            <div data-papel="" ref={printRef} style={{ fontFamily: 'Arial, sans-serif', color: '#1a1a1a', lineHeight: 1.6, background: '#fff', padding: 24, borderRadius: 12 }}>
 
               {/* ── HEADER ─────────────────────────────────── */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: 32, borderBottom: '3px solid #8E5FCF', marginBottom: 32 }}>

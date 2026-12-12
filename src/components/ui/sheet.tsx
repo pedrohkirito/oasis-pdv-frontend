@@ -59,6 +59,7 @@ const SheetContent = React.forwardRef<
     <SheetOverlay />
     <SheetPrimitive.Content
       ref={ref}
+      data-app-theme-surface=""
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >

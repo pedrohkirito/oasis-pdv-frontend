@@ -24,6 +24,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { GerenciarCategoriasDialog, CategoriaDB } from '@/components/produtos/GerenciarCategoriasDialog';
@@ -31,6 +32,8 @@ import { ModalEtiquetas } from '@/components/etiquetas/ModalEtiquetas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GradeVariacoes } from '@/components/produtos/GradeVariacoes';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { estoqueDoProduto, somarVariacoes } from '@/lib/estoque';
+import { localizarColunas, planejarItemXml } from '@/lib/importacao-produtos';
 import { Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { DonutChart } from '@/components/charts/DonutChart';
 import { XmlImportDialog, ProdutoXml, FornecedorXml, DestinatarioXml } from '@/components/produtos/XmlImportDialog';
@@ -99,9 +102,9 @@ const getMargemColor = (percentual: number) => {
 };
 
 const getMargemBg = (percentual: number) => {
-  if (percentual >= 0.4) return 'bg-emerald-500/10 border-emerald-500/30';
-  if (percentual >= 0.2) return 'bg-amber-500/10 border-amber-500/30';
-  return 'bg-red-500/10 border-red-500/30';
+  if (percentual >= 0.4) return 'bg-emerald-500/10 border-transparent';
+  if (percentual >= 0.2) return 'bg-amber-500/10 border-transparent';
+  return 'bg-red-500/10 border-transparent';
 };
 
 const getEstoqueStatus = (estoque: number | null, estoqueMinimo: number | null) => {
@@ -114,6 +117,7 @@ const getEstoqueStatus = (estoque: number | null, estoqueMinimo: number | null) 
 
 const Produtos = () => {
   const { toast } = useToast();
+  const { pode } = useUserRole();
   const { user, loading: authLoading } = useAuth();
   const { companyId } = useEmpresa();
   const navigate = useNavigate();
@@ -131,6 +135,9 @@ const Produtos = () => {
   const [sortBy, setSortBy] = useState('nome_asc');
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  // Soma do estoque das variações ativas, por produto.
+  const [saldoVariacoes, setSaldoVariacoes] = useState<Record<string, number>>({});
+  const estoqueDe = (produto: Produto) => estoqueDoProduto(produto, saldoVariacoes);
   const [loading, setLoading] = useState(true);
   const [editingProduto, setEditingProduto] = useState<Produto | null>(null);
   const [editTab, setEditTab] = useState('informacoes');
@@ -140,7 +147,6 @@ const Produtos = () => {
   const [categoriasDialogOpen, setCategoriasDialogOpen] = useState(false);
   const [categoriasDB, setCategoriasDB] = useState<CategoriaDB[]>([]);
   const [ultimasVendas, setUltimasVendas] = useState<Record<string, string>>({});
-  const [hoveredKpi, setHoveredKpi] = useState<number | null>(null);
 
   const getCategoriaColor = (categoria: string | null): string => {
     if (!categoria) return FALLBACK_COLORS['Outros'];
@@ -266,6 +272,14 @@ const Produtos = () => {
       hasMore = (data?.length || 0) === pageSize;
       from += pageSize;
     }
+    const { data: variacoes, error: erroVariacoes } = allProducts.some(p => p.has_variants)
+      ? await api.from('product_variant').select('product_id, estoque').eq('company_id', companyId).eq('active', true)
+      : { data: [], error: null };
+    if (erroVariacoes) {
+      toast({ title: "Erro", description: "Erro ao carregar o estoque das variações", variant: "destructive" });
+    } else {
+      setSaldoVariacoes(somarVariacoes((variacoes ?? []) as { product_id: string; estoque: number }[]));
+    }
     setProdutos(allProducts);
     setLoading(false);
   };
@@ -329,7 +343,7 @@ const Produtos = () => {
       if (byName && byName.length > 0) {
         setProdutoEncontrado(byName[0] as unknown as Produto);
         setEanSearching(false);
-        toast({ title: "Produto encontrado!", description: `"${byName[0].name}" já cadastrado com este name.` });
+        toast({ title: "Produto encontrado!", description: `"${byName[0].name}" já cadastrado com este nome.` });
         return;
       }
     }
@@ -425,14 +439,16 @@ const Produtos = () => {
       supplier_id: editProduto.supplier_id || null,
       preco: editProduto.preco,
       custo: editProduto.custo || null,
-      estoque: editProduto.estoque || 0,
+      // Com variações, o estoque é o da grade: não regravar o saldo do cadastro.
+      ...(editingProduto.has_variants ? {} : { estoque: editProduto.estoque || 0 }),
       minimum_stock: editProduto.minimum_stock || 0,
       categoria: editProduto.categoria || 'Outros',
       active: editProduto.active,
       ncm: editProduto.ncm || null,
       cfop: editProduto.cfop || '5102',
       origem: editProduto.origem || '0',
-      commercial_unit: editProduto.commercial_unit || 'UN'
+      commercial_unit: editProduto.commercial_unit || 'UN',
+      ean: editProduto.ean || null
     }).eq('id', editingProduto.id);
     if (error) {
       toast({ title: "Erro", description: error.code === '23505' ? "Este código já está em uso" : "Erro ao atualizar produto", variant: "destructive" });
@@ -510,19 +526,6 @@ const Produtos = () => {
     produtosPorFornecedor.push({ name: 'Sem Fornecedor', value: produtosSemFornecedor, color: '#6b7280' });
   }
 
-  const normalizeHeader = (name: string): string => {
-    return name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[_\s]+/g, " ").replace(/['"]/g, "").trim();
-  };
-
-  const findColIndex = (headers: string[], aliases: string[]): number => {
-    const norm = headers.map(normalizeHeader);
-    const normAliases = aliases.map(normalizeHeader);
-    for (const a of normAliases) { const idx = norm.indexOf(a); if (idx !== -1) return idx; }
-    for (const a of normAliases) { const idx = norm.findIndex(h => h.startsWith(a)); if (idx !== -1) return idx; }
-    for (const a of normAliases) { const idx = norm.findIndex(h => h.includes(a)); if (idx !== -1) return idx; }
-    return -1;
-  };
-
   const parseNumericValue = (value: string | number | null | undefined): number | null => {
     if (value === null || value === undefined || value === '') return null;
     if (typeof value === 'number') return value;
@@ -538,16 +541,13 @@ const Produtos = () => {
   };
 
   const parseRows = (headers: string[], rows: string[][]) => {
-    const nomeIndex = findColIndex(headers, ['name', 'produto', 'description', 'descrição', 'description', 'item', 'mercadoria']);
-    const precoIndex = findColIndex(headers, ['price', 'preço', 'amount', 'price', 'preco_venda', 'preco venda', 'valor venda', 'valor unitario']);
-    const custoIndex = findColIndex(headers, ['cost', 'cost_price', 'preco_custo', 'preco custo', 'valor custo']);
-    const estoqueIndex = findColIndex(headers, ['stock', 'quantity', 'qtd', 'stock', 'qtde', 'quant', 'saldo']);
-    const categoriaIndex = findColIndex(headers, ['category', 'category', 'grupo', 'kind']);
-    const fornecedorIndex = findColIndex(headers, ['fornecedor', 'supplier', 'fabricante', 'marca']);
-    const codigoIndex = findColIndex(headers, ['code', 'código', 'code', 'sku', 'ref', 'referencia', 'referência', 'cod']);
+    const {
+      nome: nomeIndex, preco: precoIndex, custo: custoIndex, estoque: estoqueIndex,
+      categoria: categoriaIndex, fornecedor: fornecedorIndex, codigo: codigoIndex,
+    } = localizarColunas(headers);
 
     if (nomeIndex === -1 || precoIndex === -1) {
-      toast({ title: "Erro", description: "O arquivo deve conter as colunas 'name' e 'price'", variant: "destructive" });
+      toast({ title: "Colunas não encontradas", description: "O arquivo precisa ter as colunas 'nome' e 'preço'.", variant: "destructive" });
       return;
     }
 
@@ -691,23 +691,30 @@ const Produtos = () => {
       } catch { nextCodeNum = 1; }
     }
 
+    const comVariacoes = new Set(produtos.filter(p => p.has_variants).map(p => p.id));
+    let estoqueNaGrade = 0;
+    // A nota pode repetir o produto em mais de uma linha: cada soma parte do saldo já atualizado.
+    const saldos = new Map<string, number>();
     for (const produto of produtosXml) {
-      if (produto.isDuplicate && produto.existingProductId) {
-        const novoEstoque = (produto.existingStock ?? 0) + Math.floor(produto.quantidade);
-        const updateData: Record<string, unknown> = {
-          supplier_code: produto.code || null, ean: produto.ean || null, custo: produto.valorUnitario, ncm: produto.ncm || null, cfop: produto.cfop || '5102', origem: produto.origem || '0', commercial_unit: produto.unidade || 'UN', estoque: novoEstoque,
-        };
-        if (produto.precoVenda && produto.precoVenda > 0) updateData.preco = produto.precoVenda;
-        if (fornecedorId) updateData.supplier_id = fornecedorId;
-        const { error } = await api.from('product').update(updateData).eq('id', produto.existingProductId);
-        if (error) { errorCount++; } else { updateCount++; }
+      const { acao, dados, estoqueNaoSomado } = planejarItemXml({ ...produto, existingStock: saldos.get(produto.existingProductId ?? '') ?? produto.existingStock }, {
+        atualizarExistentes: updateExisting,
+        somarEstoque: mergeStock,
+        temVariacoes: comVariacoes.has(produto.existingProductId ?? ''),
+      });
+      if (acao === 'pular') { skipCount++; continue; }
+      if (acao === 'atualizar') {
+        if (fornecedorId) dados.supplier_id = fornecedorId;
+        const { error } = await api.from('product').update(dados).eq('id', produto.existingProductId);
+        if (error) { errorCount++; continue; }
+        updateCount++;
+        if (estoqueNaoSomado) estoqueNaGrade++;
+        if (typeof dados.stock === 'number') saldos.set(produto.existingProductId!, dados.stock);
         continue;
       }
-
       const codigoSequencial = String(nextCodeNum).padStart(6, '0');
       nextCodeNum++;
       const { error } = await api.from('product').insert({
-        user_id: user.id, company_id: companyId, kind: 'produto', name: produto.nome, code: codigoSequencial, supplier_code: produto.codigo || null, ean: produto.ean || null, cost: produto.valorUnitario, price: produto.precoVenda || produto.valorUnitario, ncm: produto.ncm || null, cfop: produto.cfop || '5102', origem: produto.origem || '0', commercial_unit: produto.unidade || 'UN', stock: Math.floor(produto.quantidade), supplier_id: fornecedorId, active: true
+        ...dados, user_id: user.id, company_id: companyId, kind: 'produto', code: codigoSequencial, supplier_id: fornecedorId, active: true,
       });
       if (error) { errorCount++; } else { successCount++; }
     }
@@ -737,7 +744,8 @@ const Produtos = () => {
     const parts = [];
     if (successCount > 0) parts.push(`${successCount} importados`);
     if (updateCount > 0) parts.push(`${updateCount} atualizados`);
-    if (skipCount > 0) parts.push(`${skipCount} ignorados`);
+    if (skipCount > 0) parts.push(`${skipCount} já ${skipCount === 1 ? 'cadastrado e ignorado' : 'cadastrados e ignorados'}`);
+    if (estoqueNaGrade > 0) parts.push(`${estoqueNaGrade} com variações: lance a quantidade na grade`);
     if (errorCount > 0) parts.push(`${errorCount} erros`);
     if (fornecedorId) parts.push('fornecedor vinculado');
     if (fiscalUpdated) parts.push('dados fiscais atualizados');
@@ -755,7 +763,7 @@ const Produtos = () => {
     const matchCategoria = filterCategoria === 'todos' || produto.categoria === filterCategoria;
     const matchFornecedor = filterFornecedor === 'todos' || produto.supplier_id === filterFornecedor;
     const matchAtivo = filterAtivo === 'todos' || filterAtivo === 'active' && produto.active || filterAtivo === 'inativo' && !produto.active;
-    const matchEstoque = !filterComEstoque || (produto.estoque || 0) > 0;
+    const matchEstoque = !filterComEstoque || estoqueDe(produto) > 0;
     return matchSearch && matchCategoria && matchFornecedor && matchAtivo && matchEstoque;
   }).sort((a, b) => {
     switch (sortBy) {
@@ -765,8 +773,8 @@ const Produtos = () => {
       case 'codigo_desc': return parseInt(b.code || '0', 10) - parseInt(a.code || '0', 10);
       case 'preco_asc': return a.preco - b.preco;
       case 'preco_desc': return b.preco - a.preco;
-      case 'estoque_desc': return (b.estoque ?? 0) - (a.estoque ?? 0);
-      case 'estoque_asc': return (a.estoque ?? 0) - (b.estoque ?? 0);
+      case 'estoque_desc': return estoqueDe(b) - estoqueDe(a);
+      case 'estoque_asc': return estoqueDe(a) - estoqueDe(b);
       case 'recentes': return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       case 'antigos': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       default: return 0;
@@ -777,10 +785,10 @@ const Produtos = () => {
 
   // Dashboard stats
   const produtosAtivos = produtos.filter(p => p.active).length;
-  const produtosSemEstoque = produtos.filter(p => p.active && (p.estoque ?? 0) === 0).length;
+  const produtosSemEstoque = produtos.filter(p => p.active && estoqueDe(p) === 0).length;
   const produtosEstoqueBaixo = produtos.filter(p => {
     const min = p.minimum_stock ?? 0;
-    const qty = p.estoque ?? 0;
+    const qty = estoqueDe(p);
     return p.active && min > 0 && qty > 0 && qty <= min;
   }).length;
   const margens = produtos.filter(p => p.active && p.custo && Number(p.custo) > 0 && Number(p.preco) > 0).map(p => {
@@ -790,7 +798,7 @@ const Produtos = () => {
   const margemMedia = margens.length > 0 ? margens.reduce((a, b) => a + b, 0) / margens.length : 0;
 
   const totalProdutos = filteredProdutos.length;
-  const valorEstoque = filteredProdutos.reduce((sum, p) => sum + Number(p.preco) * (p.estoque || 0), 0);
+  const valorEstoque = filteredProdutos.reduce((sum, p) => sum + Number(p.preco) * estoqueDe(p), 0);
 
   if (authLoading) {
     return <div className="min-h-screen flex items-center justify-center">Carregando...</div>;
@@ -811,7 +819,7 @@ const Produtos = () => {
             <p style={{ fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 500, color: '#8E5FCF', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}>
               Oasis › Produtos
             </p>
-            <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, background: 'linear-gradient(135deg, #47118F 0%, #8E5FCF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', margin: 0 }}>
+            <h1 style={{ fontSize: '1.875rem', fontFamily: 'Gilroy', fontWeight: 800, color: 'var(--titulo)', margin: 0 }}>
               Produtos
             </h1>
             <p style={{ fontSize: '0.875rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, marginTop: '4px' }}>
@@ -829,15 +837,17 @@ const Produtos = () => {
               Gerar Etiquetas
             </button>
             <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetCreateDialog(); }}>
-              <DialogTrigger asChild>
-                <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8E5FCF 0%, #47118F 100%)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
-                >
-                  <Plus style={{ width: '16px', height: '16px' }} />
-                  Novo Produto
-                </button>
-              </DialogTrigger>
+              {pode('produtos', 'create') && (
+                <DialogTrigger asChild>
+                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
+                  >
+                    <Plus style={{ width: '16px', height: '16px' }} />
+                    Novo Produto
+                  </button>
+                </DialogTrigger>
+              )}
               <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{createStep === 'search' ? 'Buscar / Novo Produto' : 'Cadastrar Produto'}</DialogTitle>
@@ -864,12 +874,14 @@ const Produtos = () => {
                           <p><span className="text-muted-foreground">Nome:</span> {produtoEncontrado.name}</p>
                           <p><span className="text-muted-foreground">Código:</span> {produtoEncontrado.code}</p>
                           <p><span className="text-muted-foreground">Preço:</span> {formatCurrency(produtoEncontrado.preco)}</p>
-                          <p><span className="text-muted-foreground">Estoque:</span> {produtoEncontrado.estoque ?? 0}</p>
+                          <p><span className="text-muted-foreground">Estoque:</span> {estoqueDe(produtoEncontrado)}</p>
                         </div>
-                        <Button size="sm" variant="outline" className="mt-2" onClick={() => { handleEdit(produtoEncontrado); setDialogOpen(false); resetCreateDialog(); }}>
-                          <Edit className="h-4 w-4 mr-2" />
-                          Editar produto
-                        </Button>
+                        {pode('produtos', 'edit') && (
+                          <Button size="sm" variant="outline" className="mt-2" onClick={() => { handleEdit(produtoEncontrado); setDialogOpen(false); resetCreateDialog(); }}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Editar produto
+                          </Button>
+                        )}
                       </div>
                     )}
 
@@ -1044,7 +1056,7 @@ const Produtos = () => {
           <div style={{ position: 'relative', flex: '1', minWidth: '240px' }}>
             <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', width: '16px', height: '16px', color: '#9CA3AF' }} />
             <input
-              placeholder="Buscar por name, código ou categoria..."
+              placeholder="Buscar por nome, código ou categoria..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               style={{ width: '100%', paddingLeft: '38px', paddingRight: '12px', paddingTop: '9px', paddingBottom: '9px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.8)', fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#374151', outline: 'none', transition: 'all 0.2s', boxSizing: 'border-box' }}
@@ -1103,15 +1115,17 @@ const Produtos = () => {
             <Label htmlFor="filter-estoque" className="text-sm whitespace-nowrap cursor-pointer">Com estoque</Label>
           </div>
           <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto', flexWrap: 'wrap' }}>
-            <button
-              onClick={() => setCategoriasDialogOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
-            >
-              <Settings2 style={{ width: '14px', height: '14px' }} />
-              Categorias
-            </button>
+            {pode('produtos', 'edit') && (
+              <button
+                onClick={() => setCategoriasDialogOpen(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
+              >
+                <Settings2 style={{ width: '14px', height: '14px' }} />
+                Categorias
+              </button>
+            )}
             <button
               onClick={() => setChartDialogOpen(true)}
               style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
@@ -1121,24 +1135,28 @@ const Produtos = () => {
               <BarChart3 style={{ width: '14px', height: '14px' }} />
               Relatório
             </button>
-            <button
-              onClick={() => setXmlImportDialogOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
-            >
-              <FileCode style={{ width: '14px', height: '14px' }} />
-              XML
-            </button>
-            <button
-              onClick={() => setImportDialogOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
-            >
-              <FileSpreadsheet style={{ width: '14px', height: '14px' }} />
-              Excel/CSV
-            </button>
+            {pode('produtos', 'create') && pode('produtos', 'edit') && (
+              <button
+                onClick={() => setXmlImportDialogOpen(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
+              >
+                <FileCode style={{ width: '14px', height: '14px' }} />
+                XML
+              </button>
+            )}
+            {pode('produtos', 'create') && pode('produtos', 'edit') && (
+              <button
+                onClick={() => setImportDialogOpen(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
+              >
+                <FileSpreadsheet style={{ width: '14px', height: '14px' }} />
+                Excel/CSV
+              </button>
+            )}
           </div>
         </div>
 
@@ -1150,19 +1168,16 @@ const Produtos = () => {
           animate="animate"
         >
           {[
-            { label: 'Produtos Ativos', value: produtosAtivos, icon: Package, color: '#8E5FCF', bg: 'linear-gradient(135deg, #8E5FCF, #47118F)' },
-            { label: 'Sem Estoque', value: produtosSemEstoque, icon: AlertCircle, color: '#EF4444', bg: 'linear-gradient(135deg, #EF4444, #DC2626)' },
-            { label: 'Estoque Baixo', value: produtosEstoqueBaixo, icon: AlertTriangle, color: '#F59E0B', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
-            { label: 'Margem Média', value: margens.length > 0 ? `${(margemMedia * 100).toFixed(1)}%` : '—', icon: TrendingUp, color: '#10B981', bg: 'linear-gradient(135deg, #10B981, #059669)' },
+            { label: 'Produtos Ativos', value: produtosAtivos, icon: Package, color: '#8E5FCF', bg: 'var(--acao)' },
+            { label: 'Sem Estoque', value: produtosSemEstoque, icon: AlertCircle, color: '#EF4444', bg: 'var(--erro)' },
+            { label: 'Estoque Baixo', value: produtosEstoqueBaixo, icon: AlertTriangle, color: '#F59E0B', bg: 'var(--aviso)' },
+            { label: 'Margem Média', value: margens.length > 0 ? `${(margemMedia * 100).toFixed(1)}%` : '—', icon: TrendingUp, color: '#10B981', bg: 'var(--sucesso)' },
           ].map((kpi, i) => {
             const KpiIcon = kpi.icon;
-            const isHovered = hoveredKpi === i;
             return (
               <motion.div key={i} variants={staggerItem}>
                 <div
-                  onMouseEnter={() => setHoveredKpi(i)}
-                  onMouseLeave={() => setHoveredKpi(null)}
-                  style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.8)', borderTop: `3px solid ${kpi.color}`, padding: '20px', boxShadow: isHovered ? '0 12px 40px rgba(0,0,0,0.1)' : '0 4px 20px rgba(0,0,0,0.04)', transform: isHovered ? 'translateY(-4px)' : 'translateY(0)', transition: 'all 0.3s ease', cursor: 'default' }}
+                  style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid hsl(var(--border))', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transition: 'all 0.3s ease', cursor: 'default' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1192,7 +1207,7 @@ const Produtos = () => {
             {loading ? <TableSkeleton columns={5} rows={5} /> : <div className="space-y-3">
               {filteredProdutos.map(produto => {
                 const margem = calcMargem(Number(produto.preco), Number(produto.custo));
-                const estoqueStatus = getEstoqueStatus(produto.estoque, produto.minimum_stock);
+                const estoqueStatus = getEstoqueStatus(estoqueDe(produto), produto.minimum_stock);
                 const ultimaVenda = ultimasVendas[produto.id];
 
                 return (
@@ -1216,7 +1231,7 @@ const Produtos = () => {
                             estoqueStatus === 'zerado' && 'text-red-500 font-medium',
                             estoqueStatus === 'baixo' && 'text-amber-500 font-medium'
                           )}>
-                            Estoque: {produto.estoque || 0}
+                            Estoque: {estoqueDe(produto)}
                             {(produto.minimum_stock ?? 0) > 0 && ` (mín: ${produto.minimum_stock})`}
                           </span>
                           {produto.custo && <span>Custo: {formatCurrency(Number(produto.custo))}</span>}
@@ -1237,22 +1252,22 @@ const Produtos = () => {
                         </Badge>
                       )}
                       {produto.has_variants && (
-                        <Badge variant="outline" className="bg-violet-500/10 border-violet-500 text-violet-600 gap-1">
+                        <Badge variant="outline" className="bg-violet-500/10 border-transparent text-violet-600 gap-1">
                           <Layers className="h-3 w-3" />
                           Variações
                         </Badge>
                       )}
                       <Badge variant="outline" style={{
                         backgroundColor: `${getCategoriaColor(produto.categoria)}20`,
-                        borderColor: getCategoriaColor(produto.categoria),
+                        borderColor: 'transparent',
                         color: getCategoriaColor(produto.categoria)
                       }}>
                         {produto.categoria || 'Outros'}
                       </Badge>
                       <Badge variant="outline" className={cn(
-                        estoqueStatus === 'ok' && "bg-blue-500/10 border-blue-500 text-blue-500",
-                        estoqueStatus === 'baixo' && "bg-amber-500/10 border-amber-500 text-amber-500",
-                        estoqueStatus === 'zerado' && "bg-destructive/10 border-destructive text-destructive",
+                        estoqueStatus === 'ok' && "bg-blue-500/10 border-transparent text-blue-500",
+                        estoqueStatus === 'baixo' && "bg-amber-500/10 border-transparent text-amber-500",
+                        estoqueStatus === 'zerado' && "bg-destructive/10 border-transparent text-destructive",
                       )}>
                         {estoqueStatus === 'ok' && 'Em estoque'}
                         {estoqueStatus === 'baixo' && 'Estoque baixo'}
@@ -1262,15 +1277,21 @@ const Produtos = () => {
                         {formatCurrency(Number(produto.preco))}
                       </p>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDuplicar(produto)} title="Duplicar">
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(produto)} title="Editar">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setProdutoToDelete(produto.id)} title="Excluir">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {pode('produtos', 'create') && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDuplicar(produto)} title="Duplicar">
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {pode('produtos', 'edit') && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(produto)} title="Editar">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {pode('produtos', 'delete') && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setProdutoToDelete(produto.id)} title="Excluir">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1278,7 +1299,7 @@ const Produtos = () => {
               })}
               {filteredProdutos.length === 0 && !loading && (
                 <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'linear-gradient(135deg, #8E5FCF, #47118F)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Package style={{ width: '28px', height: '28px', color: 'white' }} />
                   </div>
                   <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>Nenhum produto encontrado</p>
@@ -1322,6 +1343,7 @@ const Produtos = () => {
                   productId={editingProduto.id}
                   precoBase={editingProduto.preco}
                   precoCustoBase={editingProduto.custo ?? 0}
+                  onAlterado={fetchProdutos}
                 />
               ) : null}
             </TabsContent>
@@ -1337,6 +1359,10 @@ const Produtos = () => {
                 <Label htmlFor="edit-code">Código</Label>
                 <Input id="edit-code" placeholder="Auto" value={editProduto.code} onChange={e => setEditProduto({ ...editProduto, code: e.target.value.toUpperCase() })} />
               </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="edit-ean">EAN (código de barras)</Label>
+              <Input id="edit-ean" inputMode="numeric" placeholder="Ex: 7891234567890" value={editProduto.ean} onChange={e => setEditProduto({ ...editProduto, ean: e.target.value.replace(/\D/g, '') })} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="edit-fornecedor">Fornecedor</Label>
@@ -1379,7 +1405,14 @@ const Produtos = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="edit-estoque">Estoque</Label>
-                <Input id="edit-estoque" type="number" placeholder="0" value={editProduto.estoque || ''} onChange={e => setEditProduto({ ...editProduto, estoque: parseInt(e.target.value) || 0 })} />
+                {editingProduto?.has_variants ? (
+                  <>
+                    <Input id="edit-estoque" type="number" value={estoqueDe(editingProduto)} disabled aria-describedby="edit-estoque-ajuda" />
+                    <p id="edit-estoque-ajuda" className="text-xs text-muted-foreground">Soma das variações. Altere na aba Variações.</p>
+                  </>
+                ) : (
+                  <Input id="edit-estoque" type="number" placeholder="0" value={editProduto.estoque || ''} onChange={e => setEditProduto({ ...editProduto, estoque: parseInt(e.target.value) || 0 })} />
+                )}
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="edit-estoque-minimo">Estoque Mínimo</Label>
@@ -1452,7 +1485,7 @@ const Produtos = () => {
             </div>
             <div className="flex items-center gap-2">
               <Switch id="edit-active" checked={editProduto.active} onCheckedChange={checked => setEditProduto({ ...editProduto, active: checked })} />
-              <Label htmlFor="edit-active">Produto active</Label>
+              <Label htmlFor="edit-active">Produto ativo</Label>
             </div>
           </div>
           <div className="flex justify-end gap-2">
@@ -1520,7 +1553,7 @@ const Produtos = () => {
               <label htmlFor="file-upload" className="cursor-pointer">
                 <FileSpreadsheet className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
                 <p className="text-sm text-muted-foreground">Clique para selecionar um arquivo Excel (.xlsx, .xls) ou CSV</p>
-                <p className="text-xs text-muted-foreground mt-1">O arquivo deve conter as colunas: <strong>name</strong>, <strong>preco</strong> (obrigatórias), custo, estoque, categoria, fornecedor, code (opcionais)</p>
+                <p className="text-xs text-muted-foreground mt-1">O arquivo deve conter as colunas: <strong>nome</strong> e <strong>preço</strong> (obrigatórias); custo, estoque, categoria, fornecedor e código (opcionais)</p>
               </label>
             </div>
             {importErrors.length > 0 && <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
@@ -1576,7 +1609,7 @@ const Produtos = () => {
         onOpenChange={setXmlImportDialogOpen}
         onImport={handleXmlImport}
         existingCodes={produtos.map(p => p.code).filter(Boolean) as string[]}
-        existingProducts={produtos.map(p => ({ id: p.id, code: p.code, name: p.name, ean: (p as any).ean ?? null, supplier_code: (p as any).supplier_code ?? null, estoque: p.estoque ?? 0, preco: p.preco ?? 0 }))}
+        existingProducts={produtos.map(p => ({ id: p.id, code: p.code, name: p.name, ean: p.ean ?? null, supplier_code: (p as any).supplier_code ?? null, estoque: estoqueDe(p), preco: p.preco ?? 0, has_variants: p.has_variants }))}
       />
 
       {/* Gerenciar Categorias Dialog */}

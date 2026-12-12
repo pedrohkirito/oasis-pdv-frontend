@@ -24,11 +24,11 @@ const cardStyle: React.CSSProperties = {
   border: '1px solid rgba(255,255,255,0.6)',
   borderRadius: '20px',
   padding: '28px',
-  boxShadow: '0 8px 32px rgba(142,95,207,0.08), 0 1px 0 rgba(255,255,255,0.8) inset',
+  boxShadow: '0 8px 32px rgba(142,95,207,0.08), 0 1px 0 var(--brilho-vidro) inset',
 };
 
 const btnPrimaryStyle: React.CSSProperties = {
-  background: 'linear-gradient(135deg, #8E5FCF, #B987FF)',
+  background: 'var(--acao)',
   color: '#fff',
   border: 'none',
   borderRadius: '12px',
@@ -135,11 +135,11 @@ export default function ConfigImpressora() {
         {/* ── Header ───────────────────────────────────────────────────────── */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, #8E5FCF, #B987FF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Printer size={20} color="#fff" />
             </div>
             <div>
-              <h1 style={{ fontSize: '1.75rem', fontWeight: 800, background: 'linear-gradient(135deg, #5B2D9E, #8E5FCF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: 0 }}>
+              <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--titulo)', margin: 0 }}>
                 Impressora Térmica
               </h1>
               <p style={{ color: '#6B7280', fontSize: '0.875rem', margin: 0 }}>
@@ -151,7 +151,7 @@ export default function ConfigImpressora() {
 
         {/* ── Alerta QZ Tray ────────────────────────────────────────────────── */}
         {!qzDisponivel && (
-          <div style={{ ...cardStyle, borderLeft: '4px solid #D97706', background: 'rgba(255,251,235,0.8)' }}>
+          <div style={{ ...cardStyle, background: 'rgba(255,251,235,0.8)' }}>
             <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
               <AlertTriangle size={20} color="#D97706" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>

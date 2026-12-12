@@ -11,6 +11,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { cn } from '@/lib/utils';
 import '@/styles/marca.css';
+import { lerCategorias, salvarCategorias } from '@/lib/menuRecolhido';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -41,7 +42,7 @@ const navGroups = [
   {
     label: null,
     items: [
-      { to: '/dashboard', label: 'Painel', icon: LayoutDashboard, permission: 'canViewDashboard' },
+      { to: '/painel', label: 'Painel', icon: LayoutDashboard, permission: 'canViewDashboard' },
     ],
   },
   {
@@ -91,6 +92,35 @@ const roleLabels: Record<string, string> = {
   visualizador: 'Visualizador',
 };
 
+// Item ativo como no manual: fundo liso, texto Roxo Noite em negrito e barra dourada de 3 px.
+const ITEM_ATIVO = 'font-bold bg-[color:var(--menu-ativo)] text-[color:var(--oasis-roxo-noite)] dark:bg-primary/20 dark:text-[color:var(--roxo-100)]';
+const BARRA_ATIVA = 'rounded-l-none border-l-[3px] border-[color:var(--oasis-dourado-oasis)] pl-[9px]';
+
+// ─── Título recolhível de categoria ──────────────────────────────────────────
+
+function TituloCategoria({ label, aberta, temAtivo, controla, onClick }: {
+  label: string; aberta: boolean; temAtivo: boolean; controla: string; onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={aberta}
+      aria-controls={controla}
+      className={cn(
+        'mt-2 flex w-full items-center justify-between gap-2 rounded-lg px-4 py-2.5 select-none',
+        'text-[0.65rem] font-bold uppercase tracking-[0.12em] transition-colors hover:bg-primary/5',
+        !aberta && temAtivo
+          ? 'text-[color:var(--oasis-roxo-oasis)] dark:text-[color:var(--roxo-200)]'
+          : 'text-[color:var(--ardosia)] dark:text-text-secondary',
+      )}
+    >
+      <span className="truncate">{label}</span>
+      <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform duration-200', !aberta && '-rotate-90')} />
+    </button>
+  );
+}
+
 // ─── Componente de item de navegação ────────────────────────────────────────
 
 interface NavItemProps {
@@ -105,25 +135,13 @@ function NavItem({ to, label, icon: Icon, isActive, collapsed }: NavItemProps) {
   const link = (
     <Link
       to={to}
+      aria-current={isActive ? 'page' : undefined}
       className={cn(
-        'relative flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200',
-        isActive
-          ? 'font-semibold text-[color:var(--oasis-roxo-oasis)]'
-          : 'font-medium text-text-secondary rounded-xl',
-        collapsed && 'justify-center px-0 rounded-xl',
+        'relative flex items-center gap-3 px-3 py-2.5 text-sm rounded-xl transition-colors duration-200',
+        isActive ? ITEM_ATIVO : 'font-medium text-text-secondary hover:bg-primary/5',
+        isActive && !collapsed && BARRA_ATIVA,
+        collapsed && 'justify-center px-0',
       )}
-      style={isActive && !collapsed ? {
-        background: 'linear-gradient(135deg, color-mix(in srgb, var(--roxo-400) 10%, transparent), color-mix(in srgb, var(--roxo-300) 6%, transparent))',
-        borderLeft: '3px solid var(--roxo-400)',
-        borderRadius: '0 12px 12px 0',
-        paddingLeft: '10px',
-      } : undefined}
-      onMouseEnter={(e) => {
-        if (!isActive) (e.currentTarget as HTMLElement).style.background = 'rgba(142,95,207,0.05)';
-      }}
-      onMouseLeave={(e) => {
-        if (!isActive) (e.currentTarget as HTMLElement).style.background = '';
-      }}
     >
       <Icon className="h-[18px] w-[18px] shrink-0" />
       {!collapsed && <span className="truncate">{label}</span>}
@@ -159,9 +177,16 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [configAberto, setConfigAberto] = React.useState(
-    location.pathname.includes('/config')
-  );
+  const [categorias, setCategorias] = React.useState(() => lerCategorias());
+  const idMenu = React.useId();
+
+  const alternarCategoria = (label: string, abertaAgora: boolean) => {
+    const novas = { ...categorias, [label]: !abertaAgora };
+    setCategorias(novas);
+    salvarCategorias(novas);
+  };
+
+  const configAberto = categorias['Configurações'] ?? location.pathname.includes('/config');
 
   const getUserInitials = () => {
     const name = user?.user_metadata?.name;
@@ -235,23 +260,24 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
           const visibleItems = group.items.filter(item => hasPermission(item.permission));
           if (visibleItems.length === 0) return null;
 
+          const aberta = collapsed || !group.label || (categorias[group.label] ?? true);
+          const idGrupo = `${idMenu}-${gi}`;
+
           return (
-            <div key={gi} className={cn(gi > 0 && 'pt-2')}>
+            <div key={gi} className={cn(collapsed && gi > 0 && 'pt-2')}>
               {!collapsed && group.label && (
-                <p
-                  className="select-none text-[color:var(--ardosia)] dark:text-text-secondary"
-                  style={{
-                    fontSize: '0.65rem', letterSpacing: '0.12em',
-                    fontWeight: 700, textTransform: 'uppercase', padding: '16px 16px 6px',
-                  }}
-                >
-                  {group.label}
-                </p>
+                <TituloCategoria
+                  label={group.label}
+                  aberta={aberta}
+                  temAtivo={visibleItems.some(item => item.to === location.pathname)}
+                  controla={idGrupo}
+                  onClick={() => alternarCategoria(group.label, aberta)}
+                />
               )}
               {collapsed && gi > 0 && (
                 <Separator className="my-2 opacity-40" />
               )}
-              <div className="space-y-0.5">
+              <div id={idGrupo} hidden={!aberta} className="space-y-0.5">
                 {visibleItems.map(item => (
                   <div key={item.to} onClick={onNavClick}>
                     <NavItem
@@ -270,52 +296,27 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
 
         {/* ── Configurações com submenu ──────────────────────────── */}
         {!collapsed && (
-          <div className="pt-2">
-            <p
-              className="select-none text-[color:var(--ardosia)] dark:text-text-secondary"
-              style={{
-                fontSize: '0.65rem', letterSpacing: '0.12em',
-                fontWeight: 700, textTransform: 'uppercase', padding: '16px 16px 6px',
-              }}
-            >
-              Configurações
-            </p>
-            <button
-              onClick={() => setConfigAberto(!configAberto)}
-              className={cn(
-                'relative flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200 w-full rounded-xl font-medium',
-                location.pathname.includes('/config')
-                  ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold'
-                  : 'text-text-secondary hover:text-foreground',
-              )}
-              onMouseEnter={(e) => {
-                if (!location.pathname.includes('/config'))
-                  (e.currentTarget as HTMLElement).style.background = 'rgba(142,95,207,0.05)';
-              }}
-              onMouseLeave={(e) => {
-                if (!location.pathname.includes('/config'))
-                  (e.currentTarget as HTMLElement).style.background = '';
-              }}
-            >
-              <Settings2 className="h-[18px] w-[18px] shrink-0" />
-              <span className="flex-1 text-left truncate">Configurações</span>
-              <ChevronDown
-                className={cn('h-4 w-4 shrink-0 transition-transform duration-200', configAberto && 'rotate-180')}
-              />
-            </button>
+          <div>
+            <TituloCategoria
+              label="Configurações"
+              aberta={configAberto}
+              temAtivo={location.pathname.includes('/config') || location.pathname === '/usuarios'}
+              controla={`${idMenu}-config`}
+              onClick={() => alternarCategoria('Configurações', configAberto)}
+            />
 
-            <div className={cn('overflow-hidden transition-all duration-200', configAberto ? 'max-h-80' : 'max-h-0')}>
-              <div className="pl-8 pt-1 flex flex-col gap-0.5 pb-1">
+            <div id={`${idMenu}-config`} hidden={!configAberto}>
+              <div className="pt-1 flex flex-col gap-0.5 pb-1">
                 <Link
                   to="/configuracoes-fiscais"
                   className={cn(
-                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
+                    'flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150',
                     location.pathname === '/configuracoes-fiscais'
-                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
+                      ? cn(ITEM_ATIVO, BARRA_ATIVA)
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
-                  <FileText className="h-[15px] w-[15px] shrink-0" />
+                  <FileText className="h-[18px] w-[18px] shrink-0" />
                   Fiscal
                 </Link>
                 <Link
@@ -333,62 +334,62 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                 <Link
                   to="/configuracoes/etiquetas"
                   className={cn(
-                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
+                    'flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150',
                     location.pathname === '/configuracoes/etiquetas'
-                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
+                      ? cn(ITEM_ATIVO, BARRA_ATIVA)
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
-                  <Tag className="h-[15px] w-[15px] shrink-0" />
+                  <Tag className="h-[18px] w-[18px] shrink-0" />
                   Etiquetas
                 </Link>
                 <Link
                   to="/configuracoes/notificacoes"
                   className={cn(
-                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
+                    'flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150',
                     location.pathname === '/configuracoes/notificacoes'
-                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
+                      ? cn(ITEM_ATIVO, BARRA_ATIVA)
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
-                  <Bell className="h-[15px] w-[15px] shrink-0" />
+                  <Bell className="h-[18px] w-[18px] shrink-0" />
                   Notificações
                 </Link>
                 <Link
                   to="/configuracoes/taxas"
                   className={cn(
-                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
+                    'flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150',
                     location.pathname === '/configuracoes/taxas'
-                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
+                      ? cn(ITEM_ATIVO, BARRA_ATIVA)
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
-                  <CreditCard className="h-[15px] w-[15px] shrink-0" />
+                  <CreditCard className="h-[18px] w-[18px] shrink-0" />
                   Taxas Maquininha
                 </Link>
                 <Link
                   to="/configuracoes/impressora"
                   className={cn(
-                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
+                    'flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150',
                     location.pathname === '/configuracoes/impressora'
-                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
+                      ? cn(ITEM_ATIVO, BARRA_ATIVA)
                       : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
                 >
-                  <Printer className="h-[15px] w-[15px] shrink-0" />
+                  <Printer className="h-[18px] w-[18px] shrink-0" />
                   Impressora
                 </Link>
                 {hasPermission('canManageUsers') && (
                   <Link
                     to="/usuarios"
                     className={cn(
-                      'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
+                      'flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150',
                       location.pathname === '/usuarios'
-                        ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
+                        ? cn(ITEM_ATIVO, BARRA_ATIVA)
                         : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                     )}
                   >
-                    <Users className="h-[15px] w-[15px] shrink-0" />
+                    <Users className="h-[18px] w-[18px] shrink-0" />
                     Usuários
                   </Link>
                 )}
@@ -405,20 +406,13 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
               <TooltipTrigger asChild>
                 <Link
                   to="/configuracoes-fiscais"
+                  aria-label="Configurações"
                   className={cn(
-                    'flex items-center justify-center px-0 py-2.5 rounded-xl transition-all duration-200',
+                    'flex items-center justify-center px-0 py-2.5 rounded-xl transition-colors duration-200',
                     location.pathname.includes('/config')
-                      ? 'text-[color:var(--oasis-roxo-oasis)]'
-                      : 'text-text-secondary hover:text-foreground',
+                      ? ITEM_ATIVO
+                      : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
                   )}
-                  onMouseEnter={(e) => {
-                    if (!location.pathname.includes('/config'))
-                      (e.currentTarget as HTMLElement).style.background = 'rgba(142,95,207,0.05)';
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!location.pathname.includes('/config'))
-                      (e.currentTarget as HTMLElement).style.background = '';
-                  }}
                 >
                   <Settings2 className="h-[18px] w-[18px] shrink-0" />
                 </Link>
@@ -557,10 +551,12 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
   return (
     <div className="min-h-screen flex bg-background text-foreground">
       {/* ── Orb decorativo global ───────────────────────────────────── */}
+      {/* Numa camada do tamanho da tela: solto, com position fixed e parte fora da
+          tela, alargava a página no celular. */}
+      <div aria-hidden="true" style={{ position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
       <div
-        aria-hidden="true"
         style={{
-          position: 'fixed',
+          position: 'absolute',
           top: '-100px',
           right: '-100px',
           width: '500px',
@@ -572,6 +568,7 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
           zIndex: 0,
         }}
       />
+      </div>
 
       {/* ── Sidebar desktop ───────────────────────────────────────── */}
       <aside
@@ -590,7 +587,7 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
 
       {/* ── Main area ─────────────────────────────────────────────── */}
       <div className={cn(
-        'flex-1 flex flex-col transition-all duration-300 ease-in-out',
+        'flex-1 min-w-0 flex flex-col transition-all duration-300 ease-in-out',
         'md:ml-[240px]',
         collapsed && 'md:ml-[64px]',
       )}>
@@ -642,7 +639,13 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
 
           {/* Direita: actions + notificações + avatar */}
           <div className="flex items-center gap-2">
-            {actions}
+            {/* No celular, os botões da página ficam só com o ícone (o texto segue para leitores
+                de tela); com o texto, o cabeçalho alargava a página em 375 px. */}
+            {actions && (
+              <div className="flex items-center gap-2 max-sm:[&_button]:w-9 max-sm:[&_button]:gap-0 max-sm:[&_button]:px-0 max-sm:[&_button]:text-[0px]">
+                {actions}
+              </div>
+            )}
 
             {/* Notificações */}
             <NotificationsMenu />

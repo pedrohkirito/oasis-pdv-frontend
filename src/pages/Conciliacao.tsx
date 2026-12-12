@@ -829,7 +829,7 @@ export default function Conciliacao() {
           </div>
 
           {/* Layout principal: 60 / 40 */}
-          <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '20px', alignItems: 'start' }}>
+          <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr]" style={{ gap: '20px', alignItems: 'start' }}>
 
             {/* Coluna esquerda — Extrato */}
             <div style={{ ...glassCard, padding: 0, overflow: 'hidden' }}>

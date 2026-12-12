@@ -680,7 +680,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
                 <Line type="monotone" dataKey="saldo" name="Saldo" stroke={C.roxo} strokeWidth={2} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 12, marginTop: 16 }}>
               {[
                 { l: 'Total Entradas', v: fmt(totalEntradas), cor: C.verde },
                 { l: 'Total Saídas',   v: fmt(totalSaidas),   cor: C.verm  },
@@ -903,7 +903,7 @@ export default function FinanceiroComponent({ dataInicio, dataFim }: { dataInici
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{[0,1,2].map(i => <Sk key={i} h={60} r={10} />)}</div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%, 300px),1fr))', gap: 12 }}>
             {dados.insights.map((ins, i) => {
               const s = insightStyle[ins.kind] ?? insightStyle.tendencia;
               return (

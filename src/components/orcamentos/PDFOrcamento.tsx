@@ -270,7 +270,7 @@ export function PDFOrcamento({ orcamento, onClose }: PDFOrcamentoProps) {
   const itens: OrcamentoItem[] = orcamento.orcamento_itens ?? []
 
   const documento = (
-      <div style={s.page} className="pdf-orcamento-doc">
+      <div data-papel="" style={s.page} className="pdf-orcamento-doc">
 
         {/* ── Cabeçalho ──────────────────────────────────────────────── */}
         <div style={s.header}>

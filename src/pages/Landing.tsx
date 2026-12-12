@@ -5,8 +5,8 @@ import { useTheme } from '@/components/ThemeProvider';
 import '@/styles/landing.css';
 
 // Landing no desenho do mockup "Oasis · Landing page". O CSS fica em
-// src/styles/landing.css, todo sob .lp; as telas do produto são desenhadas em
-// HTML (não são prints) e usam dados ilustrativos.
+// src/styles/landing.css, todo sob .lp; o Painel do topo é um print real
+// com dados fictícios; os recortes da seção Produto são desenhados em HTML.
 
 type Cor = React.CSSProperties & Record<`--${string}`, string>;
 
@@ -141,13 +141,6 @@ function Cabecalho({ solido }: { solido: boolean }) {
 
 // ─── Hero com a tela do Painel ───────────────────────────────────────────────
 
-const barras: [string, number][] = [['seg', 52], ['ter', 61], ['qua', 48], ['qui', 70], ['sex', 88], ['sáb', 100], ['dom', 34]];
-const vencimentos: [string, string, number, string, Status][] = [
-  ['Fornecedor Malhas Sul', 'Hoje', 1240, 'Vence hoje', 'aviso'],
-  ['Aluguel da loja', 'Ontem', 3500, 'Pago', 'sucesso'],
-  ['Energia elétrica', '6 de dezembro', 418.9, 'Vencida', 'erro'],
-  ['Tecidos Primavera', '12 de dezembro', 702, 'Agendado', 'info'],
-];
 
 const Hero = React.forwardRef<HTMLElement>(function Hero(_, ref) {
   return (
@@ -162,54 +155,12 @@ const Hero = React.forwardRef<HTMLElement>(function Hero(_, ref) {
             <div className="gar"><span><i className="dot" />14 dias grátis</span><span><i className="dot" />Cancele quando quiser</span></div>
           </div>
         </div>
-        <div className="shell" role="img" aria-label="Tela do Painel da Oasis com dados de exemplo">
-          <div className="app" aria-hidden="true">
-            <div className="side">
-              <img className="logo" src="/images/oasis-logo-fundo-claro.svg" alt="" />
-              <span className="lnk on"><Ic n="inicio" />Painel</span>
-              <span className="g">Comercial</span>
-              <span className="lnk"><Ic n="caixa" />Caixa</span>
-              <span className="lnk"><Ic n="venda" />Vendas</span>
-              <span className="lnk"><Ic n="produto" />Produtos</span>
-              <span className="lnk"><Ic n="estoque" />Estoque</span>
-              <span className="lnk"><Ic n="cliente" />Clientes</span>
-              <span className="g">Financeiro</span>
-              <span className="lnk"><Ic n="pagar" />Contas a pagar</span>
-              <span className="lnk"><Ic n="receber" />Contas a receber</span>
-              <span className="lnk"><Ic n="fornecedor" />Fornecedores</span>
-            </div>
-            <div className="body">
-              <div className="bh">
-                <div><div className="crumb">Painel</div><h3>Boa tarde, Ana</h3></div>
-                <span className="chip"><Ic n="cal" style={{ width: 16, height: 16 }} />Hoje, 8 de dezembro</span>
-              </div>
-              <div className="kpis">
-                <div className="kpi"><small>A receber esta semana</small><b className="num">R$ 1.915,40</b><i>6 parcelas</i></div>
-                <div className="kpi"><small>A pagar esta semana</small><b className="num">R$ 2.360,00</b><i>4 contas</i></div>
-                <div className="kpi"><small>Contas vencidas</small><b className="num">1</b><i style={{ color: 'var(--erro)' }}>1 conta vencida há 2 dias</i></div>
-                <div className="kpi cx"><small>Caixa de hoje</small><b className="num">R$ 4.280,00</b><i>32 vendas · aberto às 9h</i></div>
-              </div>
-              <div className="low">
-                <div className="box">
-                  <div className="t"><span>Vendas da semana</span><span className="num">R$ 21.640,00</span></div>
-                  <div className="bars">
-                    {barras.map(([d, v]) => <div key={d}><span style={{ height: `${v * 0.8}%` }} />{d}</div>)}
-                  </div>
-                </div>
-                <div className="box lst">
-                  <div className="t" style={{ marginBottom: 6 }}><span>Próximos vencimentos</span></div>
-                  <div style={{ display: 'block', padding: 0, border: 0 }}>
-                    {vencimentos.map(([n, d, v, s, k]) => (
-                      <div key={n}>
-                        <span><b>{n}</b><span className="st">{d}</span></span>
-                        <span style={{ textAlign: 'right' }}><em className="num">{brl(v)}</em><br /><St s={s} k={k} /></span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        {/* Print do Painel com dados fictícios. Para refazer: 1280x700 e 375x620, em 2x, tema claro. */}
+        <div className="shell">
+          <picture>
+            <source media="(max-width: 760px)" srcSet="/images/painel-oasis-celular.webp" width={750} height={1240} />
+            <img className="tela" src="/images/painel-oasis.webp" width={2560} height={1400} alt="Tela do Painel da Oasis com dados de exemplo: vendas do dia, saldo, lucro do mês e fluxo de caixa" />
+          </picture>
         </div>
       </div>
     </section>

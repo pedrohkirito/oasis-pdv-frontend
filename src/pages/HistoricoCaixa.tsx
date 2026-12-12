@@ -6,6 +6,7 @@ import {
   CalendarIcon, Archive, BarChart2, AlertCircle,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { historicoDoPeriodo } from '@/lib/historicoCaixa';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useUserRole } from '@/hooks/useUserRole';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,7 +21,7 @@ import {
 import { RelatorioCaixa, type DadosRelatorio, type MovimentacaoRelatorio } from '@/components/caixa/RelatorioCaixa';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { format, startOfMonth, endOfMonth, parse } from 'date-fns';
+import { addDays, subDays, format, startOfMonth, endOfMonth, parse } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { registrarErro } from '@/lib/logSeguro';
@@ -117,19 +118,32 @@ export default function HistoricoCaixa() {
     if (!companyId) return;
     setLoading(true);
 
-    const inicioISO = new Date(dataInicio + 'T00:00:00').toISOString();
-    const fimISO    = new Date(dataFim   + 'T23:59:59').toISOString();
+    const inicio = new Date(dataInicio + 'T00:00:00');
+    const fim    = new Date(dataFim   + 'T23:59:59.999');
+    const inicioISO = subDays(inicio, 1).toISOString();
+    const fimISO    = addDays(fim, 1).toISOString();
 
-    const { data } = await api
+    const fechadas = () => api
       .from('cash_session')
       .select('*')
       .eq('company_id', companyId)
-      .eq('status', 'fechado')
-      .gte('opened_at', inicioISO)
-      .lte('opened_at', fimISO)
-      .order('opened_at', { ascending: false });
+      .eq('status', 'fechado');
 
-    setSessoes((data ?? []) as SessaoFechada[]);
+    // Pela data do fechamento: caixa aberto em um mês e fechado em outro entra no do fechamento.
+    const [porFechamento, semFechamento] = await Promise.all([
+      fechadas().gte('closed_at', inicioISO).lte('closed_at', fimISO),
+      fechadas().is('closed_at', null).gte('opened_at', inicioISO).lte('opened_at', fimISO),
+    ]);
+    const erro = porFechamento.error ?? semFechamento.error;
+    if (erro) {
+      registrarErro('Erro ao carregar histórico de caixa:', erro);
+      toast.error('Erro ao carregar o histórico de caixa');
+    }
+
+    setSessoes(historicoDoPeriodo([
+      ...((porFechamento.data ?? []) as SessaoFechada[]),
+      ...((semFechamento.data ?? []) as SessaoFechada[]),
+    ], inicio, fim));
     setLoading(false);
   }, [companyId, dataInicio, dataFim]);
 
@@ -490,7 +504,7 @@ export default function HistoricoCaixa() {
             </Popover>
 
             <div style={{ marginLeft: 'auto', fontSize: '0.8rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
-              {sessoes.length} sessão{sessoes.length !== 1 ? 'ões' : ''} encontrada{sessoes.length !== 1 ? 's' : ''}
+              {sessoes.length} {sessoes.length !== 1 ? 'sessões encontradas' : 'sessão encontrada'}
             </div>
           </div>
         </div>
@@ -569,7 +583,7 @@ export default function HistoricoCaixa() {
                       </p>
                       <p style={{ fontSize: '0.75rem', color: '#6B7280', fontFamily: 'Gilroy', margin: 0 }}>
                         {format(new Date(s.opened_at), 'HH:mm')}
-                        {s.closed_at && ` → ${format(new Date(s.closed_at), 'HH:mm')}`}
+                        {s.closed_at && ` → ${fmtData(s.closed_at) !== fmtData(s.opened_at) ? `${fmtData(s.closed_at)} ` : ''}${format(new Date(s.closed_at), 'HH:mm')}`}
                       </p>
                     </div>
 

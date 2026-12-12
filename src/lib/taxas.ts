@@ -36,3 +36,11 @@ export function escolherTaxa(taxas: Taxa[], metodo: string, parcelas: number, ba
 /** Custo da taxa em reais. */
 export const custoDaTaxa = (taxa: Taxa | undefined, valor: number) =>
   !taxa ? 0 : taxa.fee_kind === 'fixo' ? Math.min(valor, taxa.fee_percent) : (valor * taxa.fee_percent) / 100;
+
+/** Percentual digitado ("4,5" ou "4.5"), maior que 0 e até 100; null quando não vale. */
+export function lerPercentual(texto: string): number | null {
+  const limpo = texto.trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(limpo)) return null;
+  const valor = Number(limpo);
+  return valor > 0 && valor <= 100 ? valor : null;
+}

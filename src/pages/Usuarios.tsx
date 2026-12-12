@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserRole, type AppRole } from '@/hooks/useUserRole';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { lerPercentual, percentualVigente, rotuloPercentual } from '@/lib/comissao';
 import { api } from '@/lib/api';
 import { Navigate } from 'react-router-dom';
 
@@ -230,13 +231,8 @@ const Usuarios = () => {
     if (currentEmpresaLinks) setUserEmpresaLinks(currentEmpresaLinks as UserEmpresaLink[]);
   };
 
-  const getPercentualAtual = (userId: string): number => {
-    const regras = regrasComissao[userId];
-    if (!regras || regras.length === 0) return 1;
-    const hoje = new Date().toISOString().split('T')[0];
-    const ativa = regras.find((r: any) => r.valid_from <= hoje && (!r.valid_until || r.valid_until >= hoje));
-    return ativa ? Number(ativa.percentual) : 1;
-  };
+  const getPercentualAtual = (userId: string) =>
+    percentualVigente(regrasComissao[userId], format(new Date(), 'yyyy-MM-dd'));
 
   const getUserEmpresaLink = (userId: string): UserEmpresaLink | undefined =>
     userEmpresaLinks.find(link => link.user_id === userId);
@@ -340,7 +336,7 @@ const Usuarios = () => {
 
   // === COMMISSION ===
   const openComissaoDialog = (userItem: UserWithRole) => {
-    setComissaoUser(userItem); setNovoPercentual(String(getPercentualAtual(userItem.id)));
+    setComissaoUser(userItem); setNovoPercentual(getPercentualAtual(userItem.id)?.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) ?? '');
     setDataInicioVigencia(new Date()); setComissaoDialogOpen(true);
   };
 
@@ -348,7 +344,7 @@ const Usuarios = () => {
 
   const handleSalvarComissao = async () => {
     if (!comissaoUser || !novoPercentual || !user || !companyId) return;
-    const percentual = parseFloat(novoPercentual);
+    const percentual = lerPercentual(novoPercentual);
     if (isNaN(percentual) || percentual < 0 || percentual > 100) { toast.error('Percentual deve ser entre 0 e 100'); return; }
     setSavingComissao(true);
     try {
@@ -362,7 +358,7 @@ const Usuarios = () => {
       }
       const { error } = await api.from('commission_rule').insert({ user_id: comissaoUser.id, company_id: companyId, percentual, valid_from: dataInicio, created_by_name: user.id } as any);
       if (error) throw error;
-      toast.success(`Comissão de ${percentual}% definida para ${comissaoUser.name || comissaoUser.email}`);
+      toast.success(`Comissão de ${rotuloPercentual(percentual)} definida para ${comissaoUser.name || comissaoUser.email}`);
       setComissaoDialogOpen(false); setComissaoUser(null); fetchRegrasComissao();
     } catch (error: any) { toast.error(error.message || 'Erro ao salvar regra de comissão'); } finally { setSavingComissao(false); }
   };
@@ -609,7 +605,7 @@ const Usuarios = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                       <div style={{ background: 'rgba(142,95,207,0.04)', borderRadius: 10, padding: '8px 12px' }}>
                         <span style={{ ...labelStyle, fontSize: 9, marginBottom: 2 }}>Comissão</span>
-                        <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E5FCF', fontFamily: 'Gilroy, sans-serif' }}>{getPercentualAtual(userItem.id)}%</span>
+                        <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E5FCF', fontFamily: 'Gilroy, sans-serif' }}>{rotuloPercentual(getPercentualAtual(userItem.id))}</span>
                       </div>
                       <div style={{ background: 'rgba(142,95,207,0.04)', borderRadius: 10, padding: '8px 12px' }}>
                         <span style={{ ...labelStyle, fontSize: 9, marginBottom: 2 }}>Último acesso</span>
@@ -814,7 +810,7 @@ const Usuarios = () => {
             </Popover>
           </div>
           <p style={{ fontSize: 13, color: '#9CA3AF', fontFamily: 'Gilroy, sans-serif', margin: 0 }}>
-            Percentual atual: <strong style={{ color: '#8E5FCF' }}>{comissaoUser ? getPercentualAtual(comissaoUser.id) : 1}%</strong>
+            Percentual atual: <strong style={{ color: '#8E5FCF' }}>{rotuloPercentual(comissaoUser ? getPercentualAtual(comissaoUser.id) : null)}</strong>
           </p>
         </div>
         <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(142,95,207,0.1)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>

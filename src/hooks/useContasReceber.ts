@@ -8,7 +8,10 @@ export interface ContaReceber {
   customer_id: string | null;
   customer_name: string | null;
   descricao: string;
+  /** Na venda no cartão com taxa, é o líquido. */
   valor: number;
+  gross_amount?: number | null;
+  fee_amount?: number | null;
   received_amount: number;
   status: 'pendente' | 'recebido_parcial' | 'recebido' | 'vencido' | 'cancelado';
   categoria: string | null;

@@ -1,4 +1,5 @@
 import { resumoOpcoes, type RetratoServico } from '@/lib/servicos';
+import { brutoDaConta } from '@/lib/contas-receber';
 import React, { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
@@ -124,15 +125,15 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
           .maybeSingle(),
         api
           .from('receivable')
-          .select('amount')
+          .select('amount, gross_amount')
           .eq('sale_id', saleId)
           .eq('company_id', companyId)
           .eq('category', 'servico_recorrente'),
       ]);
 
       // Sem acesso ao financeiro (ou sem contas), a tela calcula o contrato pelos itens.
-      const periodos = (periodosRes.data ?? []) as { amount: number | string }[];
-      setProximasGravadas(periodos.length > 0 ? periodos.reduce((soma, c) => soma + Number(c.amount), 0) : null);
+      const periodos = (periodosRes.data ?? []) as { amount: number | string; gross_amount: number | string | null }[];
+      setProximasGravadas(periodos.length > 0 ? periodos.reduce((soma, c) => soma + brutoDaConta(c), 0) : null);
 
       const itensData: any[] = itensRes.data || [];
 

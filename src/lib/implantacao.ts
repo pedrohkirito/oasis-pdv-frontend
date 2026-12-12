@@ -15,6 +15,11 @@ export function estadoDaEtapa({ data, isError }: Consulta): EstadoEtapa {
   return data ? 'feita' : 'pendente';
 }
 
+/** Nível criado pela empresa; os do sistema não contam. Sem resposta sobre o nível, conta como próprio. */
+export function ehNivelProprio(nivelId: string | null | undefined, nivel: { is_system?: boolean } | null) {
+  return !!nivelId && nivel?.is_system !== true;
+}
+
 /** Só o administrador da conta, sem nível de acesso próprio, e com o papel já confirmado. */
 export function veImplantacao(papelPronto: boolean, papel: string | null, temNivelProprio: boolean) {
   return papelPronto && papel === 'admin' && !temNivelProprio;

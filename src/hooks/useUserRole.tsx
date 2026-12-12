@@ -1,3 +1,4 @@
+import { ehNivelProprio } from '@/lib/implantacao';
 import { useState, useEffect, createContext, useContext, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from './useAuth';
@@ -230,7 +231,13 @@ export const UserRoleProvider = ({ children }: { children: React.ReactNode }) =>
 
         if (!empresaError && empresaRole) {
           setRole((empresaRole.role as AppRole) || null);
-          setTemNivelProprio(Boolean((empresaRole as { access_level_id?: string | null }).access_level_id));
+          // O administrador padrão tem o nível "Administrador", do sistema: não conta como próprio.
+          // Sem resposta sobre o nível, considera próprio.
+          const nivelId = (empresaRole as { access_level_id?: string | null }).access_level_id;
+          if (nivelId) {
+            const { data: nivel } = await api.from('access_level').select('is_system').eq('id', nivelId).maybeSingle();
+            setTemNivelProprio(ehNivelProprio(nivelId, nivel as { is_system?: boolean } | null));
+          }
 
           // If user has "__no_access__" level, block all permissions
           if (empresaRole.access_level_id === '__no_access__') {

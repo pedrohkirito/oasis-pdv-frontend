@@ -429,13 +429,13 @@ function ModalNovaConta({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <Label>Agência</Label>
-                    <Input placeholder="0001" value={form.agencia} onChange={e => set('branch', e.target.value)} />
+                    <Input placeholder="0001" value={form.agencia} onChange={e => set('agencia', e.target.value)} />
                   </div>
                   <div>
                     <Label>Número da Conta</Label>
                     <div style={{ display: 'flex', gap: '4px' }}>
                       <Input placeholder="12345" value={form.account_number} onChange={e => set('account_number', e.target.value)} />
-                      <Input placeholder="0" style={{ width: '56px' }} value={form.digito} onChange={e => set('account_digit', e.target.value)} />
+                      <Input placeholder="0" style={{ width: '56px' }} value={form.digito} onChange={e => set('digito', e.target.value)} />
                     </div>
                   </div>
                 </div>
@@ -564,7 +564,7 @@ function ModalNovaConta({
                 {CORES.map(cor => (
                   <button
                     key={cor}
-                    onClick={() => set('color', cor)}
+                    onClick={() => set('cor', cor)}
                     style={{
                       width: '28px', height: '28px', borderRadius: '50%',
                       background: cor, border: 'none', cursor: 'pointer',

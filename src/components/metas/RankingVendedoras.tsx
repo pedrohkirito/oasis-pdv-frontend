@@ -56,10 +56,10 @@ export function RankingVendedoras({ dataInicio, dataFim }: RankingVendedorasProp
     // Busca vendas do período agrupadas por vendedor
     const { data: vendas } = await (api
       .from('sale')
-      .select('valor, vendedor, seller_id, user_id') as any)
+      .select('amount, final_amount, seller, seller_id, user_id') as any)
       .eq('company_id', companyId)
-      .gte('created_at', ini + 'T00:00:00')
-      .lte('created_at', fim + 'T23:59:59')
+      .gte('sold_on', ini)
+      .lte('sold_on', fim)
 
     // Busca metas de vendedoras do período
     const { data: metasData } = await (api
@@ -74,10 +74,10 @@ export function RankingVendedoras({ dataInicio, dataFim }: RankingVendedorasProp
     // Agrupa vendas por vendedor
     const porVendedor: Record<string, { name: string; total: number }> = {}
     for (const v of (vendas || [])) {
-      const chave = v.user_id || v.seller_id || v.vendedor || 'desconhecido'
-      const name  = v.vendedor || 'Não identificado'
+      const chave = v.seller_id || v.user_id || v.seller || 'desconhecido'
+      const name  = v.seller || 'Não identificado'
       if (!porVendedor[chave]) porVendedor[chave] = { name, total: 0 }
-      porVendedor[chave].total += v.valor || 0
+      porVendedor[chave].total += Number(v.final_amount ?? v.amount ?? 0)
     }
 
     // Monta ranking com meta individual quando disponível

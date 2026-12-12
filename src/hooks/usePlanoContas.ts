@@ -67,7 +67,7 @@ export function usePlanoContas() {
 
     const { data, error } = await (api
       .from('plano_contas' as any)
-      .insert({ ...conta, company_id: companyId, padrao: false } as any) as any)
+      .insert({ ...conta, company_id: companyId, padrao: false, active: true } as any) as any)
       .select()
       .single()
 

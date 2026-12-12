@@ -35,6 +35,8 @@ export interface ClienteDetalhe {
 export interface ClienteResposta {
   cliente: ClienteDetalhe;
   ramo: RamoEmpresa;
+  /** Integração com o Asaas configurada na empresa: sem ela, a tela esconde as ações de boleto. */
+  asaasConfigurado: boolean;
   resumo: { quantidadeCompras: number; valorTotal: number; ultimaCompra: string | null };
   permissoes: { editarCliente: boolean; verBoletos: boolean; gerarBoleto: boolean; cancelarBoleto: boolean };
 }

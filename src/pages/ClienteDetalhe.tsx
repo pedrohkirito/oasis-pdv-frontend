@@ -148,7 +148,12 @@ export default function ClienteDetalhe() {
               </SecaoCliente>
 
               {mostraAssinaturas(dados.ramo) && (
-                <AssinaturasSection clienteId={c.id} permissoes={dados.permissoes} clienteTemDocumento={!!c.cpfCnpj?.replace(/\D/g, '')} />
+                <AssinaturasSection
+                  clienteId={c.id}
+                  permissoes={dados.permissoes}
+                  clienteTemDocumento={!!c.cpfCnpj?.replace(/\D/g, '')}
+                  asaasConfigurado={dados.asaasConfigurado}
+                />
               )}
               {mostraCompras(dados.ramo) && <ComprasSection clienteId={c.id} />}
 

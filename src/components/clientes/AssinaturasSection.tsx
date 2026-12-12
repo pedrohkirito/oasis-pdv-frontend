@@ -28,6 +28,8 @@ interface Props {
   clienteId: string;
   permissoes: ClienteResposta['permissoes'];
   clienteTemDocumento: boolean;
+  /** Sem integração com o Asaas, a lista mostra só as parcelas e a situação, sem ações de boleto. */
+  asaasConfigurado: boolean;
 }
 
 const STATUS_ASSINATURA: Record<Assinatura['status'], { label: string; color: string; bg: string }> = {
@@ -44,7 +46,7 @@ function Pill({ label, color, bg }: { label: string; color: string; bg: string }
   );
 }
 
-export function AssinaturasSection({ clienteId, permissoes, clienteTemDocumento }: Props) {
+export function AssinaturasSection({ clienteId, permissoes, clienteTemDocumento, asaasConfigurado }: Props) {
   const { toast } = useToast();
   const [assinaturas, setAssinaturas] = useState<Assinatura[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -142,7 +144,7 @@ export function AssinaturasSection({ clienteId, permissoes, clienteTemDocumento 
                           <th className="px-4 py-2 font-medium">Vencimento</th>
                           <th className="px-4 py-2 font-medium text-right">Valor</th>
                           <th className="px-4 py-2 font-medium">Situação</th>
-                          <th className="px-4 py-2 font-medium text-right">Boleto</th>
+                          {asaasConfigurado && <th className="px-4 py-2 font-medium text-right">Boleto</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -161,46 +163,53 @@ export function AssinaturasSection({ clienteId, permissoes, clienteTemDocumento 
                               <td className="px-4 py-2.5">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <Pill {...SITUACAO_BOLETO[b.situacao]} />
-                                  {!b.cobranca && emAberto && <span className="text-[11px] text-muted-foreground">sem boleto</span>}
+                                  {asaasConfigurado && !b.cobranca && emAberto && <span className="text-[11px] text-muted-foreground">sem boleto</span>}
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5">
-                                <div className="flex justify-end gap-1">
-                                  {ocupado === b.contaReceberId ? (
-                                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                                  ) : (
-                                    <>
-                                      {podeGerar && (
-                                        <Button
-                                          size="sm"
-                                          variant="outline"
-                                          className="h-7 text-xs"
-                                          disabled={!clienteTemDocumento}
-                                          title={clienteTemDocumento ? undefined : 'Cadastre o CPF/CNPJ do cliente: o Asaas exige para cobrar.'}
-                                          onClick={() => gerar(b)}
-                                        >
-                                          <FileText className="h-3.5 w-3.5 mr-1" /> Gerar boleto
-                                        </Button>
-                                      )}
-                                      {link && (
-                                        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => abrir(b)}>
-                                          <ExternalLink className="h-3.5 w-3.5 mr-1" /> Abrir
-                                        </Button>
-                                      )}
-                                      {podeCancelar && (
-                                        <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => setCancelando(b)}>
-                                          <XCircle className="h-3.5 w-3.5 mr-1" /> Cancelar
-                                        </Button>
-                                      )}
-                                    </>
-                                  )}
-                                </div>
-                              </td>
+                              {asaasConfigurado && (
+                                <td className="px-4 py-2.5">
+                                  <div className="flex justify-end gap-1">
+                                    {ocupado === b.contaReceberId ? (
+                                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                    ) : (
+                                      <>
+                                        {podeGerar && (
+                                          <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-7 text-xs"
+                                            disabled={!clienteTemDocumento}
+                                            title={clienteTemDocumento ? undefined : 'Cadastre o CPF/CNPJ do cliente: o Asaas exige para cobrar.'}
+                                            onClick={() => gerar(b)}
+                                          >
+                                            <FileText className="h-3.5 w-3.5 mr-1" /> Gerar boleto
+                                          </Button>
+                                        )}
+                                        {link && (
+                                          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => abrir(b)}>
+                                            <ExternalLink className="h-3.5 w-3.5 mr-1" /> Abrir
+                                          </Button>
+                                        )}
+                                        {podeCancelar && (
+                                          <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => setCancelando(b)}>
+                                            <XCircle className="h-3.5 w-3.5 mr-1" /> Cancelar
+                                          </Button>
+                                        )}
+                                      </>
+                                    )}
+                                  </div>
+                                </td>
+                              )}
                             </tr>
                           );
                         })}
                       </tbody>
                     </table>
+                    {!asaasConfigurado && (
+                      <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
+                        A integração com o Asaas não está configurada: as ações de boleto aparecem depois de configurá-la.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

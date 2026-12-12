@@ -51,7 +51,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
   onCategoriasChange,
   tipo = 'produto',
 }) => {
-  const rotuloItens = tipo === 'servico' ? 'serviço(s)' : 'produto(s)';
+  const [rotuloItem, rotuloItens] = tipo === 'servico' ? ['serviço', 'serviços'] : ['produto', 'produtos'];
   const { toast } = useToast();
   const [categorias, setCategorias] = useState<CategoriaDB[]>([]);
   const [produtoCount, setProdutoCount] = useState<Record<string, number>>({});
@@ -190,7 +190,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
     if (count > 0) {
       toast({
         title: 'Não é possível excluir',
-        description: `Existem ${count} ${rotuloItens} vinculado(s) a esta categoria.`,
+        description: `${count === 1 ? 'Existe' : 'Existem'} ${count} ${count === 1 ? rotuloItem : rotuloItens} vinculad${count === 1 ? 'o' : 'os'} a esta categoria.`,
         variant: 'destructive',
       });
       return;
@@ -269,7 +269,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
                     />
                     <span className="flex-1 text-sm font-medium">{cat.name}</span>
                     <Badge variant="outline" className="text-xs">
-                      {produtoCount[cat.name] || 0} {rotuloItens}
+                      {produtoCount[cat.name] || 0} {(produtoCount[cat.name] || 0) === 1 ? rotuloItem : rotuloItens}
                     </Badge>
                     <Switch
                       checked={cat.active}
@@ -316,7 +316,7 @@ export const GerenciarCategoriasDialog: React.FC<GerenciarCategoriasDialogProps>
         ) : (
           <Button variant="outline" onClick={() => setAdding(true)} className="w-full">
             <Plus className="h-4 w-4 mr-2" />
-            Nova Categoria
+            Nova categoria
           </Button>
         )}
       </DialogContent>

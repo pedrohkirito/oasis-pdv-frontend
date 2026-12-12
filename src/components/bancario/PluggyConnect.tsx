@@ -121,7 +121,7 @@ export function PluggyConnect({ onSuccess, onError }: Props) {
           <DialogHeader className="p-4 pb-0">
             <DialogTitle className="flex items-center gap-2">
               <Building2 className="w-5 h-5 text-primary" />
-              Conectar Banco
+              Conectar banco
             </DialogTitle>
           </DialogHeader>
 

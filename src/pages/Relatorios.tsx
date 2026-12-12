@@ -68,7 +68,7 @@ const cardGlass: React.CSSProperties = {
 interface KPICardProps {
   titulo: string;
   valor: string;
-  variacao: string;
+  variacao: string | null; // null: sem base de comparação, não mostra a seta
   positivo: boolean;
   icone: ReactNode;
   corIcone: string;
@@ -120,22 +120,24 @@ const KPICard = ({ titulo, valor, variacao, positivo, icone, corIcone, sparkData
       margin: '0 0 12px'
     }}>{valor}</p>
 
-    {/* Variação */}
-    <div style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '4px',
-      padding: '4px 10px',
-      borderRadius: '20px',
-      background: positivo ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
-      color: positivo ? '#10B981' : '#EF4444',
-      fontSize: '0.75rem',
-      fontFamily: 'Gilroy',
-      fontWeight: 600
-    }}>
-      {positivo ? '↑' : '↓'} {variacao}
-      <span style={{ color: '#9CA3AF', fontWeight: 400 }}>vs mês anterior</span>
-    </div>
+    {/* Variação: some quando não há base de comparação */}
+    {variacao !== null && (
+      <div style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '4px',
+        padding: '4px 10px',
+        borderRadius: '20px',
+        background: positivo ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+        color: positivo ? '#10B981' : '#EF4444',
+        fontSize: '0.75rem',
+        fontFamily: 'Gilroy',
+        fontWeight: 600
+      }}>
+        {positivo ? '↑' : '↓'} {variacao}
+        <span style={{ color: '#9CA3AF', fontWeight: 400 }}>vs mês anterior</span>
+      </div>
+    )}
 
     {/* Mini sparkline */}
     <div style={{ position: 'absolute', bottom: '16px', right: '16px', opacity: 0.5 }}>
@@ -796,9 +798,9 @@ const Relatorios = () => {
                   }}>
                     <div style={{ animation: 'fadeInUp 0.4s ease forwards', animationDelay: '0s' }}>
                       <KPICard
-                        titulo="Faturamento Total"
+                        titulo="Faturamento total"
                         valor={formatCurrency(totalVendas)}
-                        variacao={`${variacaoFat}%`}
+                        variacao={variacaoFat === '—' ? null : `${variacaoFat}%`}
                         positivo={fatPositivo}
                         corIcone="linear-gradient(135deg, rgba(142,95,207,0.15), rgba(71,17,143,0.1))"
                         icone={<TrendingUp size={20} color="#8E5FCF" />}
@@ -807,9 +809,9 @@ const Relatorios = () => {
                     </div>
                     <div style={{ animation: 'fadeInUp 0.4s ease forwards', animationDelay: '0.1s', opacity: 0 }}>
                       <KPICard
-                        titulo="Número de Vendas"
+                        titulo="Número de vendas"
                         valor={String(vendas.length)}
-                        variacao={`${variacaoQtd}%`}
+                        variacao={variacaoQtd === '—' ? null : `${variacaoQtd}%`}
                         positivo={qtdPositivo}
                         corIcone="linear-gradient(135deg, rgba(59,130,246,0.15), rgba(29,78,216,0.1))"
                         icone={<FileBarChart size={20} color="#3B82F6" />}
@@ -818,9 +820,9 @@ const Relatorios = () => {
                     </div>
                     <div style={{ animation: 'fadeInUp 0.4s ease forwards', animationDelay: '0.2s', opacity: 0 }}>
                       <KPICard
-                        titulo="Ticket Médio"
+                        titulo="Ticket médio"
                         valor={formatCurrency(ticketMedio)}
-                        variacao="período"
+                        variacao={null}
                         positivo={true}
                         corIcone="linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.1))"
                         icone={<DollarSign size={20} color="#10B981" />}
@@ -829,9 +831,9 @@ const Relatorios = () => {
                     </div>
                     <div style={{ animation: 'fadeInUp 0.4s ease forwards', animationDelay: '0.3s', opacity: 0 }}>
                       <KPICard
-                        titulo="Maior Venda"
+                        titulo="Maior venda"
                         valor={formatCurrency(maiorVenda)}
-                        variacao="no período"
+                        variacao={null}
                         positivo={true}
                         corIcone="linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.1))"
                         icone={<TrendingUp size={20} color="#F59E0B" />}
@@ -857,7 +859,7 @@ const Relatorios = () => {
                           color: '#1F2937',
                           margin: '0 0 2px'
                         }}>
-                          Evolução de Vendas
+                          Evolução de vendas
                         </p>
                         <p style={{ fontSize: '0.8rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: 0 }}>
                           Receita no período selecionado
@@ -1003,7 +1005,7 @@ const Relatorios = () => {
                           color: '#1F2937',
                           margin: 0
                         }}>
-                          Performance por Vendedor
+                          Performance por vendedor
                         </p>
                         <span style={{
                           fontSize: '0.7rem',
@@ -1115,7 +1117,7 @@ const Relatorios = () => {
                         color: '#1F2937',
                         margin: '0 0 20px'
                       }}>
-                        Formas de Pagamento
+                        Formas de pagamento
                       </p>
 
                       {formasPagamento.length > 0 ? (

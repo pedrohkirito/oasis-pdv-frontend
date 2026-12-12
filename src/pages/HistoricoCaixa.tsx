@@ -718,7 +718,7 @@ export default function HistoricoCaixa() {
         >
           <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(142,95,207,0.1)' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>
-              Relatório de Fechamento
+              Relatório de fechamento
             </h2>
           </div>
           <div style={{ padding: 24 }}>

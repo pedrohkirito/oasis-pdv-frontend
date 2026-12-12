@@ -166,7 +166,7 @@ export function GradeVariacoes({ productId, precoBase, precoCustoBase, onAlterad
     if (
       variacoes.length > 0 &&
       !window.confirm(
-        `Isso vai adicionar ${preview.length} nova(s) variação(ões). Confirmar?`
+        `Isso vai adicionar ${preview.length} ${preview.length === 1 ? 'nova variação' : 'novas variações'}. Confirmar?`
       )
     ) {
       return;
@@ -179,7 +179,7 @@ export function GradeVariacoes({ productId, precoBase, precoCustoBase, onAlterad
     if (error) {
       toast({ title: 'Erro ao gerar variações', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: `${preview.length} variação(ões) geradas!` });
+      toast({ title: `${preview.length} ${preview.length === 1 ? 'variação gerada' : 'variações geradas'}!` });
       setTamanhosSel([]);
       setCoresSel([]);
       setNumSel([]);

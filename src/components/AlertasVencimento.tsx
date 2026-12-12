@@ -124,7 +124,7 @@ export const AlertasVencimento = () => {
               <AlertDescription>
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-foreground">
-                    Você tem {contasVencidas.length} conta(s) vencida(s) totalizando{' '}
+                    Você tem {contasVencidas.length} {contasVencidas.length === 1 ? 'conta vencida' : 'contas vencidas'} totalizando{' '}
                     <span className="text-destructive font-semibold">{formatCurrency(totalVencido)}</span>
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -179,7 +179,7 @@ export const AlertasVencimento = () => {
               <AlertDescription>
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-foreground">
-                    {contasProximas.length} conta(s) vencem nos próximos 7 dias — Total:{' '}
+                    {contasProximas.length} {contasProximas.length === 1 ? 'conta vence' : 'contas vencem'} nos próximos 7 dias — Total:{' '}
                     <span className="text-warning font-semibold">{formatCurrency(totalProximo)}</span>
                   </p>
                   <div className="flex flex-wrap gap-1.5">

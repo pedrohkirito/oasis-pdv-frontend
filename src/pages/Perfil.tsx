@@ -198,7 +198,7 @@ export default function Perfil() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Informações Pessoais
+                Informações pessoais
               </CardTitle>
               <CardDescription>Atualize sua foto e name</CardDescription>
             </CardHeader>
@@ -281,7 +281,7 @@ export default function Perfil() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Lock className="h-5 w-5" />
-                Alterar Senha
+                Alterar senha
               </CardTitle>
               <CardDescription>Defina uma nova senha ou receba um link por e-mail</CardDescription>
             </CardHeader>

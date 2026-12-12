@@ -521,7 +521,7 @@ export default function ContasReceber() {
                 onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
               >
                 <Plus style={{ width: 16, height: 16 }} />
-                Nova Conta
+                Nova conta
               </button>
             )}
           </div>
@@ -660,7 +660,7 @@ export default function ContasReceber() {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700, fontFamily: 'Gilroy', color: '#1F2937', margin: 0 }}>
-              Contas a Receber
+              Contas a receber
             </h2>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {(['pendente', 'recebido_parcial', 'vencido'] as const).map(s => {
@@ -712,7 +712,7 @@ export default function ContasReceber() {
                     }}
                   >
                     <Plus style={{ width: 16, height: 16 }} />
-                    Nova Conta
+                    Nova conta
                   </button>
                 )}
               </div>

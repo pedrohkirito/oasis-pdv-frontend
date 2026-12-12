@@ -334,16 +334,16 @@ export const RelatorioNFCe: React.FC<RelatorioNFCeProps> = ({ onClose }) => {
           {/* Atalhos de período */}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setPresetPeriod('mes_atual')}>
-              Mês Atual
+              Mês atual
             </Button>
             <Button variant="outline" size="sm" onClick={() => setPresetPeriod('mes_anterior')}>
-              Mês Anterior
+              Mês anterior
             </Button>
             <Button variant="outline" size="sm" onClick={() => setPresetPeriod('ultimos_3_meses')}>
               Últimos 3 Meses
             </Button>
             <Button variant="outline" size="sm" onClick={() => setPresetPeriod('ano_atual')}>
-              Ano Atual
+              Ano atual
             </Button>
           </div>
 
@@ -462,7 +462,7 @@ export const RelatorioNFCe: React.FC<RelatorioNFCeProps> = ({ onClose }) => {
               Exportar PDF
             </Button>
             <Button variant="ghost" onClick={onClose} className="ml-auto">
-              Fechar Relatório
+              Fechar relatório
             </Button>
           </div>
         </CardContent>

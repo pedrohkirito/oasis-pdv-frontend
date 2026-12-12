@@ -518,7 +518,7 @@ export default function PedidosCompra() {
                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', fontSize: 13, fontWeight: 600, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', transition: 'all 0.2s' }}
               >
                 <Plus style={{ width: 16, height: 16 }} />
-                Novo Pedido
+                Novo pedido
               </button>
             </div>
           </div>

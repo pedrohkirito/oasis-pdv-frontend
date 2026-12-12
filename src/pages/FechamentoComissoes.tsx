@@ -539,7 +539,7 @@ const FechamentoComissoes = () => {
                 <CalendarIcon style={{ width: 16, height: 16, color: '#fff' }} />
               </div>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: '#1F2937', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
-                Períodos Mensais
+                Períodos mensais
               </h3>
             </div>
             <span style={{
@@ -712,7 +712,7 @@ const FechamentoComissoes = () => {
                           {actionLoading === f.reference_month
                             ? <Loader2 style={{ width: 12, height: 12, animation: 'spin 1s linear infinite' }} />
                             : <Lock style={{ width: 12, height: 12 }} />}
-                          Fechar Mês
+                          Fechar mês
                         </button>
                       ) : (
                         <button
@@ -850,7 +850,7 @@ const FechamentoComissoes = () => {
                   </div>
                   <div>
                     <p style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 4px', fontFamily: 'Gilroy, sans-serif' }}>
-                      Total Vendido
+                      Total vendido
                     </p>
                     <p style={{ fontSize: 14, fontWeight: 700, color: '#8E5FCF', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>
                       {formatCurrency(fechamentos.find(f => f.reference_month === confirmDialog.mes)?.total_sold || 0)}

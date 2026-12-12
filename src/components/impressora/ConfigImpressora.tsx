@@ -97,7 +97,7 @@ export default function ConfigImpressora() {
     const ok = await conectar();
     setLoadingConectar(false);
     if (ok) {
-      toast({ title: 'QZ Tray conectado!', description: `${impressoras.length} impressora(s) encontrada(s).` });
+      toast({ title: 'QZ Tray conectado!', description: `${impressoras.length} ${impressoras.length === 1 ? 'impressora encontrada' : 'impressoras encontradas'}.` });
     } else {
       toast({ title: 'Falha na conexão', description: erro ?? 'Verifique se o QZ Tray está instalado e em execução.', variant: 'destructive' });
     }

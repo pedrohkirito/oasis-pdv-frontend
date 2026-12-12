@@ -268,7 +268,7 @@ export default function ConfigNotificacoes() {
             </p>
           </div>
           <button onClick={handleSave} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
-            Salvar Configurações
+            Salvar configurações
           </button>
         </motion.div>
 

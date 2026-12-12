@@ -103,7 +103,7 @@ const MetaConfigDialog: React.FC<MetaConfigDialogProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Target className="h-5 w-5 text-primary" />
-            Configurar Meta Mensal
+            Configurar meta mensal
           </DialogTitle>
           <DialogDescription>
             Defina a meta de vendas mensal para cada vendedor.
@@ -155,7 +155,7 @@ const MetaConfigDialog: React.FC<MetaConfigDialogProps> = ({
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={handleSave} disabled={saving || !selectedVendedor}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-            Salvar Meta
+            Salvar meta
           </Button>
         </DialogFooter>
       </DialogContent>

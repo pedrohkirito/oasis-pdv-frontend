@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ClienteComprasDialog } from '@/components/clientes/ClienteComprasDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -23,11 +22,12 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { estados, formatCEP, formatCPF, formatPhone, validateCPF } from '@/lib/clienteFormat';
 
 interface Cliente {
   id: string;
@@ -61,68 +61,6 @@ interface ImportedCliente {
   cep?: string;
 }
 
-const estados = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
-  'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN',
-  'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
-];
-
-// Máscaras de formatação
-const formatCPF = (value: string) => {
-  const digits = value.replace(/\D/g, '').slice(0, 11);
-  return digits
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-};
-
-const formatPhone = (value: string) => {
-  const digits = value.replace(/\D/g, '').slice(0, 11);
-  if (digits.length <= 10) {
-    return digits
-      .replace(/(\d{2})(\d)/, '($1) $2')
-      .replace(/(\d{4})(\d)/, '$1-$2');
-  }
-  return digits
-    .replace(/(\d{2})(\d)/, '($1) $2')
-    .replace(/(\d{5})(\d)/, '$1-$2');
-};
-
-const formatCEP = (value: string) => {
-  const digits = value.replace(/\D/g, '').slice(0, 8);
-  return digits.replace(/(\d{5})(\d)/, '$1-$2');
-};
-
-// Validação de CPF
-const validateCPF = (cpf: string): boolean => {
-  const digits = cpf.replace(/\D/g, '');
-  
-  if (digits.length !== 11) return false;
-  
-  // Verifica se todos os dígitos são iguais
-  if (/^(\d)\1+$/.test(digits)) return false;
-  
-  // Validação do primeiro dígito verificador
-  let sum = 0;
-  for (let i = 0; i < 9; i++) {
-    sum += parseInt(digits[i]) * (10 - i);
-  }
-  let remainder = (sum * 10) % 11;
-  if (remainder === 10 || remainder === 11) remainder = 0;
-  if (remainder !== parseInt(digits[9])) return false;
-  
-  // Validação do segundo dígito verificador
-  sum = 0;
-  for (let i = 0; i < 10; i++) {
-    sum += parseInt(digits[i]) * (11 - i);
-  }
-  remainder = (sum * 10) % 11;
-  if (remainder === 10 || remainder === 11) remainder = 0;
-  if (remainder !== parseInt(digits[10])) return false;
-  
-  return true;
-};
-
 function ClienteRow({ cliente, onEdit, onDelete }: {
   cliente: Cliente;
   onEdit: (c: Cliente) => void;
@@ -131,7 +69,6 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
   const hasDetails = cliente.cpf || cliente.telefone || cliente.telefone_adicional || cliente.email || cliente.cidade || cliente.endereco || cliente.complemento || cliente.bairro || cliente.observacoes;
   const [expanded, setExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [comprasOpen, setComprasOpen] = useState(false);
 
   return (
     <div className="group">
@@ -150,12 +87,12 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
             {cliente.name.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex items-center gap-2">
-            <button
-              onClick={() => setComprasOpen(true)}
+            <Link
+              to={`/clientes/${cliente.id}`}
               className="text-sm font-semibold truncate text-left hover:text-primary hover:underline transition-colors cursor-pointer"
             >
               {cliente.name}
-            </button>
+            </Link>
             <Badge variant={cliente.active !== false ? "default" : "secondary"} className="text-[10px] px-1.5 py-0 shrink-0">
               {cliente.active !== false ? 'Ativo' : 'Inativo'}
             </Badge>
@@ -247,12 +184,6 @@ function ClienteRow({ cliente, onEdit, onDelete }: {
           </div>
         </div>
       )}
-      <ClienteComprasDialog
-        open={comprasOpen}
-        onOpenChange={setComprasOpen}
-        customerId={cliente.id}
-        clienteNome={cliente.name}
-      />
     </div>
   );
 }

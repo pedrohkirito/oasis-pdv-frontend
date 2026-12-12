@@ -23,6 +23,8 @@ import Vendas from "./pages/Vendas";
 import Produtos from "./pages/Produtos";
 import Servicos from "./pages/Servicos";
 import Clientes from "./pages/Clientes";
+import ClienteDetalhe from "./pages/ClienteDetalhe";
+import ConfigEmpresa from "./pages/ConfigEmpresa";
 import Usuarios from "./pages/Usuarios";
 import Perfil from "./pages/Perfil";
 import ConfiguracoesFiscais from "./pages/ConfiguracoesFiscais";
@@ -252,6 +254,14 @@ const App = () => {
                     </ProtectedRoute>
                   } 
                 />
+                <Route
+                  path="/clientes/:id"
+                  element={
+                    <ProtectedRoute requiredPermission="canViewClientes">
+                      <ClienteDetalhe />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route 
                   path="/usuarios" 
                   element={
@@ -289,6 +299,14 @@ const App = () => {
                   element={
                     <ProtectedRoute requiredPermission="canManageUsers">
                       <ConfigNotificacoes />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/configuracoes/empresa"
+                  element={
+                    <ProtectedRoute requiredPermission="canManageUsers">
+                      <ConfigEmpresa />
                     </ProtectedRoute>
                   }
                 />

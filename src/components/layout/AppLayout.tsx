@@ -258,7 +258,7 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                       to={item.to}
                       label={item.label}
                       icon={item.icon}
-                      isActive={location.pathname === item.to}
+                      isActive={location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)}
                       collapsed={collapsed}
                     />
                   </div>
@@ -317,6 +317,18 @@ function SidebarContent({ collapsed, onCollapse, onNavClick }: SidebarContentPro
                 >
                   <FileText className="h-[15px] w-[15px] shrink-0" />
                   Fiscal
+                </Link>
+                <Link
+                  to="/configuracoes/empresa"
+                  className={cn(
+                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-150',
+                    location.pathname === '/configuracoes/empresa'
+                      ? 'text-[color:var(--oasis-roxo-oasis)] font-semibold bg-primary/5'
+                      : 'text-text-secondary hover:text-foreground hover:bg-primary/5',
+                  )}
+                >
+                  <Building2 className="h-[15px] w-[15px] shrink-0" />
+                  Empresa
                 </Link>
                 <Link
                   to="/configuracoes/etiquetas"

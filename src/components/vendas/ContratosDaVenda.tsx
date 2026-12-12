@@ -29,7 +29,11 @@ const hojeIso = () => new Date().toLocaleDateString('en-CA');
 const contas = (n: number) => (n === 1 ? '1 conta' : `${n} contas`);
 
 /** Contratos recorrentes de uma venda, com o encerramento. Sem acesso ao financeiro, não aparece. */
-export function ContratosDaVenda({ saleId }: { saleId: string }) {
+export function ContratosDaVenda({ saleId, onEncerrados }: {
+  saleId: string;
+  /** Produtos com contrato encerrado, para o resumo da venda não seguir dizendo "sem término". */
+  onEncerrados: (produtos: string[]) => void;
+}) {
   const { pode } = useUserRole();
   const { toast } = useToast();
   const [contratos, setContratos] = useState<Contrato[]>([]);
@@ -41,8 +45,10 @@ export function ContratosDaVenda({ saleId }: { saleId: string }) {
 
   const carregar = useCallback(async () => {
     const { data: lista } = await api.rpc('list_service_contracts', { p_status: 'todos' });
-    setContratos(((lista ?? []) as Contrato[]).filter((c) => c.sale_id === saleId));
-  }, [saleId]);
+    const daVenda = ((lista ?? []) as Contrato[]).filter((c) => c.sale_id === saleId);
+    setContratos(daVenda);
+    onEncerrados(daVenda.filter((c) => c.ended_on && c.product_id).map((c) => c.product_id!));
+  }, [saleId, onEncerrados]);
   useEffect(() => { void carregar(); }, [carregar]);
 
   const chamar = useCallback(
@@ -109,7 +115,7 @@ export function ContratosDaVenda({ saleId }: { saleId: string }) {
           <DialogHeader>
             <DialogTitle>Encerrar contrato</DialogTitle>
             <DialogDescription>
-              {alvo?.service_name}: as contas com vencimento depois desta data são canceladas. Não dá para reabrir.
+              {alvo?.service_name}: as próximas cobranças com vencimento depois desta data são canceladas. A conta da própria venda continua. Não dá para reabrir.
             </DialogDescription>
           </DialogHeader>
           <label className="space-y-1 text-sm font-medium">

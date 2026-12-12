@@ -99,6 +99,7 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
   const [operacao, setOperacao] = useState<OperacaoDetail | null>(null);
   const [comissao, setComissao] = useState<ComissaoDetail | null>(null);
   const [mesFechado, setMesFechado] = useState(false);
+  const [encerrados, setEncerrados] = useState<string[]>([]);
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -305,10 +306,10 @@ export const VendaDetailAccordion: React.FC<VendaDetailProps> = ({
               itens={itens.map(i => ({
                 liquido: i.subtotal,
                 periodos: i.periodos,
-                semFim: semFim(i.regra) ? descreverRegra(i.regra!).replace(', sem término', '') : null,
+                semFim: semFim(i.regra) && !encerrados.includes(i.product_id) ? descreverRegra(i.regra!).replace(', sem término', '') : null,
               }))}
             />
-            <ContratosDaVenda saleId={saleId} />
+            <ContratosDaVenda saleId={saleId} onEncerrados={setEncerrados} />
                 {desconto != null && desconto > 0 && (
                   <div className="flex justify-between p-3 text-sm text-destructive">
                     <span>Desconto</span>

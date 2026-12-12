@@ -23,7 +23,8 @@ export async function salvarOpcoes(productId: string, atuais: OpcaoServico[]) {
       kind: o.kind,
       name: o.name,
       price: o.price,
-      cost: o.cost || null,
+      // A tela não mostra o custo, mas sem ele aqui o servidor apagaria o valor já gravado.
+      cost: o.cost ?? null,
       included_quantity: o.included_quantity,
     })),
   });

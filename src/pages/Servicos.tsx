@@ -16,7 +16,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, Trash2, Edit, Wrench, Repeat, TrendingUp, Settings2, Copy, ShoppingCart } from 'lucide-react';
+import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart } from 'lucide-react';
 import { staggerContainer, staggerItem } from '@/components/layout/PageTransition';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { cn } from '@/lib/utils';
@@ -36,7 +36,6 @@ interface Servico {
   codigo: string | null;
   descricao: string | null;
   preco: number;
-  custo: number | null;
   categoria: string | null;
   ativo: boolean | null;
   recorrente: boolean;
@@ -49,7 +48,6 @@ interface FormServico {
   codigo: string;
   descricao: string;
   preco: number;
-  custo: number;
   categoria: string;
   ativo: boolean;
   recorrente: boolean;
@@ -61,7 +59,6 @@ const FORM_VAZIO: FormServico = {
   codigo: '',
   descricao: '',
   preco: 0,
-  custo: 0,
   categoria: '',
   ativo: true,
   recorrente: false,
@@ -70,17 +67,6 @@ const FORM_VAZIO: FormServico = {
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-
-const calcMargem = (preco: number, custo: number | null) => {
-  if (!custo || custo <= 0 || preco <= 0) return null;
-  return (preco - custo) / preco;
-};
-
-const getMargemBg = (percentual: number) => {
-  if (percentual >= 0.4) return 'bg-emerald-500/10 border-emerald-500/30';
-  if (percentual >= 0.2) return 'bg-amber-500/10 border-amber-500/30';
-  return 'bg-red-500/10 border-red-500/30';
-};
 
 const toolbarButtonStyle: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px',
@@ -133,7 +119,7 @@ const Servicos = () => {
     setLoading(true);
     const { data, error } = await api
       .from('produtos')
-      .select('id, nome, codigo, descricao, preco, custo, categoria, ativo, recorrente, recurrence_kind, created_at')
+      .select('id, nome, codigo, descricao, preco, categoria, ativo, recorrente, recurrence_kind, created_at')
       .eq('company_id', companyId)
       .eq('tipo', 'servico')
       .order('nome', { ascending: true });
@@ -207,7 +193,6 @@ const Servicos = () => {
       codigo: s.codigo || '',
       descricao: s.descricao || '',
       preco: Number(s.preco),
-      custo: Number(s.custo) || 0,
       categoria: s.categoria || '',
       ativo: s.ativo ?? true,
       recorrente: s.recorrente,
@@ -267,7 +252,6 @@ const Servicos = () => {
         codigo,
         descricao: form.descricao.trim() || null,
         preco: form.preco,
-        custo: form.custo || null,
         categoria: form.categoria || null,
         ativo: form.ativo,
         recorrente: form.recorrente,
@@ -318,7 +302,6 @@ const Servicos = () => {
       codigo: await gerarProximoCodigo(),
       descricao: s.descricao,
       preco: s.preco,
-      custo: s.custo,
       categoria: s.categoria,
       ativo: true,
       recorrente: s.recorrente,
@@ -374,8 +357,6 @@ const Servicos = () => {
   );
 
   const ativos = servicos.filter((s) => s.ativo);
-  const margens = ativos.map((s) => calcMargem(Number(s.preco), Number(s.custo))).filter((m): m is number => m != null);
-  const margemMedia = margens.length ? margens.reduce((a, b) => a + b, 0) / margens.length : null;
   const receitaRecorrenteMensal = ativos
     .filter((s) => s.recorrente)
     .reduce((soma, s) => {
@@ -387,10 +368,7 @@ const Servicos = () => {
     { label: 'Serviços Ativos', value: ativos.length, icon: Wrench, color: '#8E5FCF', bg: 'linear-gradient(135deg, #8E5FCF, #47118F)' },
     { label: 'Recorrentes', value: ativos.filter((s) => s.recorrente).length, icon: Repeat, color: '#0EA5E9', bg: 'linear-gradient(135deg, #0EA5E9, #0284C7)' },
     { label: 'Tabela mensal (recorrentes)', value: formatCurrency(receitaRecorrenteMensal), icon: ShoppingCart, color: '#F59E0B', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
-    { label: 'Margem Média', value: margemMedia == null ? '—' : `${(margemMedia * 100).toFixed(1)}%`, icon: TrendingUp, color: '#10B981', bg: 'linear-gradient(135deg, #10B981, #059669)' },
   ];
-
-  const margemForm = calcMargem(form.preco, form.custo);
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #FAFAFC 0%, #F0EAFA 50%, #FAFAFC 100%)', position: 'relative', overflow: 'hidden' }}>
@@ -461,7 +439,7 @@ const Servicos = () => {
           </div>
 
           {/* KPIs */}
-          <motion.div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" variants={staggerContainer} initial="initial" animate="animate">
+          <motion.div className="grid gap-4 md:grid-cols-3" variants={staggerContainer} initial="initial" animate="animate">
             {kpis.map((kpi, i) => {
               const Icon = kpi.icon;
               const hovered = hoveredKpi === i;
@@ -499,7 +477,6 @@ const Servicos = () => {
               ) : (
                 <div className="space-y-3">
                   {filtrados.map((s) => {
-                    const margem = calcMargem(Number(s.preco), Number(s.custo));
                     const ultimaVenda = vendidos[s.id];
                     return (
                       <div
@@ -518,7 +495,6 @@ const Servicos = () => {
                             </div>
                             {s.descricao && <p className="text-sm text-muted-foreground truncate max-w-[420px]">{s.descricao}</p>}
                             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                              {s.custo ? <span>Custo: {formatCurrency(Number(s.custo))}</span> : null}
                               {ultimaVenda && (
                                 <span className="flex items-center gap-1">
                                   <ShoppingCart className="h-3 w-3" />
@@ -529,9 +505,6 @@ const Servicos = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-3 flex-wrap">
-                          {margem != null && (
-                            <Badge variant="outline" className={cn('text-xs', getMargemBg(margem))}>{(margem * 100).toFixed(0)}%</Badge>
-                          )}
                           <Badge variant="outline" className={s.recorrente ? 'bg-sky-500/10 border-sky-500 text-sky-600 gap-1' : ''}>
                             {s.recorrente && <Repeat className="h-3 w-3" />}
                             {s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso'}
@@ -600,21 +573,10 @@ const Servicos = () => {
               <Label htmlFor="srv-descricao">Descrição</Label>
               <Textarea id="srv-descricao" rows={2} value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="O que está incluído no serviço" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="srv-preco">Preço *</Label>
-                <Input id="srv-preco" type="number" inputMode="decimal" min={0} step="0.01" value={form.preco || ''} onChange={(e) => setForm({ ...form, preco: parseFloat(e.target.value) || 0 })} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="srv-custo">Custo</Label>
-                <Input id="srv-custo" type="number" inputMode="decimal" min={0} step="0.01" value={form.custo || ''} onChange={(e) => setForm({ ...form, custo: parseFloat(e.target.value) || 0 })} />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="srv-preco">Preço *</Label>
+              <Input id="srv-preco" type="number" inputMode="decimal" min={0} step="0.01" value={form.preco || ''} onChange={(e) => setForm({ ...form, preco: parseFloat(e.target.value) || 0 })} />
             </div>
-            {margemForm != null && (
-              <p className="text-xs text-muted-foreground">
-                Margem: {formatCurrency(form.preco - form.custo)} ({(margemForm * 100).toFixed(1)}%)
-              </p>
-            )}
             <div className="space-y-2">
               <Label>Categoria</Label>
               <Select value={form.categoria || 'nenhuma'} onValueChange={(v) => setForm({ ...form, categoria: v === 'nenhuma' ? '' : v })}>

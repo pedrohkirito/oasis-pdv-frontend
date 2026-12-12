@@ -50,10 +50,6 @@ export function EditorOpcoes({ opcoes, onChange }: { opcoes: OpcaoServico[]; onC
                     <Input type="number" inputMode="numeric" min="0" step="1" value={o.included_quantity} onChange={(e) => alterar(o.id, { included_quantity: Math.trunc(numero(e.target.value)) })} />
                   </label>
                 )}
-                <label className="min-w-0 flex-1 text-xs text-muted-foreground sm:w-24 sm:flex-none">
-                  Custo
-                  <Input type="number" inputMode="decimal" min="0" step="0.01" value={o.cost ?? ''} onChange={(e) => alterar(o.id, { cost: e.target.value === '' ? null : numero(e.target.value) })} />
-                </label>
                 <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 sm:h-10 sm:w-10" title="Remover" aria-label={`Remover ${o.name || 'opção'}`} onClick={() => onChange(opcoes.filter((x) => x.id !== o.id))}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -64,7 +60,7 @@ export function EditorOpcoes({ opcoes, onChange }: { opcoes: OpcaoServico[]; onC
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onChange([...opcoes, { id: `novo-${crypto.randomUUID()}`, kind: secao.kind, name: '', price: 0, cost: null, included_quantity: 0 }])}
+            onClick={() => onChange([...opcoes, { id: `novo-${crypto.randomUUID()}`, kind: secao.kind, name: '', price: 0, included_quantity: 0 }])}
           >
             <Plus className="h-4 w-4 mr-1" />
             {secao.adicionar}

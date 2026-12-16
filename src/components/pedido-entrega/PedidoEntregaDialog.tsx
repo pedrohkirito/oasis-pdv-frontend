@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Download, Loader2, Printer } from 'lucide-react';
 import { api } from '@/lib/api';
+import { numeroDoPedido } from '@/lib/pedidoEntrega';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -212,7 +213,7 @@ export const PedidoEntregaDialog: React.FC<Props> = ({ open, onOpenChange, saleI
     printWindow.document.write(`
       <html>
         <head>
-          <title>Pedido de Entrega #${pedido?.order_number}</title>
+          <title>Pedido de Entrega #${pedido ? numeroDoPedido(pedido) : ''}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             body { font-family: Arial, sans-serif; color: #1a1a1a; background: white; }
@@ -255,7 +256,7 @@ export const PedidoEntregaDialog: React.FC<Props> = ({ open, onOpenChange, saleI
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="flex items-center gap-2">
-              Pedido de Entrega {pedido && `#${pedido.order_number}`}
+              Pedido de Entrega {pedido && `#${numeroDoPedido(pedido)}`}
             </DialogTitle>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={handlePrint} disabled={loading}>
@@ -303,7 +304,7 @@ export const PedidoEntregaDialog: React.FC<Props> = ({ open, onOpenChange, saleI
                     Pedido de entrega
                   </span>
                   <span style={{ fontSize: 28, fontWeight: 800, color: '#1a1a1a', display: 'block', letterSpacing: '-1px' }}>
-                    #{String(pedido.order_number).padStart(5, '0')}
+                    #{numeroDoPedido(pedido)}
                   </span>
                   <span style={{ fontSize: 12, color: '#6B7280', display: 'block', marginTop: 6 }}>
                     Emissão: {format(new Date(pedido.issued_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}

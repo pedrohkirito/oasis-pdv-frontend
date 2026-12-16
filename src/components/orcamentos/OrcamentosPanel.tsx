@@ -1,7 +1,10 @@
 import { PageHeader } from '@/components/layout/PageHeader';
 import { resumoOpcoes, type RetratoServico } from '@/lib/servicos'
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { useOrcamentos } from '@/hooks/useOrcamentos'
+import { api } from '@/lib/api'
+import { buscarVariacoes, rotuloVariacao } from '@/components/vendas/SeletorVariacao'
+import { itensSemVariacao, sugerirVariacao } from '@/lib/variacaoOrcamento'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import {
@@ -35,6 +38,13 @@ interface OrcamentoItem {
   item_discount?: number
   total: number
   product_id?: string
+  variant_id?: string | null
+}
+
+/** Item de orçamento antigo que precisa dizer a variação antes de virar venda. */
+interface Pendencia {
+  item: OrcamentoItem
+  opcoes: { id: string; rotulo: string; estoque: number }[]
 }
 
 interface Orcamento {
@@ -309,6 +319,38 @@ export function OrcamentosPanel() {
   const [marcarConcluida, setMarcarConcluida] = useState(false)
   const [convertendo,     setConvertendo]     = useState(false)
 
+  // null = ainda conferindo.
+  const [pendencias,      setPendencias]      = useState<Pendencia[] | null>(null)
+  const [escolhas,        setEscolhas]        = useState<Record<string, string>>({})
+  const [erroPendencias,  setErroPendencias]  = useState(false)
+
+  useEffect(() => {
+    setPendencias(null)
+    setEscolhas({})
+    setErroPendencias(false)
+    if (!aprovarOrc) return
+    let cancelado = false
+    const conferir = async (): Promise<Pendencia[]> => {
+      const itens = aprovarOrc.orcamento_itens ?? []
+      const ids = [...new Set(itens.filter(i => i.product_id && !i.variant_id).map(i => i.product_id!))]
+      if (ids.length === 0) return []
+      const { data, error } = await api.from('product').select('id, has_variants').in('id', ids)
+      if (error) throw error
+      const comGrade = new Set(((data ?? []) as any[]).filter(p => p.has_variants).map(p => p.id as string))
+      const opcoes = new Map(await Promise.all([...comGrade].map(async id =>
+        [id, (await buscarVariacoes(id)).map(v => ({ id: v.id, rotulo: rotuloVariacao(v), estoque: v.estoque }))] as const)))
+      return itensSemVariacao(itens, comGrade).map(item => ({ item, opcoes: opcoes.get(item.product_id!) ?? [] }))
+    }
+    conferir().then(lista => {
+      if (cancelado) return
+      setEscolhas(Object.fromEntries(lista.map(p => [p.item.id, sugerirVariacao(p.item.variacao, p.opcoes)])))
+      setPendencias(lista)
+    }).catch(() => { if (!cancelado) setErroPendencias(true) })
+    return () => { cancelado = true }
+  }, [aprovarOrc])
+
+  const podeConfirmar = !convertendo && pendencias !== null && pendencias.every(p => escolhas[p.item.id])
+
   const [hovNovo, setHovNovo] = useState(false)
 
   // ── Filtros ──────────────────────────────────────────────────────────────
@@ -345,9 +387,31 @@ export function OrcamentosPanel() {
   // ── Ações ────────────────────────────────────────────────────────────────
 
   const handleConverter = async () => {
-    if (!aprovarOrc) return
+    if (!aprovarOrc || !pendencias || !podeConfirmar) return
     setConvertendo(true)
-    const { data: venda, error } = await converterEmVenda(aprovarOrc.id)
+    const falhou = (mensagem: string) => {
+      setConvertendo(false)
+      toast({ title: 'Erro ao converter', description: mensagem, variant: 'destructive' })
+    }
+    // Se a venda não sair, o item volta ao que era e a variação é pedida de novo.
+    const desfazer = () => Promise.all(pendencias.map(({ item }) =>
+      api.from('quote_item').update({ variant_id: null, variacao: item.variacao ?? null }).eq('id', item.id)))
+    for (const { item, opcoes } of pendencias) {
+      const escolhida = opcoes.find(v => v.id === escolhas[item.id])
+      const { data, error } = await api.from('quote_item')
+        .update({ variant_id: escolhas[item.id], variacao: escolhida?.rotulo ?? null })
+        .eq('id', item.id)
+        .select('id')
+      if (error || !(data as any[] | null)?.length) {
+        await desfazer()
+        return falhou(error?.message ?? 'Não foi possível gravar a variação do item.')
+      }
+    }
+    const { error } = await converterEmVenda(aprovarOrc.id)
+    if (error && pendencias.length > 0) {
+      await desfazer()
+      return falhou(String(error))
+    }
     setConvertendo(false)
     setAprovarOrc(null)
     if (error) {
@@ -617,9 +681,9 @@ export function OrcamentosPanel() {
       />
 
       {/* ── Modal Aprovar / Converter ──────────────────────────────────── */}
-      <Dialog open={!!aprovarOrc} onOpenChange={v => { if (!v) setAprovarOrc(null) }}>
+      <Dialog open={!!aprovarOrc} onOpenChange={v => { if (!v && !convertendo) setAprovarOrc(null) }}>
         <DialogContent style={{
-          padding: 0, overflow: 'hidden', maxWidth: 440,
+          padding: 0, overflow: 'hidden auto', maxHeight: '90vh', maxWidth: 440,
           background: 'rgba(255,255,255,0.95)',
           backdropFilter: 'blur(30px)',
           border: '1px solid rgba(142,95,207,0.15)',
@@ -667,6 +731,44 @@ export function OrcamentosPanel() {
                 </div>
               </div>
 
+              {erroPendencias && (
+                <p role="alert" className="text-sm text-destructive">
+                  Não foi possível conferir os itens. Feche esta janela e tente de novo.
+                </p>
+              )}
+              {!!pendencias?.length && (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    Este orçamento não diz a variação destes produtos. Escolha para baixar o estoque certo. O preço orçado não muda.
+                  </p>
+                  {pendencias.map(({ item, opcoes }) => (
+                    <div key={item.id} className="space-y-1.5">
+                      <label htmlFor={`variacao-${item.id}`} className="text-sm font-medium">
+                        {item.quantidade}x {item.product_name}{item.variacao ? ` (${item.variacao})` : ''}
+                      </label>
+                      {opcoes.length === 0 ? (
+                        <p className="text-sm text-destructive">
+                          Este produto não tem variações cadastradas. Cadastre em Produtos para converter.
+                        </p>
+                      ) : (
+                        <select
+                          id={`variacao-${item.id}`}
+                          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                          value={escolhas[item.id] ?? ''}
+                          disabled={convertendo}
+                          onChange={e => setEscolhas(atual => ({ ...atual, [item.id]: e.target.value }))}
+                        >
+                          <option value="">Escolha a variação</option>
+                          {opcoes.map(v => (
+                            <option key={v.id} value={v.id}>{v.rotulo} ({v.estoque} em estoque)</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Checkbox */}
               <label style={{
                 display: 'flex', alignItems: 'center', gap: 10,
@@ -705,14 +807,14 @@ export function OrcamentosPanel() {
             </button>
             <button
               onClick={handleConverter}
-              disabled={convertendo}
+              disabled={!podeConfirmar}
               style={{
                 flex: 2, background: 'var(--sucesso)',
                 color: 'white', border: 'none',
                 borderRadius: 10, padding: '10px 16px',
                 fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem',
-                cursor: convertendo ? 'not-allowed' : 'pointer',
-                opacity: convertendo ? 0.7 : 1,
+                cursor: podeConfirmar ? 'pointer' : 'not-allowed',
+                opacity: podeConfirmar ? 1 : 0.7,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               }}
             >

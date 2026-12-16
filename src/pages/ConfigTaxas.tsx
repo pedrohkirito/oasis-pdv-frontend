@@ -1,10 +1,11 @@
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { CreditCard, Percent, ChevronDown, Calculator, BarChart2, TrendingDown, Banknote, X, QrCode, FileText } from 'lucide-react';
+import { CreditCard, Percent, ChevronDown, Calculator, BarChart2, TrendingDown, Banknote, QrCode, FileText } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import GerenciarMetodosPagamento from '@/components/config/GerenciarMetodosPagamento';
-import { CHAVE_TAXA, COLUNAS_TAXA, gravarTaxa, lerTaxa } from '@/lib/taxas';
+import { NovaTaxaModal } from '@/components/config/NovaTaxaModal';
+import { CHAVE_TAXA, COLUNAS_TAXA, gravarTaxa, lerTaxa, type Taxa } from '@/lib/taxas';
 import { api } from '@/lib/api';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useToast } from '@/hooks/use-toast';
@@ -201,20 +202,33 @@ export default function ConfigTaxas() {
   const getTaxa = (metodo: string, parcelas: number, bandeira: string) =>
     taxas.find(t => t.payment_method === metodo && t.parcelas === parcelas && t.bandeira === bandeira);
 
+  const gravar = (taxa: Taxa) =>
+    api
+      .from('payment_fee')
+      .upsert(
+        { company_id: companyId, ...gravarTaxa(taxa), updated_at: new Date().toISOString() } as any,
+        { onConflict: CHAVE_TAXA }
+      );
+
+  /** Nova taxa: grava só a linha escolhida e mantém o que ainda não foi salvo na grade. */
+  const salvarUma = async (taxa: Taxa) => {
+    if (!companyId || loading || falhaAoCarregar) return 'Não foi possível carregar as taxas. Recarregue a página.';
+    const { error } = await gravar(taxa);
+    if (error) return error.message;
+    setTaxas(prev => prev.map(t =>
+      t.payment_method === taxa.payment_method && t.parcelas === taxa.parcelas && t.bandeira === taxa.bandeira
+        ? (taxa as TaxaRow)
+        : t
+    ));
+    toast({ title: 'Taxa salva' });
+    return null;
+  };
+
   const handleSalvar = async () => {
     if (!companyId || loading || falhaAoCarregar) return;
     setSaving(true);
     for (const taxa of taxas) {
-      const { error } = await api
-        .from('payment_fee')
-        .upsert(
-          {
-            company_id: companyId,
-            ...gravarTaxa(taxa),
-            updated_at: new Date().toISOString(),
-          } as any,
-          { onConflict: CHAVE_TAXA }
-        );
+      const { error } = await gravar(taxa);
       if (error) {
         toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' });
         setSaving(false);
@@ -561,9 +575,9 @@ export default function ConfigTaxas() {
             <PageHeader title="Taxa da maquininha" subtitle="Configure as taxas por bandeira e parcelamento" />
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button onClick={() => setModalOpen(true)}
+            <button onClick={() => setModalOpen(true)} disabled={saving || loading || falhaAoCarregar} title={falhaAoCarregar ? 'Não foi possível carregar as taxas. Recarregue a página.' : undefined}
               style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 12, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>
-              + Nova Taxa
+              + Nova taxa
             </button>
             <button onClick={handleSalvar} disabled={saving || loading || falhaAoCarregar} title={falhaAoCarregar ? 'Não foi possível carregar as taxas. Recarregue a página.' : undefined}
               style={{ padding: '9px 20px', fontSize: 13, fontWeight: 600, borderRadius: 12, border: '1px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', color: '#8E5FCF', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Gilroy, sans-serif', opacity: saving ? 0.7 : 1 }}>
@@ -770,66 +784,8 @@ export default function ConfigTaxas() {
         <GerenciarMetodosPagamento onMetodosChange={fetchMetodosAtivos} />
       </div>
 
-      {/* ── Modal Nova Taxa ─────────────────────────────────────────────────── */}
       {modalOpen && (
-        <div onClick={() => setModalOpen(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(71,17,143,0.15)', backdropFilter: 'blur(4px)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.25 }}
-            onClick={e => e.stopPropagation()}
-            style={{ background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(30px)', WebkitBackdropFilter: 'blur(30px)', border: '1px solid rgba(142,95,207,0.15)', borderRadius: 24, boxShadow: '0 25px 80px rgba(71,17,143,0.2)', width: '100%', maxWidth: 480, overflow: 'hidden' }}>
-            {/* Header */}
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(142,95,207,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <CreditCard style={{ width: 16, height: 16, color: '#fff' }} />
-                </div>
-                <div>
-                  <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--titulo)', fontFamily: 'Gilroy, sans-serif' }}>Nova Taxa</h2>
-                  <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0, fontFamily: 'Gilroy, sans-serif' }}>Adicionar nova configuração de taxa</p>
-                </div>
-              </div>
-              <button onClick={() => setModalOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid rgba(142,95,207,0.15)', background: 'rgba(255,255,255,0.6)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6B7280' }}>
-                <X style={{ width: 14, height: 14 }} />
-              </button>
-            </div>
-            {/* Body */}
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={labelStyle}>Bandeira</label>
-                <select style={{ ...inputStyle, width: '100%' }}>
-                  {BANDEIRAS.map(b => <option key={b}>{b}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Modalidade</label>
-                <select style={{ ...inputStyle, width: '100%' }}>
-                  <option>Débito</option>
-                  <option>Crédito 1x</option>
-                  {[2,3,4,5,6,7,8,9,10,11,12].map(n => <option key={n}>Crédito {n}x</option>)}
-                </select>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div>
-                  <label style={labelStyle}>Taxa (%)</label>
-                  <input placeholder="0,00" style={{ ...inputStyle, width: '100%', fontWeight: 700, color: '#8E5FCF' }} />
-                </div>
-                <div>
-                  <label style={labelStyle}>Prazo (dias)</label>
-                  <input type="number" placeholder="30" style={{ ...inputStyle, width: '100%' }} />
-                </div>
-              </div>
-              <div>
-                <label style={labelStyle}>Observações</label>
-                <textarea placeholder="Observações..." style={{ ...inputStyle, width: '100%', minHeight: 60, resize: 'vertical' }} />
-              </div>
-            </div>
-            {/* Footer */}
-            <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(142,95,207,0.1)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button onClick={() => setModalOpen(false)} style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, borderRadius: 10, border: '1px solid rgba(142,95,207,0.2)', background: 'transparent', color: '#6B7280', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Cancelar</button>
-              <button onClick={() => setModalOpen(false)} style={{ padding: '9px 20px', fontSize: 13, fontWeight: 700, borderRadius: 10, border: 'none', background: 'var(--acao)', color: '#fff', cursor: 'pointer', fontFamily: 'Gilroy, sans-serif' }}>Salvar</button>
-            </div>
-          </motion.div>
-        </div>
+        <NovaTaxaModal bandeiras={BANDEIRAS} taxas={taxas} onFechar={() => setModalOpen(false)} onSalvar={salvarUma} />
       )}
     </div>
   );

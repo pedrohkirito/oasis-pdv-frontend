@@ -1,0 +1,370 @@
+/* Telas no padrão dos mockups do app Oasis (Serviços, Produtos, Orçamentos, Caixa e os cadastros).
+   O escuro usa as cores do mockup; o claro usa as mesmas funções com os tons da marca (marca.css).
+   As classes começam com "ot-" para não colidir com o tailwind nem com o shadcn. */
+
+:root {
+  --ot-fundo: #F7F5FB;
+  --ot-brilho: radial-gradient(900px 400px at 85% 0%, #EFE6FB, transparent);
+  --ot-cartao: #FFFFFF;
+  --ot-cartao-2: #FFFFFF;
+  --ot-campo: #FFFFFF;
+  --ot-campo-off: #F3F0F8;
+  --ot-borda: #E8E1F2;
+  --ot-borda-campo: #D9CFE8;
+  --ot-borda-forte: #C9BCDD;
+  --ot-texto: #2A2140;
+  --ot-forte: #1C0B3A;
+  --ot-suave: #4A4260;
+  --ot-mudo: #6A6380;
+  --ot-apagado: #8A84A0;
+  --ot-hover: #F7F1FF;
+  --ot-chip: #F1E9FD;
+  --ot-chip-texto: #4A1D8C;
+  --ot-codigo: #6A39AD;
+  --ot-roxo: #6A39AD;
+  --ot-roxo-hover: #5A2A9C;
+  --ot-destaque-menu: #F1E9FD;
+  --ot-anel: rgba(106, 57, 173, 0.25);
+  --ot-verde: #138A5E;
+  --ot-vermelho: #C8364A;
+  --ot-vermelho-borda: #F0C2C9;
+  --ot-azul: #2F6FDB;
+  --ot-lilas: #8E5CD6;
+  --ot-cinza: #8A84A0;
+  /* Sol do Oasis: no claro vira texto escuro sobre fundo amarelo claro, para ter contraste. */
+  --ot-sol: #8A6A00;
+  --ot-sol-fundo: #FFF9D9;
+  --ot-sol-borda: #E9D872;
+  --ot-sol-texto: #5B4700;
+  --ot-sol-chip: #FCF1B5;
+  --ot-erro-fundo: #FDECEE;
+  --ot-erro-borda: #F0B9C1;
+  --ot-erro-texto: #7A1F2B;
+  --ot-linha-zero: #FDF0F2;
+  --ot-linha-baixa: #FFFBE6;
+  --ot-barra: #EDE7F5;
+  --ot-sombra-modal: 0 24px 80px rgba(50, 6, 109, 0.18);
+  --ot-veu: rgba(28, 11, 58, 0.45);
+  --ot-seg-on-fundo: #2A2140;
+  --ot-seg-on-texto: #FFFFFF;
+}
+
+.dark {
+  --ot-fundo: #111019;
+  --ot-brilho: radial-gradient(900px 400px at 85% 0%, #1d1730, transparent);
+  --ot-cartao: #191823;
+  --ot-cartao-2: #1b1a26;
+  --ot-campo: #15141e;
+  --ot-campo-off: #1f1e2b;
+  --ot-borda: #2a2839;
+  --ot-borda-campo: #34324a;
+  --ot-borda-forte: #4a4766;
+  --ot-texto: #e8e6f2;
+  --ot-forte: #ffffff;
+  --ot-suave: #c9c7d6;
+  --ot-mudo: #a9a6bb;
+  --ot-apagado: #8f8ca3;
+  --ot-hover: #1f1d2c;
+  --ot-chip: #2a1f4a;
+  --ot-chip-texto: #c9b8ff;
+  --ot-codigo: #b9a3ff;
+  --ot-roxo: #6A39AD;
+  --ot-roxo-hover: #7b48c2;
+  --ot-destaque-menu: #2e2747;
+  --ot-anel: rgba(106, 57, 173, 0.35);
+  --ot-verde: #5FD3A4;
+  --ot-vermelho: #F08795;
+  --ot-vermelho-borda: #5a2a33;
+  --ot-azul: #7FB2F0;
+  --ot-lilas: #8E5CD6;
+  --ot-cinza: #6f6c82;
+  --ot-sol: #F2E56B;
+  --ot-sol-fundo: #26230f;
+  --ot-sol-borda: #8f8540;
+  --ot-sol-texto: #efe7b0;
+  --ot-sol-chip: #2c2810;
+  --ot-erro-fundo: #2a1419;
+  --ot-erro-borda: #6b2a35;
+  --ot-erro-texto: #f1c9cf;
+  --ot-linha-zero: #1e1520;
+  --ot-linha-baixa: #211f12;
+  --ot-barra: #272538;
+  --ot-sombra-modal: 0 24px 80px rgba(0, 0, 0, 0.55);
+  --ot-veu: rgba(10, 9, 16, 0.74);
+  --ot-seg-on-fundo: #e8e6f2;
+  --ot-seg-on-texto: #15141e;
+}
+
+/* ── Página ─────────────────────────────────────────────────────────────── */
+
+.ot-pagina {
+  min-height: 100%;
+  background: var(--ot-brilho), var(--ot-fundo);
+  color: var(--ot-texto);
+  font-family: Manrope, system-ui, sans-serif;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.ot-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1700px;
+  width: 100%;
+  padding: 32px;
+  box-sizing: border-box;
+}
+@media (max-width: 640px) {
+  .ot-conteudo { padding: 16px; gap: 18px; }
+}
+.ot-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.ot-titulo { margin: 0; font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; color: var(--ot-forte); }
+.ot-subtitulo { margin: 6px 0 0; font-size: 15px; color: var(--ot-suave); }
+.ot-acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* ── Botões ─────────────────────────────────────────────────────────────── */
+
+.ot-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 16px; border: 1px solid var(--ot-borda-campo); border-radius: 10px;
+  background: var(--ot-campo); color: var(--ot-texto);
+  font: 600 15px Manrope, system-ui, sans-serif; white-space: nowrap; cursor: pointer;
+}
+.ot-btn:hover { border-color: var(--ot-roxo); color: var(--ot-forte); }
+.ot-btn:disabled { opacity: .55; cursor: not-allowed; }
+.ot-btn svg { width: 18px; height: 18px; flex: none; }
+.ot-btn-pri { border: 0; background: var(--ot-roxo); color: #fff; font-weight: 700; padding: 0 20px; }
+.ot-btn-pri:hover { background: var(--ot-roxo-hover); color: #fff; }
+.ot-btn-perigo { border-color: var(--ot-vermelho); color: var(--ot-vermelho); }
+.ot-btn-perigo:hover { border-color: var(--ot-vermelho); background: var(--ot-erro-fundo); color: var(--ot-vermelho); }
+.ot-btn-sol { height: 40px; border: 0; background: #F2E56B; color: #1a1708; font-weight: 700; }
+.ot-btn-sol:hover { background: #fff39a; color: #1a1708; }
+.ot-btn-fantasma { border-color: transparent; background: none; }
+.ot-btn-link {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0;
+  background: none; color: var(--ot-chip-texto); font: 600 14px Manrope, system-ui, sans-serif; cursor: pointer;
+}
+.ot-btn-link:hover { text-decoration: underline; }
+.ot-icone-btn {
+  width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ot-borda);
+  border-radius: 8px; background: var(--ot-campo); color: var(--ot-suave); cursor: pointer;
+}
+.ot-icone-btn:hover { color: var(--ot-forte); border-color: var(--ot-roxo); }
+.ot-icone-btn svg { width: 18px; height: 18px; }
+.ot-icone-btn.perigo { color: var(--ot-vermelho); border-color: var(--ot-vermelho-borda); }
+.ot-icone-btn.perigo:hover { color: #fff; background: #C8364A; border-color: #C8364A; }
+
+/* Lista/Kanban e filtros de movimentação */
+.ot-seg { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--ot-borda-campo); border-radius: 12px; background: var(--ot-campo); }
+.ot-seg button {
+  display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ot-suave); font: 600 14px Manrope, system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.ot-seg button svg { width: 18px; height: 18px; }
+.ot-seg button[aria-pressed="true"] { background: var(--ot-seg-on-fundo); color: var(--ot-seg-on-texto); font-weight: 700; }
+.ot-seg.suave button[aria-pressed="true"] { background: var(--ot-destaque-menu); color: var(--ot-forte); }
+
+/* ── Faixa de aviso acima da lista ──────────────────────────────────────── */
+
+.ot-aviso {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; border: 1px solid; border-radius: 10px;
+  font: 500 15px Manrope, system-ui, sans-serif; text-align: left; text-decoration: none; cursor: pointer;
+}
+.ot-aviso > svg { width: 18px; height: 18px; flex: none; }
+.ot-aviso b { color: var(--ot-forte); }
+.ot-aviso .ot-aviso-acao { display: flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+.ot-aviso .ot-aviso-acao svg { width: 16px; height: 16px; }
+.ot-aviso.erro { border-color: var(--ot-erro-borda); background: var(--ot-erro-fundo); color: var(--ot-erro-texto); }
+.ot-aviso.erro > svg, .ot-aviso.erro .ot-aviso-acao { color: var(--ot-vermelho); }
+.ot-aviso.sol { border-color: var(--ot-sol-borda); background: var(--ot-sol-fundo); color: var(--ot-sol-texto); }
+.ot-aviso.sol > svg, .ot-aviso.sol .ot-aviso-acao { color: var(--ot-sol); }
+.ot-aviso.ativo { box-shadow: 0 0 0 2px var(--ot-anel); }
+
+/* ── Cartão da lista ────────────────────────────────────────────────────── */
+
+.ot-cartao { border: 1px solid var(--ot-borda); border-radius: 16px; background: var(--ot-cartao); }
+.ot-barra-lista {
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 18px 24px; border-bottom: 1px solid var(--ot-borda);
+}
+.ot-contagem { margin-left: auto; font-size: 14px; color: var(--ot-mudo); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ot-busca {
+  display: flex; align-items: center; gap: 12px; flex: 1 1 300px; max-width: 380px; height: 42px; padding: 0 12px;
+  border: 1px solid var(--ot-borda-campo); border-radius: 8px; background: var(--ot-campo); color: var(--ot-texto); cursor: text;
+}
+.ot-busca:focus-within { border-color: var(--ot-roxo); box-shadow: 0 0 0 3px var(--ot-anel); }
+.ot-busca svg { width: 16px; height: 16px; color: var(--ot-mudo); flex: none; }
+.ot-busca input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--ot-texto); font: 500 15px Manrope, system-ui, sans-serif; }
+.ot-busca input::placeholder { color: var(--ot-apagado); }
+.ot-sel {
+  display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid var(--ot-borda-campo);
+  border-radius: 8px; background: var(--ot-campo); color: var(--ot-texto); font: 500 15px Manrope, system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.ot-sel:hover { border-color: var(--ot-roxo); }
+.ot-sel svg { width: 16px; height: 16px; }
+.ot-sel[data-ativo="true"] { border-color: var(--ot-roxo); color: var(--ot-forte); font-weight: 700; }
+.ot-rolagem { padding: 8px 24px 18px; overflow-x: auto; }
+@media (max-width: 640px) {
+  .ot-barra-lista { padding: 14px 16px; }
+  .ot-rolagem { padding: 8px 12px 14px; }
+}
+
+/* Painel do botão Filtros */
+.ot-filtros { display: flex; flex-direction: column; gap: 16px; font-family: Manrope, system-ui, sans-serif; line-height: 1.5; color: var(--ot-texto); }
+.ot-filtros fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ot-filtros legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--ot-mudo); }
+.ot-filtros label.ot-opcao { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; color: var(--ot-texto); cursor: pointer; }
+.ot-filtros input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--ot-roxo); cursor: pointer; }
+.ot-filtros-rodape { display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ot-borda); }
+
+/* ── Tabela ─────────────────────────────────────────────────────────────── */
+
+.ot-tabela { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; }
+.ot-tabela th, .ot-tabela td {
+  padding: 14px 12px; border-bottom: 1px solid var(--ot-borda); text-align: left; vertical-align: middle; font-weight: 400; color: var(--ot-texto);
+}
+.ot-tabela thead th { padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--ot-mudo); letter-spacing: .04em; white-space: nowrap; }
+.ot-tabela tbody tr:last-child th, .ot-tabela tbody tr:last-child td { border-bottom: 0; }
+.ot-tabela tbody tr.clicavel { cursor: pointer; }
+.ot-tabela tbody tr.clicavel:hover > * { background: var(--ot-hover); }
+.ot-tabela tbody tr.clicavel:focus-visible { outline: 2px solid var(--ot-roxo); outline-offset: -2px; }
+.ot-tabela tr.zero > * { background: var(--ot-linha-zero); }
+.ot-tabela tr.baixa > * { background: var(--ot-linha-baixa); }
+.ot-tabela .dir { text-align: right; }
+.ot-tabela .centro { text-align: center; }
+.ot-ord {
+  position: relative; display: inline-block; padding: 0; border: 0; background: none; font: inherit; color: inherit;
+  letter-spacing: inherit; line-height: 1.2; cursor: pointer;
+}
+.ot-ord:hover, .ot-ord.on { color: var(--ot-forte); }
+.ot-ord svg { position: absolute; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; left: calc(100% + 4px); }
+.ot-ord.esq svg { left: auto; right: calc(100% + 4px); }
+.ot-ord.so-icone svg { position: static; margin: 0; }
+
+.ot-nome { font-size: 16px; font-weight: 600; color: var(--ot-forte); }
+.ot-codigo { font: 600 12px 'IBM Plex Mono', ui-monospace, monospace; color: var(--ot-codigo); white-space: nowrap; }
+.ot-codigo.neutro { font-size: 13px; color: var(--ot-suave); }
+.ot-celula { font-size: 14px; color: var(--ot-texto); }
+.ot-celula.suave { color: var(--ot-suave); }
+.ot-vazio-tr { color: var(--ot-cinza); }
+.ot-valor { font-size: 16px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ot-forte); }
+.ot-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ot-de { font-size: 13px; color: var(--ot-mudo); white-space: nowrap; }
+.ot-mudo { color: var(--ot-mudo); }
+.ot-txt-verde { color: var(--ot-verde); }
+.ot-txt-vermelho { color: var(--ot-vermelho); }
+.ot-txt-sol { color: var(--ot-sol); }
+.ot-bolinha { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--d); box-shadow: 0 0 0 3px color-mix(in srgb, var(--d) 22%, transparent); }
+.ot-situacao { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ot-texto); white-space: nowrap; }
+.ot-situacao::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--d, var(--ot-verde)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--d, var(--ot-verde)) 22%, transparent); }
+.ot-etiqueta { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--ot-chip); color: var(--ot-chip-texto); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ot-etiqueta svg { width: 12px; height: 12px; }
+.ot-etiqueta.sol { border: 1px solid var(--ot-sol-borda); background: var(--ot-sol-chip); color: var(--ot-sol); font-size: 12px; font-weight: 700; padding: 2px 9px; }
+.ot-tag { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--ot-borda-campo); border-radius: 999px; background: var(--ot-cartao-2); color: var(--ot-texto); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ot-vazio { padding: 48px 24px; text-align: center; color: var(--ot-mudo); font-size: 15px; }
+.ot-vazio strong { display: block; margin-bottom: 4px; color: var(--ot-forte); font-size: 16px; }
+
+/* ── Kanban ─────────────────────────────────────────────────────────────── */
+
+.ot-kanban { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 14px; min-width: 1060px; }
+.ot-kanban-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ot-kanban-topo { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 6px; }
+.ot-kartao {
+  display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 14px; border: 1px solid var(--ot-borda); border-radius: 12px;
+  background: var(--ot-cartao-2); color: var(--ot-texto); font: inherit; text-align: left; cursor: pointer;
+}
+.ot-kartao:hover { border-color: var(--ot-roxo); }
+.ot-kartao.vencido { background: var(--ot-linha-baixa); border-color: var(--ot-sol-borda); }
+.ot-kanban-vazio { margin: 0; padding: 18px 8px; text-align: center; font-size: 13px; color: var(--ot-mudo); border: 1px dashed var(--ot-borda-campo); border-radius: 12px; }
+
+/* ── Caixa ──────────────────────────────────────────────────────────────── */
+
+.ot-grade-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+@media (max-width: 640px) { .ot-grade-2 { grid-template-columns: minmax(0, 1fr); } }
+.ot-painel { padding: 24px; border: 1px solid var(--ot-borda); border-radius: 16px; background: var(--ot-cartao); }
+.ot-painel-titulo { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--ot-texto); }
+.ot-painel-titulo svg { width: 18px; height: 18px; }
+.ot-grande { margin: 10px 0 16px; font-size: 48px; font-weight: 800; line-height: 1.1; color: var(--ot-forte); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .ot-grande { font-size: 36px; } }
+.ot-conta { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ot-borda); font-size: 15px; }
+.ot-conta:last-of-type { border-bottom: 0; font-weight: 800; }
+.ot-conta > span:first-child { color: var(--ot-mudo); font-weight: 700; }
+.ot-barrinha { height: 8px; border-radius: 999px; background: var(--ot-barra); overflow: hidden; }
+.ot-barrinha > i { display: block; height: 100%; border-radius: 999px; }
+.ot-faixa-caixa { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; border: 1px solid var(--ot-sol-borda); border-radius: 14px; background: var(--ot-sol-fundo); }
+.ot-faixa-caixa > svg { width: 22px; height: 22px; color: var(--ot-sol); flex: none; }
+
+/* ── Modal de cadastro ──────────────────────────────────────────────────── */
+
+.ot-modal {
+  color: var(--ot-texto); font-family: Manrope, system-ui, sans-serif; line-height: 1.5; letter-spacing: normal;
+}
+.ot-modal-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 32px; border-bottom: 1px solid var(--ot-borda); }
+.ot-modal-titulo { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: normal; color: var(--ot-forte); }
+.ot-modal-sub { margin: 4px 0 0; font-size: 14px; color: var(--ot-mudo); }
+.ot-modal-sub b, .ot-obrig { color: var(--ot-vermelho); }
+.ot-modal-corpo { display: flex; flex-direction: column; gap: 18px; padding: 28px 32px; }
+.ot-modal-rodape { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 20px 32px; border-top: 1px solid var(--ot-borda); }
+.ot-modal-rodape > div { display: flex; gap: 10px; flex-wrap: wrap; }
+.ot-fechar { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--ot-suave); cursor: pointer; }
+.ot-fechar:hover { background: var(--ot-hover); color: var(--ot-forte); }
+.ot-fechar svg { width: 20px; height: 20px; }
+@media (max-width: 640px) {
+  .ot-modal-topo, .ot-modal-corpo, .ot-modal-rodape { padding-left: 16px; padding-right: 16px; }
+  .ot-modal-corpo { padding-top: 20px; padding-bottom: 20px; }
+}
+
+.ot-campo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ot-campo > span, .ot-rotulo { font-size: 14px; font-weight: 600; color: var(--ot-texto); }
+.ot-in {
+  width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--ot-borda-campo); border-radius: 10px;
+  background: var(--ot-campo); color: var(--ot-forte); font: 500 15px Manrope, system-ui, sans-serif; outline: none;
+}
+.ot-in::placeholder { color: var(--ot-apagado); }
+.ot-in:focus, .ot-pre:focus-within { border-color: var(--ot-roxo); box-shadow: 0 0 0 3px var(--ot-anel); }
+.ot-in[readonly], .ot-in:disabled { color: var(--ot-apagado); background: var(--ot-campo-off); cursor: not-allowed; }
+.ot-in.sm { height: 38px; padding: 0 10px; font-size: 14px; }
+.ot-pre { display: flex; align-items: center; gap: 8px; }
+.ot-pre > i { font-style: normal; color: var(--ot-mudo); font-size: 14px; }
+.ot-pre input { flex: 1; min-width: 0; width: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--ot-forte); font: inherit; }
+select.ot-in { appearance: none; padding-right: 38px; cursor: pointer; background-image: none; }
+.ot-caixa-sel { position: relative; }
+.ot-caixa-sel > svg { position: absolute; right: 12px; top: 14px; width: 16px; height: 16px; color: var(--ot-mudo); pointer-events: none; }
+.ot-dica { margin: 0; font-size: 13px; color: var(--ot-mudo); }
+.ot-g2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: end; }
+.ot-g-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 20px; align-items: end; }
+.ot-g-auto.topo { align-items: start; }
+@media (max-width: 640px) { .ot-g2 { grid-template-columns: minmax(0, 1fr); } }
+.ot-auto { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ot-suave); cursor: pointer; }
+.ot-auto input { width: 16px; height: 16px; margin: 0; accent-color: var(--ot-roxo); cursor: pointer; }
+
+/* Chave liga/desliga */
+.ot-chave { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--ot-texto); cursor: pointer; }
+.ot-chave.desligada { cursor: not-allowed; opacity: .7; }
+.ot-sw { position: relative; width: 46px; height: 26px; flex: none; }
+.ot-sw input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.ot-sw i { position: absolute; inset: 0; border-radius: 999px; background: var(--ot-borda-forte); pointer-events: none; }
+.ot-sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+.ot-sw input:checked + i { background: var(--ot-roxo); }
+.ot-sw input:checked + i::after { left: 23px; }
+.ot-sw input:focus-visible + i { box-shadow: 0 0 0 3px var(--ot-anel); }
+
+/* Abas */
+.ot-abas { display: flex; gap: 4px; padding: 0 32px; border-bottom: 1px solid var(--ot-borda); overflow-x: auto; }
+.ot-aba {
+  height: 48px; padding: 0 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ot-mudo);
+  font: 600 15px Manrope, system-ui, sans-serif; white-space: nowrap; cursor: pointer;
+}
+.ot-aba:hover { color: var(--ot-forte); }
+.ot-aba[aria-selected="true"] { color: var(--ot-forte); border-bottom-color: var(--ot-roxo); }
+.ot-painel-aba { padding: 28px 32px; min-height: 200px; box-sizing: border-box; }
+@media (max-width: 640px) { .ot-abas { padding: 0 16px; } .ot-painel-aba { padding: 20px 16px; } }
+.ot-secao { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--ot-borda); }
+.ot-secao-titulo { margin: 0; font-size: 14px; font-weight: 700; color: var(--ot-chip-texto); }
+.ot-resumo { display: flex; gap: 40px; flex-wrap: wrap; align-items: center; padding: 16px 20px; border: 1px solid var(--ot-borda); border-radius: 12px; background: var(--ot-campo); }
+.ot-resumo small { display: block; font-size: 13px; color: var(--ot-mudo); }
+.ot-resumo strong { font-size: 20px; font-weight: 800; color: var(--ot-forte); }
+.ot-caixa-tracejada { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px dashed var(--ot-borda-forte); border-radius: 12px; background: var(--ot-campo); }
+.ot-separa { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--ot-borda); }
+
+/* O DialogContent do shadcn traz um X próprio; o modal de cadastro tem o seu no cabeçalho. */
+.ot-modal > button.absolute.right-4.top-4 { display: none; }

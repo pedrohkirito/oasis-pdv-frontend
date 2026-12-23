@@ -1,4 +1,5 @@
 @import './styles/marca.css';
+@import './styles/telas.css';
 
 /* ── Gilroy Font Family (all weights) ─────────────────────── */
 @font-face { font-family: 'Gilroy'; src: url('/fonts/Gilroy-Thin.woff2') format('woff2'); font-weight: 100; font-style: normal; font-display: swap; }

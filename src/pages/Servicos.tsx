@@ -1,14 +1,5 @@
-import { PageHeader } from '@/components/layout/PageHeader';
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Switch } from '@/components/ui/switch';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -17,24 +8,23 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, Trash2, Edit, Wrench, Repeat, Settings2, Copy, ShoppingCart, ArrowUp, ArrowDown, ArrowUpDown, Receipt } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { staggerContainer, staggerItem } from '@/components/layout/PageTransition';
+import { Plus, FolderPlus, Copy, Trash2 } from 'lucide-react';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useUserRole } from '@/hooks/useUserRole';
 import { api } from '@/lib/api';
 import { GerenciarCategoriasDialog, CategoriaDB } from '@/components/produtos/GerenciarCategoriasDialog';
-import { COMPONENTES_ICONE } from '@/components/servicos/IconeCategoria';
-import { iconeValido } from '@/lib/iconesServico';
-import { RECORRENCIA_OPCOES, RecorrenciaTipo, labelRecorrencia, sufixoRecorrencia, type OpcaoServico } from '@/lib/servicos';
+import { RECORRENCIA_OPCOES, RecorrenciaTipo, type OpcaoServico } from '@/lib/servicos';
 import { buscarOpcoes, salvarOpcoes } from '@/lib/opcoes-servico';
 import { RecorrenciaEditor } from '@/components/recorrencia/RecorrenciaEditor';
-import { cobrancasPorMes, regraDoTipo, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
+import { regraDoTipo, validarRegra, type RegraRecorrencia } from '@/lib/recorrencia';
 import { EditorOpcoes } from '@/components/servicos/EditorOpcoes';
+import {
+  Abas, Bolinha, BotaoFiltros, CampoBusca, CampoCodigo, CampoReais, Chave, GrupoFiltro, ModalCadastro,
+  SelectNativo, TelaPagina, Th, linhaClicavel, useOrdenacao,
+} from '@/components/telas/Tela';
 
 interface Servico {
   id: string;
@@ -74,30 +64,17 @@ const FORM_VAZIO: FormServico = {
   recurrence_rule: null,
 };
 
-type ColunaOrdenavel = 'codigo' | 'nome' | 'categoria' | 'cobranca' | 'valor' | 'status';
-type Ordenacao = { coluna: ColunaOrdenavel; direcao: 'asc' | 'desc' } | null;
+type ColunaServico = 'ativo' | 'codigo' | 'nome' | 'categoria';
+type Situacao = 'ativo' | 'inativo';
+type Cobranca = 'avulso' | 'recorrente';
 
-// Texto em pt-BR; "numeric" faz "000002" vir antes de "000010".
-const comparaTexto = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
-
-const valorDaColuna = (s: Servico, coluna: ColunaOrdenavel): string | number | null => {
+const valorDaColuna = (s: Servico, coluna: ColunaServico): string | number | null => {
   switch (coluna) {
+    case 'ativo': return s.ativo ? 0 : 1;
     case 'codigo': return s.codigo;
     case 'nome': return s.nome;
     case 'categoria': return s.categoria;
-    case 'cobranca': return s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso';
-    case 'valor': return Number(s.preco);
-    case 'status': return s.ativo ? 'Ativo' : 'Inativo';
   }
-};
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-
-const toolbarButtonStyle: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px',
-  border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280',
-  fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s',
 };
 
 const Servicos = () => {
@@ -109,22 +86,16 @@ const Servicos = () => {
 
   const [servicos, setServicos] = useState<Servico[]>([]);
   const [categoriasDB, setCategoriasDB] = useState<CategoriaDB[]>([]);
-  const iconeDaCategoria = (nome: string | null) => {
-    const id = iconeValido(categoriasDB.find((c) => c.name === nome)?.icon);
-    return id ? COMPONENTES_ICONE[id] : null;
-  };
-  // Cor cadastrada na categoria do serviço; sem categoria ou cor válida, vale o padrão da tela.
-  const corDaCategoria = (nome: string | null): string | null => {
-    const cor = categoriasDB.find((c) => c.name === nome)?.cor;
-    return cor && /^#[0-9a-f]{6}$/i.test(cor) ? cor : null;
-  };
   const [vendidos, setVendidos] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   const [busca, setBusca] = useState('');
-  const [filtroCategoria, setFiltroCategoria] = useState('todos');
-  const [filtroAtivo, setFiltroAtivo] = useState('todos');
-  const [filtroRecorrencia, setFiltroRecorrencia] = useState('todos');
+  const [filtroCategorias, setFiltroCategorias] = useState<string[]>([]);
+  const [filtroCobranca, setFiltroCobranca] = useState<Cobranca[]>([]);
+  const [filtroSituacao, setFiltroSituacao] = useState<Situacao[]>([]);
+  // Código: "Automático" mostra o próximo código, que é gerado de novo ao salvar.
+  const [codigoAuto, setCodigoAuto] = useState(true);
+  const [proximoCodigo, setProximoCodigo] = useState('');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editando, setEditando] = useState<Servico | null>(null);
@@ -135,10 +106,7 @@ const Servicos = () => {
   // null enquanto as opções do serviço em edição não carregaram: salvar não pode apagá-las.
   const [opcoesSalvas, setOpcoesSalvas] = useState<OpcaoServico[] | null>([]);
   const [categoriasOpen, setCategoriasOpen] = useState(false);
-  // Categorias abertas pelo formulário do serviço: a criada já fica selecionada.
-  const [categoriaDoForm, setCategoriaDoForm] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<Servico | null>(null);
-  const [ordenacao, setOrdenacao] = useState<Ordenacao>(null);
 
   useEffect(() => {
     if (user && companyId) {
@@ -220,6 +188,9 @@ const Servicos = () => {
     setForm(FORM_VAZIO);
     setOpcoes([]);
     setOpcoesSalvas([]);
+    setCodigoAuto(true);
+    setProximoCodigo('');
+    gerarProximoCodigo().then(setProximoCodigo).catch(() => setProximoCodigo(''));
     setFormOpen(true);
   };
 
@@ -238,6 +209,8 @@ const Servicos = () => {
     });
     setOpcoes([]);
     setOpcoesSalvas(null);
+    setCodigoAuto(!s.codigo);
+    if (!s.codigo) gerarProximoCodigo().then(setProximoCodigo).catch(() => setProximoCodigo(''));
     buscarOpcoes(s.id)
       .then((lista) => {
         setOpcoes(lista);
@@ -287,7 +260,7 @@ const Servicos = () => {
 
     setSalvando(true);
     try {
-      const codigo = form.codigo.trim() || (await gerarProximoCodigo());
+      const codigo = (!codigoAuto && form.codigo.trim()) || (await gerarProximoCodigo());
       if (await codigoEmUso(codigo, editando?.id)) {
         toast({ title: 'Erro', description: `O código ${codigo} já está em uso por outro produto ou serviço.`, variant: 'destructive' });
         return;
@@ -386,398 +359,220 @@ const Servicos = () => {
     }
   };
 
+
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return servicos.filter((s) => {
       if (termo && !(s.nome || '').toLowerCase().includes(termo) && !(s.codigo || '').toLowerCase().includes(termo)) return false;
-      if (filtroCategoria !== 'todos' && s.categoria !== filtroCategoria) return false;
-      if (filtroAtivo === 'ativo' && !s.ativo) return false;
-      if (filtroAtivo === 'inativo' && s.ativo) return false;
-      if (filtroRecorrencia === 'recorrente' && !s.recorrente) return false;
-      if (filtroRecorrencia === 'avulso' && s.recorrente) return false;
+      if (filtroCategorias.length && !filtroCategorias.includes(s.categoria || '')) return false;
+      if (filtroCobranca.length && !filtroCobranca.includes(s.recorrente ? 'recorrente' : 'avulso')) return false;
+      if (filtroSituacao.length && !filtroSituacao.includes(s.ativo ? 'ativo' : 'inativo')) return false;
       return true;
     });
-  }, [servicos, busca, filtroCategoria, filtroAtivo, filtroRecorrencia]);
+  }, [servicos, busca, filtroCategorias, filtroCobranca, filtroSituacao]);
 
-  // Vazios ficam por último nos dois sentidos; o clique alterna crescente, decrescente e sem ordem.
-  const ordenados = useMemo(() => {
-    if (!ordenacao) return filtrados;
-    const { coluna, direcao } = ordenacao;
-    const sinal = direcao === 'asc' ? 1 : -1;
-    const vazio = (v: string | number | null) => v === null || v === undefined || v === '';
-    return [...filtrados].sort((a, b) => {
-      const va = valorDaColuna(a, coluna);
-      const vb = valorDaColuna(b, coluna);
-      if (vazio(va) && vazio(vb)) return 0;
-      if (vazio(va)) return 1;
-      if (vazio(vb)) return -1;
-      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sinal;
-      return comparaTexto.compare(String(va), String(vb)) * sinal;
-    });
-  }, [filtrados, ordenacao]);
-
-  const alternarOrdenacao = (coluna: ColunaOrdenavel) =>
-    setOrdenacao((atual) => {
-      if (atual?.coluna !== coluna) return { coluna, direcao: 'asc' };
-      if (atual.direcao === 'asc') return { coluna, direcao: 'desc' };
-      return null;
-    });
-
-  const cabecalho = (coluna: ColunaOrdenavel, rotulo: string, alinhar: 'left' | 'right' = 'left') => {
-    const ativo = ordenacao?.coluna === coluna;
-    const Icone = !ativo || !ordenacao ? ArrowUpDown : ordenacao.direcao === 'asc' ? ArrowUp : ArrowDown;
-    const aria = !ativo || !ordenacao ? 'none' : ordenacao.direcao === 'asc' ? 'ascending' : 'descending';
-    return (
-      <TableHead aria-sort={aria} className={alinhar === 'right' ? 'text-right' : undefined}>
-        <button
-          type="button"
-          onClick={() => alternarOrdenacao(coluna)}
-          className={cn(
-            'inline-flex items-center gap-1 rounded-sm font-semibold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            ativo ? 'text-foreground' : 'text-muted-foreground',
-          )}
-        >
-          {rotulo}
-          <Icone className={cn('h-3.5 w-3.5 shrink-0', !ativo && 'opacity-50')} aria-hidden="true" />
-        </button>
-      </TableHead>
-    );
-  };
+  const { ordenados, ordem, alternar } = useOrdenacao<Servico, ColunaServico>(filtrados, valorDaColuna, { coluna: 'nome', direcao: 'asc' });
 
   const categoriasUsadas = useMemo(
     () => [...new Set([...categoriasDB.filter((c) => c.active !== false).map((c) => c.name), ...servicos.map((s) => s.categoria).filter(Boolean) as string[]])].sort(),
     [categoriasDB, servicos],
   );
 
-  const ativos = servicos.filter((s) => s.ativo);
-  const receitaRecorrenteMensal = ativos
-    .filter((s) => s.recorrente)
-    .reduce((soma, s) => {
-      if (s.recurrence_rule) return soma + Number(s.preco) * cobrancasPorMes(s.recurrence_rule);
-      const meses = { mensal: 1, trimestral: 3, semestral: 6, anual: 12 }[s.recurrence_kind as RecorrenciaTipo] ?? 0;
-      return meses ? soma + Number(s.preco) / meses : soma;
-    }, 0);
-
-  const kpis = [
-    { label: 'Serviços Ativos', value: ativos.length, icon: Wrench, color: '#8E5FCF', bg: 'var(--acao)' },
-    { label: 'Recorrentes', value: ativos.filter((s) => s.recorrente).length, icon: Repeat, color: '#0EA5E9', bg: 'var(--info)' },
-    { label: 'Tabela mensal (recorrentes)', value: formatCurrency(receitaRecorrenteMensal), icon: ShoppingCart, color: '#F59E0B', bg: 'var(--aviso)' },
-  ];
+  const filtrosAtivos = filtroCategorias.length + filtroCobranca.length + filtroSituacao.length;
+  const limparFiltros = () => { setFiltroCategorias([]); setFiltroCobranca([]); setFiltroSituacao([]); };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #FAFAFC 0%, #F0EAFA 50%, #FAFAFC 100%)', position: 'relative', overflow: 'hidden' }}>
-      <div style={{ position: 'fixed', top: '-10%', right: '-5%', width: '500px', height: '500px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(142,95,207,0.12) 0%, transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
-      <div style={{ position: 'fixed', bottom: '-10%', left: '-5%', width: '400px', height: '400px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(71,17,143,0.08) 0%, transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
-
-      <div style={{ position: 'relative', zIndex: 1 }}>
-        <div className="p-4 md:p-8 space-y-6">
-          {/* Cabeçalho */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-            <div>
-              <PageHeader title="Serviços" subtitle="Serviços avulsos e recorrentes vendidos pela loja" />
-            </div>
-            {podeGerenciar && (
-              <button
-                onClick={abrirNovo}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: '#fff', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}
-              >
-                <Plus style={{ width: '16px', height: '16px' }} />
-                Novo serviço
-              </button>
-            )}
-          </div>
-
-          {/* Filtros */}
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <div className="relative" style={{ flex: '1 1 240px', maxWidth: 360 }}>
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Buscar por ID ou nome de serviço..." value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" />
-            </div>
-            <Select value={filtroCategoria} onValueChange={setFiltroCategoria}>
-              <SelectTrigger className="w-[160px]"><SelectValue placeholder="Categoria" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Categoria</SelectItem>
-                {categoriasUsadas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={filtroRecorrencia} onValueChange={setFiltroRecorrencia}>
-              <SelectTrigger className="w-[150px]"><SelectValue placeholder="Cobrança" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Cobrança</SelectItem>
-                <SelectItem value="avulso">Avulsos</SelectItem>
-                <SelectItem value="recorrente">Recorrentes</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={filtroAtivo} onValueChange={setFiltroAtivo}>
-              <SelectTrigger className="w-[130px]"><SelectValue placeholder="Status" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Status</SelectItem>
-                <SelectItem value="ativo">Ativos</SelectItem>
-                <SelectItem value="inativo">Inativos</SelectItem>
-              </SelectContent>
-            </Select>
-            {podeGerenciar && (
-              <button onClick={() => setCategoriasOpen(true)} style={{ ...toolbarButtonStyle, marginLeft: 'auto' }}>
-                <Settings2 style={{ width: '14px', height: '14px' }} />
-                Categorias
-              </button>
-            )}
-          </div>
-
-          {/* KPIs */}
-          <motion.div className="grid gap-4 md:grid-cols-3" variants={staggerContainer} initial="initial" animate="animate">
-            {kpis.map((kpi, i) => {
-              const Icon = kpi.icon;
-              return (
-                <motion.div key={kpi.label} variants={staggerItem}>
-                  <div
-                    style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid hsl(var(--border))', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transform: 'none', transition: 'all 0.3s ease' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <Icon style={{ width: '20px', height: '20px', color: 'white' }} />
-                      </div>
-                      <div>
-                        <p style={{ fontSize: '0.75rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, margin: 0 }}>{kpi.label}</p>
-                        <p style={{ fontSize: '1.5rem', fontFamily: 'Gilroy', fontWeight: 800, color: '#1F2937', margin: 0, lineHeight: 1.2 }}>{kpi.value}</p>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-
-          {/* Lista */}
-          <div style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '20px', border: '1px solid rgba(142,95,207,0.1)', overflow: 'hidden' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(142,95,207,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem', color: '#1F2937', margin: 0 }}>Serviços</h2>
-              <Badge variant="outline">{filtrados.length} serviços</Badge>
-            </div>
-            {loading ? (
-              <div style={{ padding: '16px 24px' }}>
-                <TableSkeleton columns={podeGerenciar ? 7 : 6} rows={5} />
-              </div>
-            ) : filtrados.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Wrench style={{ width: '28px', height: '28px', color: 'white' }} />
-                </div>
-                <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>
-                  {servicos.length === 0 ? 'Nenhum serviço cadastrado' : 'Nenhum serviço encontrado'}
-                </p>
-                <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.875rem', margin: 0 }}>
-                  {servicos.length === 0 ? 'Cadastre serviços como montagem, instalação ou manutenção.' : 'Tente ajustar os filtros.'}
-                </p>
-              </div>
-            ) : (
-              // Rolagem horizontal só dentro do cartão: em 375px a página não ganha largura extra.
-              <div className="overflow-x-auto">
-                <Table className="min-w-[640px]">
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="hidden w-12 md:table-cell"><span className="sr-only">Ícone</span></TableHead>
-                      {cabecalho('codigo', 'ID')}
-                      {cabecalho('nome', 'Serviço')}
-                      {cabecalho('categoria', 'Categoria')}
-                      {cabecalho('cobranca', 'Cobrança')}
-                      {cabecalho('valor', 'Valor', 'right')}
-                      {cabecalho('status', 'Status')}
-                      {podeGerenciar && <TableHead className="text-right">Ações</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {ordenados.map((s) => {
-                      const ultimaVenda = vendidos[s.id];
-                      const sufixo = sufixoRecorrencia({ recurring: s.recorrente, recurrence_kind: s.recurrence_kind });
-                      const corCategoria = corDaCategoria(s.categoria);
-                      const IconeLinha = iconeDaCategoria(s.categoria) ?? (s.recorrente ? Repeat : Wrench);
-                      return (
-                        <TableRow key={s.id} className={cn(!s.ativo && 'opacity-60')}>
-                          <TableCell className="hidden md:table-cell">
-                            <div className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: corCategoria ? `${corCategoria}1F` : 'rgba(142,95,207,0.12)' }}>
-                              <IconeLinha className="h-4 w-4" style={{ color: corCategoria ?? '#8E5FCF' }} />
-                            </div>
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap font-mono text-xs font-semibold text-primary">{s.codigo || '—'}</TableCell>
-                          <TableCell className="min-w-[180px]">
-                            <p className="font-medium">{s.nome}</p>
-                            {s.descricao && <p className="max-w-[280px] truncate text-xs text-muted-foreground">{s.descricao}</p>}
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                              <ShoppingCart className="h-3 w-3 shrink-0" />
-                              {ultimaVenda ? `Últ. venda: ${new Date(ultimaVenda + 'T00:00:00').toLocaleDateString('pt-BR')}` : 'Sem vendas ainda'}
-                            </p>
-                          </TableCell>
-                          <TableCell>
-                            {s.categoria ? <Badge variant="outline">{s.categoria}</Badge> : <span className="text-muted-foreground">—</span>}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={cn('gap-1', s.recorrente ? 'bg-sky-500/10 border-sky-500 text-sky-600' : 'border-transparent bg-[#F2E56B] font-semibold text-[#32066D]')}>
-                              {s.recorrente ? <Repeat className="h-3 w-3" /> : <Receipt className="h-3 w-3" />}
-                              {s.recorrente ? labelRecorrencia(s.recurrence_kind) : 'Avulso'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap text-right font-bold tabular-nums text-foreground">
-                            {formatCurrency(Number(s.preco))}
-                            {sufixo && <span className="text-xs font-normal text-muted-foreground">{sufixo}</span>}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5 text-sm">
-                              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.ativo ? 'hsl(var(--success))' : 'hsl(var(--muted-foreground))' }} />
-                              {s.ativo ? 'Ativo' : 'Inativo'}
-                            </span>
-                          </TableCell>
-                          {podeGerenciar && (
-                            <TableCell className="whitespace-nowrap text-right">
-                              <div className="flex justify-end gap-1">
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => abrirEdicao(s)} title="Editar" aria-label={`Editar ${s.nome}`}>
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDuplicar(s)} title="Duplicar" aria-label={`Duplicar ${s.nome}`}>
-                                  <Copy className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setParaExcluir(s)} title="Excluir" aria-label={`Excluir ${s.nome}`}>
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </div>
+    <TelaPagina
+      titulo="Serviços"
+      subtitulo="Serviços avulsos e recorrentes vendidos pela loja"
+      acoes={podeGerenciar && (
+        <>
+          <button type="button" className="ot-btn" onClick={() => setCategoriasOpen(true)}>
+            <FolderPlus aria-hidden="true" />
+            Categorias
+          </button>
+          <button type="button" className="ot-btn ot-btn-pri" onClick={abrirNovo}>
+            <Plus aria-hidden="true" />
+            Novo serviço
+          </button>
+        </>
+      )}
+    >
+      <section className="ot-cartao" aria-label="Lista de serviços">
+        <div className="ot-barra-lista">
+          <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar por ID ou nome de serviço..." rotulo="Buscar serviço" />
+          <BotaoFiltros ativos={filtrosAtivos} onLimpar={limparFiltros}>
+            <GrupoFiltro titulo="Situação" marcados={filtroSituacao} onChange={setFiltroSituacao}
+              opcoes={[{ valor: 'ativo', rotulo: 'Ativos' }, { valor: 'inativo', rotulo: 'Inativos' }]} />
+            <GrupoFiltro titulo="Cobrança" marcados={filtroCobranca} onChange={setFiltroCobranca}
+              opcoes={[{ valor: 'avulso', rotulo: 'Avulsos' }, { valor: 'recorrente', rotulo: 'Recorrentes' }]} />
+            <GrupoFiltro titulo="Categoria" marcados={filtroCategorias} onChange={setFiltroCategorias}
+              opcoes={[{ valor: '', rotulo: 'Sem categoria' }, ...categoriasUsadas.map((c) => ({ valor: c, rotulo: c }))]} />
+          </BotaoFiltros>
+          <span className="ot-contagem">{filtrados.length} {filtrados.length === 1 ? 'serviço' : 'serviços'}</span>
         </div>
-      </div>
+        {loading ? (
+          <div className="ot-rolagem"><TableSkeleton columns={4} rows={5} /></div>
+        ) : filtrados.length === 0 ? (
+          <div className="ot-vazio">
+            <strong>{servicos.length === 0 ? 'Nenhum serviço cadastrado' : 'Nenhum serviço encontrado'}</strong>
+            {servicos.length === 0 ? 'Cadastre serviços como montagem, instalação ou manutenção.' : 'Tente ajustar a busca ou os filtros.'}
+          </div>
+        ) : (
+          <div className="ot-rolagem">
+            <table className="ot-tabela" style={{ minWidth: 560 }}>
+              <thead>
+                <tr>
+                  <Th coluna="ativo" ordem={ordem} alternar={alternar} alinhar="centro" largura={52} rotulo="ativo ou inativo" soIcone />
+                  <Th coluna="codigo" ordem={ordem} alternar={alternar} largura={80}>ID</Th>
+                  <Th coluna="nome" ordem={ordem} alternar={alternar}>Serviço</Th>
+                  <Th coluna="categoria" ordem={ordem} alternar={alternar} alinhar="dir" largura={200}>Categoria</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordenados.map((s) => {
+                  const props = podeGerenciar ? linhaClicavel(() => abrirEdicao(s), `Abrir ${s.nome}`) : {};
+                  return (
+                    <tr key={s.id} {...props}>
+                      <td className="centro"><Bolinha ativo={!!s.ativo} /></td>
+                      <td><span className="ot-codigo">{s.codigo || '—'}</span></td>
+                      <th scope="row"><span className="ot-nome">{s.nome}</span></th>
+                      <td className="dir">
+                        {s.categoria
+                          ? <span className="ot-celula">{s.categoria}</span>
+                          : <span className="ot-vazio-tr" aria-label="Sem categoria">—</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-      {/* Cadastro / edição */}
-      <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="w-[calc(100vw-1.5rem)] grid-cols-[minmax(0,1fr)] p-4 sm:w-full sm:max-w-[560px] sm:p-6 max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editando ? 'Editar Serviço' : 'Novo Serviço'}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="srv-nome">Nome do Serviço *</Label>
-                <Input id="srv-nome" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} placeholder="Ex: Montagem de berço" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="srv-codigo">Código</Label>
-                <Input id="srv-codigo" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value })} placeholder="Automático" />
+      {/* Cadastro / edição: modal largo, Ativo no cabeçalho. */}
+      <ModalCadastro
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        titulo={editando ? 'Editar serviço' : 'Cadastrar serviço'}
+        largura={1180}
+        extraTopo={<Chave checked={form.ativo} onChange={(v) => setForm({ ...form, ativo: v })}>Ativo</Chave>}
+      >
+        <form onSubmit={(e) => { e.preventDefault(); handleSalvar(); }}>
+          <div className="ot-modal-corpo">
+            <div className="ot-g2">
+              <label className="ot-campo">
+                <span>Nome do serviço <b className="ot-obrig" aria-hidden="true">*</b></span>
+                <input className="ot-in" required value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} placeholder="Ex.: Montagem de berço" />
+              </label>
+              <CampoCodigo
+                id="srv-codigo"
+                automatico={codigoAuto}
+                onAutomatico={(v) => {
+                  setCodigoAuto(v);
+                  if (v && !proximoCodigo) gerarProximoCodigo().then(setProximoCodigo).catch(() => undefined);
+                }}
+                valor={form.codigo}
+                onChange={(v) => setForm({ ...form, codigo: v })}
+                proximo={proximoCodigo || 'Gerado ao salvar'}
+              />
+            </div>
+            <div className="ot-g2" style={{ alignItems: 'start' }}>
+              <label className="ot-campo">
+                <span>Descrição</span>
+                <input className="ot-in" value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="O que está incluído no serviço" />
+              </label>
+              <div className="ot-campo">
+                <label htmlFor="srv-categoria" className="ot-rotulo">Categoria</label>
+                <SelectNativo id="srv-categoria" value={form.categoria} onChange={(v) => setForm({ ...form, categoria: v })}>
+                  <option value="">Sem categoria</option>
+                  {categoriasUsadas.map((c) => <option key={c} value={c}>{c}</option>)}
+                </SelectNativo>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="srv-descricao">Descrição</Label>
-              <Textarea id="srv-descricao" rows={2} value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="O que está incluído no serviço" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="srv-preco">Preço *</Label>
-              <Input id="srv-preco" type="number" inputMode="decimal" min={0} step="0.01" value={form.preco || ''} onChange={(e) => setForm({ ...form, preco: parseFloat(e.target.value) || 0 })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Categoria</Label>
-              <div className="flex flex-wrap gap-2">
-              <div className="min-w-[12rem] flex-1">
-              <Select value={form.categoria || 'nenhuma'} onValueChange={(v) => setForm({ ...form, categoria: v === 'nenhuma' ? '' : v })}>
-                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="nenhuma">Sem categoria</SelectItem>
-                  {categoriasUsadas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                </SelectContent>
-              </Select>
+          </div>
+
+          <Abas rotulo="Mais informações do serviço" abas={[{ id: 'preco', rotulo: 'Preço e cobrança' }]} atual="preco" onChange={() => undefined} />
+          <div role="tabpanel" className="ot-painel-aba" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div className="ot-g-auto topo">
+              <div className="ot-campo">
+                <label htmlFor="srv-preco" className="ot-rotulo">Preço <b className="ot-obrig" aria-hidden="true">*</b></label>
+                <CampoReais id="srv-preco" valor={form.preco} onChange={(v) => setForm({ ...form, preco: v })} rotulo="Preço em reais" />
+                <p className="ot-dica">Tarifa fixa. Os itens abaixo somam a ela.</p>
               </div>
-              {podeGerenciar && companyId && (
-                <Button type="button" variant="outline" className="gap-2" onClick={() => { setCategoriaDoForm(true); setCategoriasOpen(true); }}>
-                  <Plus className="h-4 w-4" />
-                  Nova categoria
-                </Button>
+              <div className="ot-campo">
+                <Chave
+                  checked={form.recorrente}
+                  onChange={(v) => setForm({ ...form, recorrente: v, recurrence_kind: v ? form.recurrence_kind || 'mensal' : '' })}
+                >
+                  Serviço recorrente
+                </Chave>
+                <p className="ot-dica">Ao vender, o sistema gera uma conta a receber por cobrança.</p>
+              </div>
+              {form.recorrente && (
+                <div className="ot-campo">
+                  <label htmlFor="srv-periodo" className="ot-rotulo">Periodicidade <b className="ot-obrig" aria-hidden="true">*</b></label>
+                  <SelectNativo
+                    id="srv-periodo"
+                    value={form.recurrence_kind}
+                    onChange={(v) => setForm({
+                      ...form,
+                      recurrence_kind: v as FormServico['recurrence_kind'],
+                      recurrence_rule: v === 'personalizado' ? form.recurrence_rule ?? regraDoTipo(form.recurrence_kind, 12) : form.recurrence_rule,
+                    })}
+                  >
+                    {RECORRENCIA_OPCOES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    <option value="personalizado">Personalizada…</option>
+                  </SelectNativo>
+                  <p className="ot-dica">O preço vale para cada cobrança.</p>
+                </div>
               )}
-              </div>
             </div>
-
-            <div className="rounded-lg border p-3 sm:p-4">
-              <p className="text-xs text-muted-foreground mb-3">O preço acima é a tarifa fixa. Os itens abaixo somam a ela.</p>
+            {form.recorrente && form.recurrence_kind === 'personalizado' && form.recurrence_rule && (
+              <RecorrenciaEditor value={form.recurrence_rule} onChange={(regra) => setForm({ ...form, recurrence_rule: regra })} />
+            )}
+            <div className="ot-secao">
+              <p className="ot-secao-titulo">Itens e subserviços</p>
               {opcoesSalvas ? (
                 <EditorOpcoes opcoes={opcoes} onChange={setOpcoes} />
               ) : (
-                <p className="text-sm text-muted-foreground">Carregando tarifas...</p>
+                <p className="ot-dica">Carregando tarifas...</p>
               )}
-            </div>
-
-            <div className="rounded-lg border p-4 space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <Label htmlFor="srv-recorrente">Serviço recorrente</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Ao vender, o sistema gera uma conta a receber por cobrança.
-                  </p>
-                </div>
-                <Switch
-                  id="srv-recorrente"
-                  checked={form.recorrente}
-                  onCheckedChange={(v) => setForm({ ...form, recorrente: v, recurrence_kind: v ? form.recurrence_kind || 'mensal' : '' })}
-                />
-              </div>
-              {form.recorrente && (
-                <div className="space-y-2">
-                  <Label>Periodicidade *</Label>
-                  <Select value={form.recurrence_kind} onValueChange={(v) => setForm({
-                    ...form,
-                    recurrence_kind: v as FormServico['recurrence_kind'],
-                    recurrence_rule: v === 'personalizado' ? form.recurrence_rule ?? regraDoTipo(form.recurrence_kind, 12) : form.recurrence_rule,
-                  })}>
-                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent>
-                      {RECORRENCIA_OPCOES.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                      <SelectItem value="personalizado">Personalizada…</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {form.recurrence_kind === 'personalizado' && form.recurrence_rule && (
-                    <RecorrenciaEditor value={form.recurrence_rule} onChange={(regra) => setForm({ ...form, recurrence_rule: regra })} />
-                  )}
-                  <p className="text-xs text-muted-foreground">O preço informado vale para cada cobrança.</p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Switch id="srv-ativo" checked={form.ativo} onCheckedChange={(v) => setForm({ ...form, ativo: v })} />
-              <Label htmlFor="srv-ativo">Serviço ativo</Label>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setFormOpen(false)}>Cancelar</Button>
-              <Button onClick={() => handleSalvar()} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+
+          <footer className="ot-modal-rodape">
+            <div>
+              {editando && podeGerenciar && (
+                <>
+                  <button type="button" className="ot-btn ot-btn-fantasma" onClick={() => { setFormOpen(false); handleDuplicar(editando); }}>
+                    <Copy aria-hidden="true" /> Duplicar
+                  </button>
+                  <button type="button" className="ot-btn ot-btn-fantasma ot-txt-vermelho" onClick={() => { setFormOpen(false); setParaExcluir(editando); }}>
+                    <Trash2 aria-hidden="true" /> Excluir
+                  </button>
+                </>
+              )}
+            </div>
+            <div>
+              <button type="button" className="ot-btn" onClick={() => setFormOpen(false)}>Cancelar</button>
+              <button type="submit" className="ot-btn ot-btn-pri" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button>
+            </div>
+          </footer>
+        </form>
+      </ModalCadastro>
 
       {companyId && (
         <GerenciarCategoriasDialog
           open={categoriasOpen}
-          onOpenChange={(aberto) => {
-            setCategoriasOpen(aberto);
-            if (!aberto) setCategoriaDoForm(false);
-          }}
-          iniciarAdicionando={categoriaDoForm}
-          onCriada={(nome) => {
-            if (!categoriaDoForm) return;
-            setForm((atual) => ({ ...atual, categoria: nome }));
-            setCategoriaDoForm(false);
-            setCategoriasOpen(false);
-          }}
+          onOpenChange={setCategoriasOpen}
           companyId={companyId}
           tipo="servico"
           onCategoriasChange={() => { fetchCategorias(); fetchServicos(); }}
         />
       )}
 
-      {/* Exclusão: serviço já vendido não é excluído, para não deixar vendas sem item. */}
       <AlertDialog open={!!nomeRepetido} onOpenChange={(open) => !open && setNomeRepetido(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -793,6 +588,7 @@ const Servicos = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Exclusão: serviço já vendido não é excluído, para não deixar vendas sem item. */}
       <AlertDialog open={!!paraExcluir} onOpenChange={(open) => !open && setParaExcluir(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -821,7 +617,7 @@ const Servicos = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </TelaPagina>
   );
 };
 

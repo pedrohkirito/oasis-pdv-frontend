@@ -1,25 +1,21 @@
-import { PageHeader } from '@/components/layout/PageHeader';
 import { resumoOpcoes, type RetratoServico } from '@/lib/servicos'
-import React, { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useOrcamentos } from '@/hooks/useOrcamentos'
 import { api } from '@/lib/api'
 import { buscarVariacoes, rotuloVariacao } from '@/components/vendas/SeletorVariacao'
 import { itensSemVariacao, sugerirVariacao } from '@/lib/variacaoOrcamento'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { NovoOrcamentoDialog } from './NovoOrcamentoDialog'
 import { PDFOrcamento } from './PDFOrcamento'
 import { useUserRole } from '@/hooks/useUserRole'
 import { useToast } from '@/hooks/use-toast'
 import {
-  Plus, Search, MoreHorizontal, Eye, FileText, Send, CheckCircle2,
-  XCircle, ShoppingCart, Trash2, DollarSign, TrendingUp, ScrollText, CheckCircle,
+  Plus, FileText, Send, CheckCircle2, XCircle, ShoppingCart, Trash2, List, Columns3, AlertTriangle, Clock,
 } from 'lucide-react'
-import { format, isPast, parseISO, startOfMonth, endOfMonth, differenceInDays } from 'date-fns'
+import { format, isPast, parseISO, differenceInDays, differenceInCalendarDays, endOfDay } from 'date-fns'
+import { cn } from '@/lib/utils'
+import { BotaoFiltros, CampoBusca, FaixaAviso, GrupoFiltro, TelaPagina, Th, linhaClicavel, useOrdenacao } from '@/components/telas/Tela'
 import { ptBR } from 'date-fns/locale'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -72,11 +68,10 @@ const STATUS_CONFIG: Record<StatusOrcamento, { label: string; cor: string; bg: s
   enviado:    { label: 'Enviado',    cor: '#3B82F6', bg: 'rgba(59,130,246,0.1)'  },
   aprovado:   { label: 'Aprovado',   cor: '#10B981', bg: 'rgba(16,185,129,0.1)'  },
   recusado:   { label: 'Recusado',   cor: '#EF4444', bg: 'rgba(239,68,68,0.1)'   },
-  expirado:   { label: 'Expirado',   cor: '#F59E0B', bg: 'rgba(245,158,11,0.1)'  },
+  expirado:   { label: 'Vencido',    cor: '#F59E0B', bg: 'rgba(245,158,11,0.1)'  },
   convertido: { label: 'Convertido', cor: '#8E5FCF', bg: 'rgba(142,95,207,0.1)'  },
 }
 
-const TODOS_STATUS: StatusOrcamento[] = ['rascunho', 'enviado', 'aprovado', 'recusado', 'expirado', 'convertido']
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -91,6 +86,19 @@ const getValidadeColor = (val: string | undefined, status: StatusOrcamento): str
   if (differenceInDays(date, new Date()) <= 7) return '#F59E0B'
   return '#10B981'
 }
+
+// ─── Situação com bolinha (lista e kanban) ─────────────────────────────────────
+
+const COR_SITUACAO: Record<StatusOrcamento, string> = {
+  rascunho: 'var(--ot-cinza)', enviado: 'var(--ot-azul)', aprovado: 'var(--ot-verde)',
+  convertido: 'var(--roxo-300)', recusado: 'var(--ot-vermelho)', expirado: 'var(--ot-sol)',
+}
+
+const SituacaoOrc = ({ status }: { status: StatusOrcamento }) => (
+  <span className="ot-situacao" style={{ ['--d' as string]: COR_SITUACAO[status] ?? COR_SITUACAO.rascunho }}>
+    {(STATUS_CONFIG[status] ?? STATUS_CONFIG.rascunho).label}
+  </span>
+)
 
 // ─── BadgeStatus ──────────────────────────────────────────────────────────────
 
@@ -109,195 +117,6 @@ const BadgeStatus = ({ status }: { status: StatusOrcamento }) => {
   )
 }
 
-// ─── BtnMini ─────────────────────────────────────────────────────────────────
-
-function BtnMini({ label, bg, color, border, hoverBg, hoverColor, onClick }: {
-  label: string; bg: string; color: string; border: string
-  hoverBg: string; hoverColor: string; onClick: () => void
-}) {
-  const [hov, setHov] = useState(false)
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        background: hov ? hoverBg : bg,
-        color: hov ? hoverColor : color,
-        border, borderRadius: 8, padding: '6px 12px',
-        fontSize: '0.75rem', fontFamily: 'Gilroy', fontWeight: 600,
-        cursor: 'pointer', transition: 'all 0.2s ease',
-      }}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-    >
-      {label}
-    </button>
-  )
-}
-
-// ─── OrcamentoCard ────────────────────────────────────────────────────────────
-
-function OrcamentoCard({ o, podeEditar, podeConverter, podeExcluir, onDetalhes, onPDF, onAprovar, onAtualizarStatus, onExcluir }: {
-  o: Orcamento
-  podeEditar: boolean
-  podeConverter: boolean
-  podeExcluir: boolean
-  onDetalhes: () => void
-  onPDF: () => void
-  onAprovar: () => void
-  onAtualizarStatus: (id: string, status: string) => void
-  onExcluir: () => void
-}) {
-  const [hover, setHover] = useState(false)
-  const qtdItens = o.orcamento_itens?.length ?? 0
-  const validadeColor = getValidadeColor(o.validade, o.status)
-
-  return (
-    <div
-      style={{
-        background: 'rgba(255,255,255,0.7)',
-        backdropFilter: 'blur(20px)',
-        border: '1px solid rgba(142,95,207,0.12)',
-        borderRadius: 20,
-        overflow: 'hidden',
-        transform: hover ? 'translateY(-4px)' : 'translateY(0)',
-        boxShadow: hover
-          ? '0 16px 48px rgba(71,17,143,0.12)'
-          : '0 2px 8px rgba(71,17,143,0.04)',
-        transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
-      }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-
-      {/* Corpo */}
-      <div style={{ padding: '20px 20px 12px' }}>
-        {/* Linha 1: numero + badge */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <span style={{ fontSize: 11, color: '#9CA3AF', fontFamily: 'Gilroy', fontWeight: 600, letterSpacing: '0.05em' }}>
-            {o.numero}
-          </span>
-          <BadgeStatus status={o.status} />
-        </div>
-
-        {/* Nome cliente */}
-        <p style={{ fontWeight: 700, fontSize: '1rem', fontFamily: 'Gilroy', color: '#1F2937', margin: '0 0 4px' }}>
-          {o.customer_name || 'Sem cliente'}
-        </p>
-
-        {/* Email/telefone */}
-        <p style={{ fontSize: '0.8rem', color: '#6B7280', fontFamily: 'Gilroy', margin: 0 }}>
-          {o.customer_email || o.customer_phone || `Criado em ${fmtData(o.created_at)}`}
-        </p>
-
-        {/* Divisória */}
-        <div style={{ borderBottom: '1px solid rgba(142,95,207,0.08)', margin: '12px 0' }} />
-
-        {/* Grid 3 colunas */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-          <div>
-            <p style={{ fontSize: '0.7rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: '0 0 2px' }}>Itens</p>
-            <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#8E5FCF', fontFamily: 'Gilroy', margin: 0 }}>
-              {qtdItens} {qtdItens === 1 ? 'item' : 'itens'}
-            </p>
-          </div>
-          <div>
-            <p style={{ fontSize: '0.7rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: '0 0 2px' }}>Total</p>
-            <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#8E5FCF', fontFamily: 'Gilroy', margin: 0 }}>
-              {fmtBRL(o.total)}
-            </p>
-          </div>
-          <div>
-            <p style={{ fontSize: '0.7rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: '0 0 2px' }}>Válido até</p>
-            <p style={{ fontSize: '0.85rem', fontWeight: 700, color: validadeColor, fontFamily: 'Gilroy', margin: 0 }}>
-              {o.validade ? fmtData(o.validade) : '—'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Rodapé */}
-      <div style={{
-        borderTop: '1px solid rgba(142,95,207,0.08)',
-        padding: '12px 20px',
-        display: 'flex', gap: 8, flexWrap: 'wrap' as const, alignItems: 'center',
-      }}>
-        <BtnMini
-          label="Ver detalhes"
-          bg="rgba(142,95,207,0.08)" color="#8E5FCF"
-          border="1px solid rgba(142,95,207,0.2)"
-          hoverBg="#8E5FCF" hoverColor="white"
-          onClick={onDetalhes}
-        />
-        <BtnMini
-          label="Gerar PDF"
-          bg="rgba(107,114,128,0.07)" color="#6B7280"
-          border="1px solid rgba(107,114,128,0.15)"
-          hoverBg="#6B7280" hoverColor="white"
-          onClick={onPDF}
-        />
-        {podeConverter && o.status === 'enviado' && (
-          <BtnMini
-            label="Aprovar"
-            bg="rgba(16,185,129,0.1)" color="#10B981"
-            border="1px solid rgba(16,185,129,0.2)"
-            hoverBg="#10B981" hoverColor="white"
-            onClick={onAprovar}
-          />
-        )}
-        <div style={{ marginLeft: 'auto' }}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                style={{
-                  background: 'transparent', border: 'none', cursor: 'pointer',
-                  color: '#9CA3AF', padding: '4px 6px', borderRadius: 6,
-                  display: 'flex', alignItems: 'center',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.color = '#8E5FCF' }}
-                onMouseLeave={e => { e.currentTarget.style.color = '#9CA3AF' }}
-              >
-                <MoreHorizontal size={16} />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={onDetalhes}>
-                <Eye className="h-4 w-4 mr-2" /> Ver detalhes
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onPDF}>
-                <FileText className="h-4 w-4 mr-2" /> Gerar PDF
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {podeEditar && o.status === 'rascunho' && (
-                <DropdownMenuItem onClick={() => onAtualizarStatus(o.id, 'enviado')}>
-                  <Send className="h-4 w-4 mr-2" /> Marcar como Enviado
-                </DropdownMenuItem>
-              )}
-              {podeConverter && (o.status === 'enviado' || o.status === 'rascunho') && (
-                <DropdownMenuItem onClick={onAprovar} className="text-emerald-600">
-                  <CheckCircle2 className="h-4 w-4 mr-2" /> Aprovar → Converter
-                </DropdownMenuItem>
-              )}
-              {podeEditar && (o.status === 'enviado' || o.status === 'rascunho') && (
-                <DropdownMenuItem onClick={() => onAtualizarStatus(o.id, 'recusado')} className="text-red-500">
-                  <XCircle className="h-4 w-4 mr-2" /> Recusar
-                </DropdownMenuItem>
-              )}
-              {podeExcluir && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={onExcluir} className="text-destructive">
-                    <Trash2 className="h-4 w-4 mr-2" /> Excluir
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function OrcamentosPanel() {
@@ -308,7 +127,9 @@ export function OrcamentosPanel() {
   const podeConverter = pode('orcamentos', 'edit') && pode('vendas', 'create')
 
   const [novoOpen,        setNovoOpen]        = useState(false)
-  const [filtroStatus,    setFiltroStatus]    = useState<StatusOrcamento | 'todos'>('todos')
+  const [filtroSituacao,  setFiltroSituacao]  = useState<(StatusOrcamento | 'vencido')[]>([])
+  const [filtroClientes,  setFiltroClientes]  = useState<string[]>([])
+  const [visao,           setVisao]           = useState<'lista' | 'kanban'>('lista')
   const [busca,           setBusca]           = useState('')
   const [dataInicio,      setDataInicio]      = useState('')
   const [dataFim,         setDataFim]         = useState('')
@@ -350,39 +171,6 @@ export function OrcamentosPanel() {
   }, [aprovarOrc])
 
   const podeConfirmar = !convertendo && pendencias !== null && pendencias.every(p => escolhas[p.item.id])
-
-  const [hovNovo, setHovNovo] = useState(false)
-
-  // ── Filtros ──────────────────────────────────────────────────────────────
-
-  const lista = useMemo(() => {
-    const orcs = orcamentos as Orcamento[]
-    return orcs.filter(o => {
-      if (filtroStatus !== 'todos' && o.status !== filtroStatus) return false
-      if (busca) {
-        const q = busca.toLowerCase()
-        if (!o.customer_name?.toLowerCase().includes(q) && !o.numero?.toLowerCase().includes(q)) return false
-      }
-      if (dataInicio && o.created_at < new Date(dataInicio).toISOString()) return false
-      if (dataFim    && o.created_at > new Date(dataFim + 'T23:59:59').toISOString()) return false
-      return true
-    })
-  }, [orcamentos, filtroStatus, busca, dataInicio, dataFim])
-
-  // ── Resumo ───────────────────────────────────────────────────────────────
-
-  const resumo = useMemo(() => {
-    const orcs = orcamentos as Orcamento[]
-    const ativos   = orcs.filter(o => o.status === 'rascunho' || o.status === 'enviado')
-    const aprovMes = (() => {
-      const ini = startOfMonth(new Date()).toISOString()
-      const fim = endOfMonth(new Date()).toISOString()
-      return orcs.filter(o => o.status === 'aprovado' && o.created_at >= ini && o.created_at <= fim)
-    })()
-    const totalAtivos = ativos.reduce((acc, o) => acc + (o.total ?? 0), 0)
-    const taxa = orcs.length > 0 ? (orcs.filter(o => o.status === 'aprovado' || o.status === 'convertido').length / orcs.length) * 100 : 0
-    return { ativos: ativos.length, totalAtivos, aprovMes: aprovMes.length, taxa }
-  }, [orcamentos])
 
   // ── Ações ────────────────────────────────────────────────────────────────
 
@@ -427,250 +215,199 @@ export function OrcamentosPanel() {
     toast({ title: 'Orçamento excluído' })
   }
 
-  // ── KPI cards config ─────────────────────────────────────────────────────
+  // ── Situação mostrada: rascunho ou enviado com a validade passada conta como vencido ──
 
-  const kpiCards = [
-    {
-      label: 'Orçamentos Ativos',
-      value: String(resumo.ativos),
-      sub: 'Rascunho + Enviado',
-      Icon: FileText,
-      iconBg: 'rgba(142,95,207,0.12)',
-      iconColor: '#8E5FCF',
-      valueColor: '#1F2937',
-    },
-    {
-      label: 'Valor em Aberto',
-      value: fmtBRL(resumo.totalAtivos),
-      sub: 'Orçamentos ativos',
-      Icon: DollarSign,
-      iconBg: 'rgba(59,130,246,0.12)',
-      iconColor: '#3B82F6',
-      valueColor: '#3B82F6',
-    },
-    {
-      label: 'Aprovados este mês',
-      value: String(resumo.aprovMes),
-      sub: format(new Date(), 'MMMM/yyyy', { locale: ptBR }),
-      Icon: CheckCircle,
-      iconBg: 'rgba(16,185,129,0.12)',
-      iconColor: '#10B981',
-      valueColor: '#10B981',
-    },
-    {
-      label: 'Taxa de Conversão',
-      value: `${resumo.taxa.toFixed(1)}%`,
-      sub: 'Aprovados / Total',
-      Icon: TrendingUp,
-      iconBg: 'rgba(245,158,11,0.12)',
-      iconColor: '#F59E0B',
-      valueColor: '#F59E0B',
-    },
-  ]
+  const vencido = (o: Orcamento) =>
+    (o.status === 'rascunho' || o.status === 'enviado') && !!o.validade && isPast(endOfDay(parseISO(o.validade)))
+  const diasVencido = (o: Orcamento) => (o.validade ? differenceInCalendarDays(new Date(), parseISO(o.validade)) : 0)
 
-  // ── Input focus helpers ───────────────────────────────────────────────────
+  // ── Filtros ──────────────────────────────────────────────────────────────
 
-  const onFocusInput = (e: React.FocusEvent<HTMLInputElement>) => {
-    e.currentTarget.style.border = '1px solid #8E5FCF'
-    e.currentTarget.style.boxShadow = '0 0 0 3px rgba(142,95,207,0.15)'
-  }
-  const onBlurInput = (e: React.FocusEvent<HTMLInputElement>) => {
-    e.currentTarget.style.border = '1px solid rgba(142,95,207,0.2)'
-    e.currentTarget.style.boxShadow = 'none'
-  }
+  const clientes = useMemo(
+    () => [...new Set((orcamentos as Orcamento[]).map(o => o.customer_name).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [orcamentos],
+  )
 
-  const inputStyle: React.CSSProperties = {
-    background: 'rgba(255,255,255,0.8)',
-    border: '1px solid rgba(142,95,207,0.2)',
-    borderRadius: 12, padding: '10px 14px',
-    fontFamily: 'Gilroy', fontSize: '0.82rem', color: '#1F2937',
-    outline: 'none', transition: 'all 0.2s ease',
-  }
+  const lista = useMemo(() => {
+    const q = busca.trim().toLowerCase()
+    return (orcamentos as Orcamento[]).filter(o => {
+      if (filtroSituacao.length) {
+        const casa = filtroSituacao.some(f => (f === 'vencido' ? vencido(o) || o.status === 'expirado' : o.status === f))
+        if (!casa) return false
+      }
+      if (filtroClientes.length && !filtroClientes.includes(o.customer_name || '')) return false
+      if (q && !o.customer_name?.toLowerCase().includes(q) && !o.numero?.toLowerCase().includes(q)) return false
+      if (dataInicio && o.created_at < new Date(dataInicio).toISOString()) return false
+      if (dataFim    && o.created_at > new Date(dataFim + 'T23:59:59').toISOString()) return false
+      return true
+    })
+    // vencido depende só da data de hoje.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orcamentos, filtroSituacao, filtroClientes, busca, dataInicio, dataFim])
+
+  type ColunaOrc = 'situacao' | 'numero' | 'cliente' | 'validade' | 'total'
+  const ordemSituacao: Record<StatusOrcamento, number> = { rascunho: 0, enviado: 1, aprovado: 2, convertido: 3, recusado: 4, expirado: 5 }
+  const { ordenados, ordem, alternar } = useOrdenacao<Orcamento, ColunaOrc>(lista, (o, c) => {
+    switch (c) {
+      case 'situacao': return ordemSituacao[o.status] ?? 9
+      case 'numero': return o.numero
+      case 'cliente': return o.customer_name
+      // Vencidos primeiro; os demais pela data.
+      case 'validade': return o.validade ? `${vencido(o) ? 0 : 1}${o.validade}` : null
+      case 'total': return Number(o.total)
+    }
+  }, { coluna: 'validade', direcao: 'asc' })
+
+  const vencidos = (orcamentos as Orcamento[]).filter(vencido)
+  const somaVencidos = vencidos.reduce((acc, o) => acc + Number(o.total ?? 0), 0)
+  const avisoAtivo = filtroSituacao.length === 1 && filtroSituacao[0] === 'vencido'
+
+  const filtrosAtivos = filtroSituacao.length + filtroClientes.length + (dataInicio ? 1 : 0) + (dataFim ? 1 : 0)
+  const limparFiltros = () => { setFiltroSituacao([]); setFiltroClientes([]); setDataInicio(''); setDataFim('') }
+
+  const COLUNAS_KANBAN: StatusOrcamento[] = ['rascunho', 'enviado', 'aprovado', 'convertido', 'recusado',
+    ...((orcamentos as Orcamento[]).some(o => o.status === 'expirado') ? ['expirado' as const] : [])]
+
+  const corValidade = (o: Orcamento) =>
+    vencido(o) ? 'ot-txt-sol' : ['aprovado', 'convertido', 'recusado', 'expirado'].includes(o.status) ? 'ot-mudo' : undefined
 
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ padding: '32px' }}>
-
-      {/* ── Header ────────────────────────────────────────────────────── */}
-      <div style={{
-        marginBottom: 28, display: 'flex',
-        justifyContent: 'space-between', alignItems: 'flex-end',
-        flexWrap: 'wrap', gap: 16,
-      }}>
-        <div>
-          <PageHeader title="Orçamentos" subtitle="Propostas comerciais e conversão em vendas" />
-        </div>
-        {pode('orcamentos', 'create') && (
-          <button
-            onClick={() => setNovoOpen(true)}
-            style={{
-              background: 'var(--acao)',
-              color: 'white', borderRadius: 12, padding: '10px 20px',
-              border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
-              fontSize: '0.9rem', cursor: 'pointer',
-              boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-              transform: hovNovo ? 'translateY(-2px)' : 'translateY(0)',
-              transition: 'all 0.2s ease',
-              display: 'flex', alignItems: 'center', gap: 8,
-            }}
-            onMouseEnter={() => setHovNovo(true)}
-            onMouseLeave={() => setHovNovo(false)}
-          >
-            <Plus size={16} /> Novo Orçamento
-          </button>
-        )}
-      </div>
-
-      {/* ── KPI Cards ─────────────────────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 16, marginBottom: 24 }}>
-        {kpiCards.map((card, idx) => (
-          <div
-            key={idx}
-            style={{
-              background: 'rgba(255,255,255,0.7)',
-              backdropFilter: 'blur(20px)',
-              border: '1px solid rgba(142,95,207,0.12)',
-              borderRadius: 20, padding: 24,
-              boxShadow: '0 2px 8px rgba(71,17,143,0.04)',
-              transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
-              cursor: 'default',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-              <p style={{ fontSize: '0.8rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, margin: 0 }}>
-                {card.label}
-              </p>
-              <div style={{
-                width: 40, height: 40, borderRadius: '50%',
-                background: card.iconBg, flexShrink: 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <card.Icon size={18} color={card.iconColor} />
-              </div>
-            </div>
-            <p style={{ fontSize: '1.75rem', fontWeight: 700, fontFamily: 'Gilroy', color: card.valueColor, margin: '0 0 4px' }}>
-              {card.value}
-            </p>
-            <p style={{ fontSize: '0.75rem', color: '#9CA3AF', fontFamily: 'Gilroy', margin: 0 }}>
-              {card.sub}
-            </p>
+    <TelaPagina
+      titulo="Orçamentos"
+      subtitulo="Propostas para seus clientes e quantas viraram venda"
+      acoes={
+        <>
+          <div role="group" aria-label="Visualização" className="ot-seg">
+            <button type="button" aria-pressed={visao === 'lista'} onClick={() => setVisao('lista')}><List aria-hidden="true" />Lista</button>
+            <button type="button" aria-pressed={visao === 'kanban'} onClick={() => setVisao('kanban')}><Columns3 aria-hidden="true" />Kanban</button>
           </div>
-        ))}
-      </div>
-
-      {/* ── Filtros ───────────────────────────────────────────────────── */}
-      <div style={{
-        background: 'rgba(255,255,255,0.7)',
-        backdropFilter: 'blur(20px)',
-        border: '1px solid rgba(142,95,207,0.12)',
-        borderRadius: 16, padding: '16px 20px',
-        marginBottom: 20,
-        display: 'flex', gap: 12, flexWrap: 'wrap' as const, alignItems: 'center',
-      }}>
-        {/* Pills de status */}
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' as const }}>
-          {(['todos', ...TODOS_STATUS] as const).map(s => {
-            const active = filtroStatus === s
-            return (
-              <button
-                key={s}
-                onClick={() => setFiltroStatus(s)}
-                style={{
-                  background: active ? 'var(--acao)' : 'transparent',
-                  color: active ? 'white' : '#6B7280',
-                  border: active ? 'none' : '1px solid rgba(142,95,207,0.2)',
-                  borderRadius: 20, padding: '6px 16px',
-                  fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem',
-                  cursor: 'pointer', transition: 'all 0.2s ease',
-                  boxShadow: active ? '0 4px 12px rgba(142,95,207,0.3)' : 'none',
-                }}
-              >
-                {s === 'todos' ? 'Todos' : STATUS_CONFIG[s].label}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Busca */}
-        <div style={{ position: 'relative' }}>
-          <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF', pointerEvents: 'none' }} />
-          <input
-            value={busca}
-            onChange={e => setBusca(e.target.value)}
-            placeholder="Buscar cliente ou nº…"
-            style={{ ...inputStyle, paddingLeft: 36, width: 210 }}
-            onFocus={onFocusInput}
-            onBlur={onBlurInput}
-          />
-        </div>
-
-        {/* Date pickers */}
-        <input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)}
-          style={inputStyle} onFocus={onFocusInput} onBlur={onBlurInput} />
-        <span style={{ fontSize: '0.8rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>até</span>
-        <input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)}
-          style={inputStyle} onFocus={onFocusInput} onBlur={onBlurInput} />
-
-        <span style={{ marginLeft: 'auto', fontSize: '0.8rem', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
-          {lista.length} orçamento{lista.length !== 1 ? 's' : ''}
-        </span>
-      </div>
-
-      {/* ── Lista ─────────────────────────────────────────────────────── */}
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '64px 0', color: '#9CA3AF', fontFamily: 'Gilroy' }}>
-          Carregando…
-        </div>
-      ) : lista.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '80px 0' }}>
-          <div style={{
-            width: 80, height: 80, borderRadius: 24, margin: '0 auto 20px',
-            background: 'linear-gradient(135deg, rgba(142,95,207,0.15), rgba(71,17,143,0.08))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <ScrollText size={36} color="#8E5FCF" />
-          </div>
-          <p style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1.1rem', color: '#1F2937', margin: '0 0 8px' }}>
-            Nenhum orçamento criado
-          </p>
-          <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.9rem', margin: '0 0 24px' }}>
-            Crie propostas comerciais e converta em vendas
-          </p>
           {pode('orcamentos', 'create') && (
-            <button
-              onClick={() => setNovoOpen(true)}
-              style={{
-                background: 'var(--acao)',
-                color: 'white', borderRadius: 12, padding: '12px 24px',
-                border: 'none', fontFamily: 'Gilroy', fontWeight: 600,
-                fontSize: '0.9rem', cursor: 'pointer',
-                boxShadow: '0 4px 15px rgba(142,95,207,0.35)',
-                display: 'inline-flex', alignItems: 'center', gap: 8,
-              }}
-            >
-              <Plus size={16} /> Criar primeiro orçamento
+            <button type="button" className="ot-btn ot-btn-pri" onClick={() => setNovoOpen(true)}>
+              <Plus aria-hidden="true" /> Novo orçamento
             </button>
           )}
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 }}>
-          {lista.map(o => (
-            <OrcamentoCard
-              key={o.id}
-              o={o}
-              podeEditar={pode('orcamentos', 'edit')}
-              podeConverter={podeConverter}
-              podeExcluir={pode('orcamentos', 'delete')}
-              onDetalhes={() => setDetalhesOrc(o)}
-              onPDF={() => setPdfOrc(o)}
-              onAprovar={() => setAprovarOrc(o)}
-              onAtualizarStatus={atualizarStatus}
-              onExcluir={() => handleExcluir(o)}
-            />
-          ))}
-        </div>
+        </>
+      }
+    >
+      {!loading && vencidos.length > 0 && (
+        <FaixaAviso
+          tom="sol"
+          icone={AlertTriangle}
+          ativo={avisoAtivo}
+          onClick={() => setFiltroSituacao(avisoAtivo ? [] : ['vencido'])}
+          rotulo="Filtrar a lista: orçamentos vencidos sem resposta"
+        >
+          <b>{vencidos.length} {vencidos.length === 1 ? 'orçamento vencido' : 'orçamentos vencidos'} sem resposta</b>, somando {fmtBRL(somaVencidos)}
+        </FaixaAviso>
       )}
+
+      <section className="ot-cartao" aria-label="Lista de orçamentos">
+        <div className="ot-barra-lista">
+          <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar por número ou cliente..." rotulo="Buscar orçamento" />
+          <BotaoFiltros ativos={filtrosAtivos} onLimpar={limparFiltros}>
+            <GrupoFiltro titulo="Situação" marcados={filtroSituacao} onChange={setFiltroSituacao}
+              opcoes={[
+                { valor: 'rascunho', rotulo: 'Rascunho' }, { valor: 'enviado', rotulo: 'Enviado' },
+                { valor: 'aprovado', rotulo: 'Aprovado' }, { valor: 'convertido', rotulo: 'Convertido' },
+                { valor: 'recusado', rotulo: 'Recusado' }, { valor: 'vencido', rotulo: 'Vencido' },
+              ]} />
+            <fieldset>
+              <legend>Período de criação</legend>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input type="date" className="ot-in sm" aria-label="Criados a partir de" value={dataInicio} onChange={e => setDataInicio(e.target.value)} />
+                <span className="ot-mudo" style={{ fontSize: 13 }}>até</span>
+                <input type="date" className="ot-in sm" aria-label="Criados até" value={dataFim} onChange={e => setDataFim(e.target.value)} />
+              </div>
+            </fieldset>
+            <GrupoFiltro titulo="Cliente" marcados={filtroClientes} onChange={setFiltroClientes}
+              opcoes={clientes.map(c => ({ valor: c, rotulo: c }))} />
+          </BotaoFiltros>
+          <span className="ot-contagem">{lista.length} {lista.length === 1 ? 'orçamento' : 'orçamentos'}</span>
+        </div>
+
+        {loading ? (
+          <div className="ot-vazio">Carregando…</div>
+        ) : lista.length === 0 ? (
+          <div className="ot-vazio">
+            <strong>{orcamentos.length === 0 ? 'Nenhum orçamento criado' : 'Nenhum orçamento encontrado'}</strong>
+            {orcamentos.length === 0 ? 'Crie propostas para seus clientes e converta em vendas.' : 'Tente ajustar a busca ou os filtros.'}
+            {orcamentos.length === 0 && pode('orcamentos', 'create') && (
+              <div style={{ marginTop: 16 }}>
+                <button type="button" className="ot-btn ot-btn-pri" onClick={() => setNovoOpen(true)}><Plus aria-hidden="true" /> Criar primeiro orçamento</button>
+              </div>
+            )}
+          </div>
+        ) : visao === 'lista' ? (
+          <div className="ot-rolagem">
+            <table className="ot-tabela" style={{ minWidth: 820 }}>
+              <thead>
+                <tr>
+                  <Th coluna="situacao" ordem={ordem} alternar={alternar} largura={150}>Situação</Th>
+                  <Th coluna="numero" ordem={ordem} alternar={alternar} largura={170}>Número</Th>
+                  <Th coluna="cliente" ordem={ordem} alternar={alternar}>Cliente</Th>
+                  <Th coluna="validade" ordem={ordem} alternar={alternar} alinhar="dir" largura={150}>Validade</Th>
+                  <Th coluna="total" ordem={ordem} alternar={alternar} alinhar="dir" largura={130}>Total</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordenados.map(o => (
+                  <tr
+                    key={o.id}
+                    {...linhaClicavel(() => setDetalhesOrc(o), `Abrir orçamento ${o.numero}`)}
+                    className={cn('clicavel', vencido(o) && 'baixa')}
+                  >
+                    <td><SituacaoOrc status={o.status} /></td>
+                    <td><span className="ot-codigo">{o.numero}</span></td>
+                    <th scope="row"><span className="ot-nome">{o.customer_name || 'Sem cliente'}</span></th>
+                    <td className="dir">
+                      <span className={cn('ot-num', corValidade(o))} style={{ fontWeight: vencido(o) ? 700 : 600 }}>
+                        {o.validade ? fmtData(o.validade) : '—'}
+                      </span>
+                    </td>
+                    <td className="dir"><span className="ot-valor">{fmtBRL(Number(o.total))}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="ot-rolagem" style={{ paddingTop: 18 }}>
+            <div className="ot-kanban" style={{ gridTemplateColumns: `repeat(${COLUNAS_KANBAN.length}, minmax(200px, 1fr))` }}>
+              {COLUNAS_KANBAN.map(status => {
+                const doStatus = ordenados.filter(o => o.status === status)
+                return (
+                  <div key={status} className="ot-kanban-col">
+                    <div className="ot-kanban-topo">
+                      <SituacaoOrc status={status} />
+                      <span className="ot-num ot-mudo" style={{ fontSize: 13 }}>{doStatus.length}</span>
+                    </div>
+                    {doStatus.length === 0 ? (
+                      <p className="ot-kanban-vazio">Nenhum orçamento</p>
+                    ) : doStatus.map(o => (
+                      <button key={o.id} type="button" className={cn('ot-kartao', vencido(o) && 'vencido')} onClick={() => setDetalhesOrc(o)}>
+                        <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, width: '100%' }}>
+                          <span className="ot-codigo">{o.numero}</span>
+                          <span className="ot-valor" style={{ fontSize: 15 }}>{fmtBRL(Number(o.total))}</span>
+                        </span>
+                        <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ot-forte)' }}>{o.customer_name || 'Sem cliente'}</span>
+                        {o.validade && <span className="ot-num" style={{ fontSize: 13, fontWeight: 600, color: 'var(--ot-suave)' }}>Validade {fmtData(o.validade)}</span>}
+                        {vencido(o) && (
+                          <span className="ot-etiqueta sol" style={{ marginTop: 5 }}>
+                            <Clock aria-hidden="true" />
+                            {diasVencido(o) <= 0 ? 'Vence hoje' : `Vencido há ${diasVencido(o)} ${diasVencido(o) === 1 ? 'dia' : 'dias'}`}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* ── Modal Novo Orçamento ───────────────────────────────────────── */}
       <NovoOrcamentoDialog
@@ -861,6 +598,20 @@ export function OrcamentosPanel() {
                 >
                   <FileText size={13} /> Gerar PDF
                 </button>
+                {pode('orcamentos', 'delete') && (
+                  <button
+                    onClick={() => { const o = detalhesOrc; setDetalhesOrc(null); handleExcluir(o) }}
+                    style={{
+                      marginLeft: 8, background: 'rgba(239,68,68,0.08)', color: '#EF4444',
+                      border: '1px solid rgba(239,68,68,0.2)',
+                      borderRadius: 8, padding: '7px 14px',
+                      fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem',
+                      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+                    }}
+                  >
+                    <Trash2 size={13} /> Excluir
+                  </button>
+                )}
               </div>
 
               {/* Body */}
@@ -1003,6 +754,20 @@ export function OrcamentosPanel() {
                     <Send size={15} /> Marcar como Enviado
                   </button>
                 )}
+                {podeConverter && detalhesOrc.status === 'rascunho' && (
+                  <button
+                    onClick={() => { setAprovarOrc(detalhesOrc); setDetalhesOrc(null) }}
+                    style={{
+                      flex: 1, background: 'var(--sucesso)',
+                      color: 'white', border: 'none', borderRadius: 10,
+                      padding: '12px 16px', fontFamily: 'Gilroy', fontWeight: 700,
+                      fontSize: '0.875rem', cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    }}
+                  >
+                    <CheckCircle2 size={15} /> Aprovar
+                  </button>
+                )}
                 {pode('orcamentos', 'edit') && detalhesOrc.status === 'enviado' && (
                   <>
                     <button
@@ -1090,6 +855,6 @@ export function OrcamentosPanel() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </TelaPagina>
   )
 }

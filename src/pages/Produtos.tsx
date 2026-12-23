@@ -1,15 +1,19 @@
-import { PageHeader } from '@/components/layout/PageHeader';
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Switch } from '@/components/ui/switch';
-import { Plus, Search, Trash2, Edit, Package, Tag, Upload, BarChart3, AlertCircle, CheckCircle2, FileCode, FileSpreadsheet, Settings2, Copy, TrendingUp, TrendingDown, AlertTriangle, ShoppingCart, Layers } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Plus, Search, Trash2, Edit, Tag, BarChart3, AlertCircle, CheckCircle2, FileCode, FileSpreadsheet, Copy,
+  AlertTriangle, Layers, Download, ChevronDown, FolderPlus, ArrowLeft,
+} from 'lucide-react';
+import {
+  Abas, Bolinha, BotaoFiltros, CampoBusca, CampoCodigo, CampoReais, Chave, FaixaAviso, GrupoFiltro, ModalCadastro,
+  SelectNativo, TelaPagina, Th, linhaClicavel, useOrdenacao,
+} from '@/components/telas/Tela';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -20,7 +24,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import ExcelJS from 'exceljs';
 
-import { PageTransition, staggerContainer, staggerItem } from '@/components/layout/PageTransition';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -30,7 +33,6 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { GerenciarCategoriasDialog, CategoriaDB } from '@/components/produtos/GerenciarCategoriasDialog';
 import { ModalEtiquetas } from '@/components/etiquetas/ModalEtiquetas';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GradeVariacoes } from '@/components/produtos/GradeVariacoes';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { estoqueDoProduto, somarVariacoes } from '@/lib/estoque';
@@ -108,7 +110,9 @@ const getMargemBg = (percentual: number) => {
   return 'bg-red-500/10 border-transparent';
 };
 
-const getEstoqueStatus = (estoque: number | null, estoqueMinimo: number | null) => {
+type SituacaoEstoque = 'zerado' | 'baixo' | 'ok';
+
+const getEstoqueStatus = (estoque: number | null, estoqueMinimo: number | null): SituacaoEstoque => {
   const qty = estoque ?? 0;
   const min = estoqueMinimo ?? 0;
   if (qty === 0) return 'zerado';
@@ -123,17 +127,25 @@ const Produtos = () => {
   const { companyId } = useEmpresa();
   const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  // Modal largo de cadastro e edição (o mesmo para os dois).
+  const [formAberto, setFormAberto] = useState(false);
+  const [aba, setAba] = useState<'preco' | 'fiscal'>('preco');
+  const [codigoAuto, setCodigoAuto] = useState(true);
+  const [proximoCodigo, setProximoCodigo] = useState('');
+  const [novoComVariacoes, setNovoComVariacoes] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  // Etiquetas de um produto só (aberto pelo cadastro) ou da lista filtrada.
+  const [etiquetaDe, setEtiquetaDe] = useState<Produto[] | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [xmlImportDialogOpen, setXmlImportDialogOpen] = useState(false);
   const [chartDialogOpen, setChartDialogOpen] = useState(false);
   const [modalEtiqueta, setModalEtiqueta] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterCategoria, setFilterCategoria] = useState<string>('todos');
-  const [filterFornecedor, setFilterFornecedor] = useState<string>('todos');
-  const [filterAtivo, setFilterAtivo] = useState<string>('todos');
-  const [filterComEstoque, setFilterComEstoque] = useState(false);
-  const [sortBy, setSortBy] = useState('nome_asc');
+  // Filtros do botão "Filtros": cada grupo soma opções (ou); grupos diferentes se somam (e).
+  const [filtroFornecedores, setFiltroFornecedores] = useState<string[]>([]);
+  const [filtroCategorias, setFiltroCategorias] = useState<string[]>([]);
+  const [filtroEstoque, setFiltroEstoque] = useState<SituacaoEstoque[]>([]);
+  const [filtroAtivo, setFiltroAtivo] = useState<('ativo' | 'inativo')[]>([]);
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
   // Soma do estoque das variações ativas, por produto.
@@ -141,7 +153,6 @@ const Produtos = () => {
   const estoqueDe = (produto: Produto) => estoqueDoProduto(produto, saldoVariacoes);
   const [loading, setLoading] = useState(true);
   const [editingProduto, setEditingProduto] = useState<Produto | null>(null);
-  const [editTab, setEditTab] = useState('informacoes');
   const [importedProdutos, setImportedProdutos] = useState<any[]>([]);
   const [importLoading, setImportLoading] = useState(false);
   const [importErrors, setImportErrors] = useState<string[]>([]);
@@ -191,7 +202,6 @@ const Produtos = () => {
   const [eanSearch, setEanSearch] = useState('');
   const [eanSearching, setEanSearching] = useState(false);
   const [produtoEncontrado, setProdutoEncontrado] = useState<Produto | null>(null);
-  const [createStep, setCreateStep] = useState<'search' | 'form'>('search');
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -351,11 +361,22 @@ const Produtos = () => {
 
     // 3️⃣ Não encontrou → continuar para criação
     setEanSearching(false);
-    setCreateStep('form');
     if (eanSearch.trim()) {
       setNovoProduto(prev => ({ ...prev, ean: eanSearch.trim() }));
     }
+    irParaCadastro();
     toast({ title: "Produto não encontrado", description: "Preencha os dados para criar um novo produto." });
+  };
+
+  // Da busca para o modal de cadastro. Fechar a busca por código não dispara o onOpenChange, então o que foi digitado fica.
+  const irParaCadastro = () => {
+    setDialogOpen(false);
+    setEditingProduto(null);
+    setAba('preco');
+    setCodigoAuto(true);
+    setProximoCodigo('');
+    gerarProximoCodigo().then(setProximoCodigo);
+    setFormAberto(true);
   };
 
   const handleSalvar = async () => {
@@ -363,8 +384,9 @@ const Produtos = () => {
       toast({ title: "Erro", description: "Preencha todos os campos obrigatórios", variant: "destructive" });
       return;
     }
-    const codigoFinal = novoProduto.code.trim() || await gerarProximoCodigo();
-    const { error } = await api.from('product').insert({
+    setSalvando(true);
+    const codigoFinal = (!codigoAuto && novoProduto.code.trim()) || await gerarProximoCodigo();
+    const { data: criado, error } = await api.from('product').insert({
       user_id: user.id,
       company_id: companyId,
       kind: 'produto',
@@ -381,13 +403,21 @@ const Produtos = () => {
       cfop: novoProduto.cfop || '5102',
       origem: novoProduto.origem || '0',
       commercial_unit: novoProduto.commercial_unit || 'UN',
-      ean: novoProduto.ean || null
-    });
+      ean: novoProduto.ean || null,
+      has_variants: novoComVariacoes,
+    }).select('*, supplier(id, name)').single();
+    setSalvando(false);
     if (error) {
       toast({ title: "Erro", description: error.code === '23505' ? "Este código já está em uso" : "Erro ao cadastrar produto", variant: "destructive" });
+    } else if (novoComVariacoes && criado) {
+      // A grade precisa do produto salvo: o modal segue aberto, já na edição, para lançar as variações.
+      resetCreateDialog();
+      fetchProdutos();
+      handleEdit(criado as unknown as Produto);
+      toast({ title: "Produto salvo", description: "Agora adicione as variações." });
     } else {
       resetCreateDialog();
-      setDialogOpen(false);
+      setFormAberto(false);
       fetchProdutos();
       toast({ title: "Sucesso!", description: "Produto cadastrado com sucesso" });
     }
@@ -397,7 +427,7 @@ const Produtos = () => {
     setNovoProduto({ name: '', code: '', supplier_id: '', preco: 0, custo: 0, estoque: 0, minimum_stock: 0, categoria: '', active: true, ncm: '', cfop: '5102', origem: '0', commercial_unit: 'UN', ean: '' });
     setEanSearch('');
     setProdutoEncontrado(null);
-    setCreateStep('search');
+    setNovoComVariacoes(false);
   };
 
   const handleEdit = (produto: Produto) => {
@@ -418,8 +448,10 @@ const Produtos = () => {
       commercial_unit: produto.commercial_unit || 'UN',
       ean: produto.ean || ''
     });
-    setEditTab('informacoes');
-    setEditDialogOpen(true);
+    setAba('preco');
+    setCodigoAuto(!produto.code);
+    if (!produto.code) gerarProximoCodigo().then(setProximoCodigo);
+    setFormAberto(true);
   };
 
   const handleAtivarVariacoes = async (produto: Produto) => {
@@ -433,7 +465,8 @@ const Produtos = () => {
       toast({ title: "Erro", description: "Preencha todos os campos obrigatórios", variant: "destructive" });
       return;
     }
-    const codigoFinal = editProduto.code.trim() || await gerarProximoCodigo();
+    setSalvando(true);
+    const codigoFinal = (!codigoAuto && editProduto.code.trim()) || await gerarProximoCodigo();
     const { error } = await api.from('product').update({
       name: editProduto.name,
       code: codigoFinal,
@@ -451,10 +484,11 @@ const Produtos = () => {
       commercial_unit: editProduto.commercial_unit || 'UN',
       ean: editProduto.ean || null
     }).eq('id', editingProduto.id);
+    setSalvando(false);
     if (error) {
       toast({ title: "Erro", description: error.code === '23505' ? "Este código já está em uso" : "Erro ao atualizar produto", variant: "destructive" });
     } else {
-      setEditDialogOpen(false);
+      setFormAberto(false);
       setEditingProduto(null);
       fetchProdutos();
       toast({ title: "Sucesso!", description: "Produto atualizado com sucesso" });
@@ -755,740 +789,438 @@ const Produtos = () => {
   };
 
   // Filtros
+  const nomeFornecedor = (p: Produto) => (p as any).supplier?.name ?? p.fornecedores?.name ?? null;
   const filteredProdutos = produtos.filter(produto => {
-    const searchLower = searchTerm.toLowerCase();
-    const matchSearch = (produto.name || '').toLowerCase().includes(searchLower) ||
-      produto.fornecedores?.name?.toLowerCase().includes(searchLower) ||
+    const searchLower = searchTerm.trim().toLowerCase();
+    const matchSearch = !searchLower ||
+      (produto.name || '').toLowerCase().includes(searchLower) ||
       produto.code?.toLowerCase().includes(searchLower) ||
-      produto.categoria?.toLowerCase().includes(searchLower);
-    const matchCategoria = filterCategoria === 'todos' || produto.categoria === filterCategoria;
-    const matchFornecedor = filterFornecedor === 'todos' || produto.supplier_id === filterFornecedor;
-    const matchAtivo = filterAtivo === 'todos' || filterAtivo === 'active' && produto.active || filterAtivo === 'inativo' && !produto.active;
-    const matchEstoque = !filterComEstoque || estoqueDe(produto) > 0;
-    return matchSearch && matchCategoria && matchFornecedor && matchAtivo && matchEstoque;
-  }).sort((a, b) => {
-    switch (sortBy) {
-      case 'nome_asc': return (a.name || '').localeCompare(b.name || '');
-      case 'nome_desc': return (b.name || '').localeCompare(a.name || '');
-      case 'codigo_asc': return parseInt(a.code || '0', 10) - parseInt(b.code || '0', 10);
-      case 'codigo_desc': return parseInt(b.code || '0', 10) - parseInt(a.code || '0', 10);
-      case 'preco_asc': return a.preco - b.preco;
-      case 'preco_desc': return b.preco - a.preco;
-      case 'estoque_desc': return estoqueDe(b) - estoqueDe(a);
-      case 'estoque_asc': return estoqueDe(a) - estoqueDe(b);
-      case 'recentes': return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      case 'antigos': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      default: return 0;
+      (produto.ean || '').includes(searchLower);
+    const matchFornecedor = !filtroFornecedores.length || filtroFornecedores.includes(produto.supplier_id || '');
+    const matchCategoria = !filtroCategorias.length || filtroCategorias.includes(produto.categoria || '');
+    const matchEstoque = !filtroEstoque.length || filtroEstoque.includes(getEstoqueStatus(estoqueDe(produto), produto.minimum_stock));
+    const matchAtivo = !filtroAtivo.length || filtroAtivo.includes(produto.active ? 'ativo' : 'inativo');
+    return matchSearch && matchFornecedor && matchCategoria && matchEstoque && matchAtivo;
+  });
+
+  type ColunaProduto = 'ativo' | 'codigo' | 'nome' | 'fornecedor' | 'categoria' | 'estoque' | 'preco';
+  const { ordenados, ordem, alternar } = useOrdenacao<Produto, ColunaProduto>(filteredProdutos, (p, c) => {
+    switch (c) {
+      case 'ativo': return p.active ? 0 : 1;
+      case 'codigo': return p.code;
+      case 'nome': return p.name;
+      case 'fornecedor': return nomeFornecedor(p);
+      case 'categoria': return p.categoria;
+      case 'estoque': return estoqueDe(p);
+      case 'preco': return Number(p.preco);
     }
-  });
+  }, { coluna: 'nome', direcao: 'asc' });
 
-  const categoriasUnicas = [...new Set(produtos.map(p => p.categoria).filter(Boolean))] as string[];
+  const categoriasUnicas = [...new Set(produtos.map(p => p.categoria).filter(Boolean))].sort() as string[];
 
-  // Dashboard stats
-  const produtosAtivos = produtos.filter(p => p.active).length;
-  const produtosSemEstoque = produtos.filter(p => p.active && estoqueDe(p) === 0).length;
-  const produtosEstoqueBaixo = produtos.filter(p => {
-    const min = p.minimum_stock ?? 0;
-    const qty = estoqueDe(p);
-    return p.active && min > 0 && qty > 0 && qty <= min;
-  }).length;
-  const margens = produtos.filter(p => p.active && p.custo && Number(p.custo) > 0 && Number(p.preco) > 0).map(p => {
-    const m = calcMargem(Number(p.preco), Number(p.custo));
-    return m ? m.percentual : 0;
-  });
-  const margemMedia = margens.length > 0 ? margens.reduce((a, b) => a + b, 0) / margens.length : 0;
+  // Faixa de aviso: zerados primeiro (vermelha); só abaixo do mínimo, amarela.
+  const produtosSemEstoque = produtos.filter(p => p.active && getEstoqueStatus(estoqueDe(p), p.minimum_stock) === 'zerado').length;
+  const produtosEstoqueBaixo = produtos.filter(p => p.active && getEstoqueStatus(estoqueDe(p), p.minimum_stock) === 'baixo').length;
+  const avisoAtivo = filtroEstoque.length === 2 && filtroEstoque.includes('zerado') && filtroEstoque.includes('baixo');
+  const alternarAviso = () => setFiltroEstoque(avisoAtivo ? [] : ['zerado', 'baixo']);
+  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-  const totalProdutos = filteredProdutos.length;
-  const valorEstoque = filteredProdutos.reduce((sum, p) => sum + Number(p.preco) * estoqueDe(p), 0);
+  const filtrosAtivos = filtroFornecedores.length + filtroCategorias.length + filtroEstoque.length + filtroAtivo.length;
+  const limparFiltros = () => { setFiltroFornecedores([]); setFiltroCategorias([]); setFiltroEstoque([]); setFiltroAtivo([]); };
+
+  // O modal é o mesmo para cadastrar e editar.
+  const editando = !!editingProduto;
+  const form = editando ? editProduto : novoProduto;
+  const setForm = (campos: Partial<typeof novoProduto>) =>
+    editando ? setEditProduto({ ...editProduto, ...campos }) : setNovoProduto({ ...novoProduto, ...campos });
+  const comVariacoes = editando ? !!editingProduto?.has_variants : novoComVariacoes;
+  const margemForm = calcMargem(form.preco, form.custo);
+  const fecharForm = () => {
+    setFormAberto(false);
+    if (editando) setEditingProduto(null);
+    else resetCreateDialog();
+  };
 
   if (authLoading) {
-    return <div className="min-h-screen flex items-center justify-center">Carregando...</div>;
+    return <div className="ot-pagina" style={{ display: 'grid', placeItems: 'center', minHeight: '60vh' }}>Carregando...</div>;
   }
 
   return (
-  <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #FAFAFC 0%, #F0EAFA 50%, #FAFAFC 100%)', position: 'relative', overflow: 'hidden' }}>
-    {/* Orbs */}
-    <div style={{ position: 'fixed', top: '-10%', right: '-5%', width: '500px', height: '500px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(142,95,207,0.12) 0%, transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
-    <div style={{ position: 'fixed', bottom: '-10%', left: '-5%', width: '400px', height: '400px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(71,17,143,0.08) 0%, transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
-
-    <div style={{ position: 'relative', zIndex: 1 }}>
-    <div className="p-8 space-y-6">
-
-        {/* Oasis Header */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            <PageHeader title="Produtos" subtitle="Catálogo, estoque e gestão de itens" />
-          </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button
-              onClick={() => setModalEtiqueta(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '12px', border: '1.5px solid rgba(142,95,207,0.3)', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', color: '#47118F', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', transition: 'all 0.2s' }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.1)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.5)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.3)'; }}
-            >
-              <Tag style={{ width: '16px', height: '16px' }} />
-              Gerar etiquetas
-            </button>
-            <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetCreateDialog(); }}>
-              {pode('produtos', 'create') && (
-                <DialogTrigger asChild>
-                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', border: 'none', background: 'var(--acao)', color: 'white', fontFamily: 'Gilroy', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(142,95,207,0.4)', transition: 'all 0.2s' }}
-                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(142,95,207,0.5)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(142,95,207,0.4)'; }}
-                  >
-                    <Plus style={{ width: '16px', height: '16px' }} />
-                    Novo produto
-                  </button>
-                </DialogTrigger>
+    <TelaPagina
+      titulo="Produtos"
+      subtitulo="Catálogo, estoque e preços dos itens que você vende"
+      acoes={
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="ot-btn">
+                <Download aria-hidden="true" />
+                Importar e exportar
+                <ChevronDown aria-hidden="true" style={{ width: 14, height: 14 }} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              {pode('produtos', 'create') && pode('produtos', 'edit') && (
+                <>
+                  <DropdownMenuItem onClick={() => setXmlImportDialogOpen(true)}>
+                    <FileCode className="h-4 w-4 mr-2" /> Importar XML da nota fiscal
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setImportDialogOpen(true)}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" /> Importar planilha (Excel ou CSV)
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
               )}
-              <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>{createStep === 'search' ? 'Buscar / Novo Produto' : 'Cadastrar Produto'}</DialogTitle>
-                </DialogHeader>
-
-                {createStep === 'search' && (
-                  <div className="grid gap-4 py-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="ean-search">Código de Barras (EAN)</Label>
-                      <Input id="ean-search" placeholder="Leia ou digite o EAN" value={eanSearch} onChange={e => setEanSearch(e.target.value.replace(/\D/g, ''))} onKeyDown={e => { if (e.key === 'Enter') handleBuscarProduto(); }} autoFocus />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="name-search">ou Nome do Produto</Label>
-                      <Input id="name-search" placeholder="Ex: Vestido Floral" value={novoProduto.name} onChange={e => setNovoProduto({ ...novoProduto, name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') handleBuscarProduto(); }} />
-                    </div>
-
-                    {produtoEncontrado && (
-                      <div className="rounded-md border border-primary/30 bg-primary/5 p-4 space-y-2">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="h-5 w-5 text-primary" />
-                          <span className="font-medium">Produto já cadastrado!</span>
-                        </div>
-                        <div className="text-sm space-y-1">
-                          <p><span className="text-muted-foreground">Nome:</span> {produtoEncontrado.name}</p>
-                          <p><span className="text-muted-foreground">Código:</span> {produtoEncontrado.code}</p>
-                          <p><span className="text-muted-foreground">Preço:</span> {formatCurrency(produtoEncontrado.preco)}</p>
-                          <p><span className="text-muted-foreground">Estoque:</span> {estoqueDe(produtoEncontrado)}</p>
-                        </div>
-                        {pode('produtos', 'edit') && (
-                          <Button size="sm" variant="outline" className="mt-2" onClick={() => { handleEdit(produtoEncontrado); setDialogOpen(false); resetCreateDialog(); }}>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Editar produto
-                          </Button>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="flex justify-end gap-2 pt-2">
-                      <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
-                      <Button onClick={handleBuscarProduto} disabled={eanSearching || (!eanSearch.trim() && !novoProduto.name.trim())}>
-                        <Search className="h-4 w-4 mr-2" />
-                        {eanSearching ? 'Buscando...' : 'Buscar'}
-                      </Button>
-                      <Button variant="ghost" onClick={() => setCreateStep('form')}>
-                        Pular busca
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {createStep === 'form' && (
-                  <>
-                    <div className="grid gap-4 py-4">
-                      <div className="grid grid-cols-3 gap-4">
-                        <div className="grid gap-2 col-span-2">
-                          <Label htmlFor="name">Nome do Produto *</Label>
-                          <Input id="name" placeholder="Ex: Vestido Floral" value={novoProduto.name} onChange={e => setNovoProduto({ ...novoProduto, name: e.target.value })} />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label htmlFor="code">Código</Label>
-                          <Input id="code" placeholder="Auto" value={novoProduto.code} onChange={e => setNovoProduto({ ...novoProduto, code: e.target.value.toUpperCase() })} />
-                        </div>
-                      </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="ean">EAN (Código de Barras)</Label>
-                        <Input id="ean" placeholder="Ex: 7891234567890" value={novoProduto.ean} onChange={e => setNovoProduto({ ...novoProduto, ean: e.target.value.replace(/\D/g, '') })} />
-                      </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="fornecedor">Fornecedor</Label>
-                        <Select value={novoProduto.supplier_id} onValueChange={value => setNovoProduto({ ...novoProduto, supplier_id: value })}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o fornecedor" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="grid gap-2">
-                          <Label htmlFor="price">Preço de Venda *</Label>
-                          <Input id="price" type="text" inputMode="numeric" placeholder="0,00" value={novoProduto.preco ? novoProduto.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00'} onChange={e => {
-                            const onlyNumbers = e.target.value.replace(/\D/g, '');
-                            const numericValue = parseInt(onlyNumbers || '0', 10) / 100;
-                            setNovoProduto({ ...novoProduto, preco: numericValue });
-                          }} />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label htmlFor="cost">Custo</Label>
-                          <Input id="cost" type="text" inputMode="numeric" placeholder="0,00" value={novoProduto.custo ? novoProduto.custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00'} onChange={e => {
-                            const onlyNumbers = e.target.value.replace(/\D/g, '');
-                            const numericValue = parseInt(onlyNumbers || '0', 10) / 100;
-                            setNovoProduto({ ...novoProduto, custo: numericValue });
-                          }} />
-                        </div>
-                      </div>
-                      {novoProduto.preco > 0 && novoProduto.custo > 0 && (() => {
-                        const m = calcMargem(novoProduto.preco, novoProduto.custo);
-                        if (!m) return null;
-                        return (
-                          <div className={cn("flex items-center gap-2 px-3 py-2 rounded-md border text-sm", getMargemBg(m.percentual))}>
-                            <TrendingUp className="h-4 w-4" />
-                            <span>Margem: {formatCurrency(m.valor)} ({(m.percentual * 100).toFixed(1)}%)</span>
-                          </div>
-                        );
-                      })()}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="grid gap-2">
-                          <Label htmlFor="stock">Estoque</Label>
-                          <Input id="stock" type="number" placeholder="0" value={novoProduto.estoque || ''} onChange={e => setNovoProduto({ ...novoProduto, estoque: parseInt(e.target.value) || 0 })} />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label htmlFor="minimum_stock">Estoque Mínimo</Label>
-                          <Input id="minimum_stock" type="number" placeholder="0" value={novoProduto.minimum_stock || ''} onChange={e => setNovoProduto({ ...novoProduto, minimum_stock: parseInt(e.target.value) || 0 })} />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="grid gap-2">
-                          <Label>Categoria</Label>
-                          <Select value={novoProduto.categoria} onValueChange={value => setNovoProduto({ ...novoProduto, categoria: value })}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Selecione" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {categoriasDB.filter(c => c.active).map(c => (
-                                <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="flex items-end pb-1">
-                          <div className="flex items-center gap-2">
-                            <Switch id="active" checked={novoProduto.active} onCheckedChange={checked => setNovoProduto({ ...novoProduto, active: checked })} />
-                            <Label htmlFor="active">Ativo</Label>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="border-t pt-4 mt-2">
-                        <p className="text-sm font-medium text-muted-foreground mb-3">Dados Fiscais (NFC-e)</p>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="grid gap-2">
-                            <Label htmlFor="ncm">NCM</Label>
-                            <Input id="ncm" placeholder="00000000" maxLength={8} value={novoProduto.ncm} onChange={e => setNovoProduto({ ...novoProduto, ncm: e.target.value.replace(/\D/g, '') })} />
-                          </div>
-                          <div className="grid gap-2">
-                            <Label htmlFor="cfop">CFOP</Label>
-                            <Select value={novoProduto.cfop} onValueChange={value => setNovoProduto({ ...novoProduto, cfop: value })}>
-                              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="5102">5102 - Venda merc. adquirida</SelectItem>
-                                <SelectItem value="5101">5101 - Venda prod. próprio</SelectItem>
-                                <SelectItem value="5405">5405 - Venda merc. ST</SelectItem>
-                                <SelectItem value="5403">5403 - Venda prod. ST</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 mt-4">
-                          <div className="grid gap-2">
-                            <Label htmlFor="origem">Origem</Label>
-                            <Select value={novoProduto.origem} onValueChange={value => setNovoProduto({ ...novoProduto, origem: value })}>
-                              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="0">0 - Nacional</SelectItem>
-                                <SelectItem value="1">1 - Estrangeira (importação direta)</SelectItem>
-                                <SelectItem value="2">2 - Estrangeira (adquirida no mercado interno)</SelectItem>
-                                <SelectItem value="3">3 - Nacional (mais de 40% conteúdo estrangeiro)</SelectItem>
-                                <SelectItem value="5">5 - Nacional (conteúdo importado inferior a 40%)</SelectItem>
-                                <SelectItem value="8">8 - Nacional (conteúdo importado superior a 70%)</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="grid gap-2">
-                            <Label htmlFor="unidade">Unidade</Label>
-                            <Select value={novoProduto.commercial_unit} onValueChange={value => setNovoProduto({ ...novoProduto, commercial_unit: value })}>
-                              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="UN">UN - Unidade</SelectItem>
-                                <SelectItem value="PC">PC - Peça</SelectItem>
-                                <SelectItem value="CX">CX - Caixa</SelectItem>
-                                <SelectItem value="KG">KG - Quilograma</SelectItem>
-                                <SelectItem value="M">M - Metro</SelectItem>
-                                <SelectItem value="PAR">PAR - Par</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <Button variant="ghost" onClick={() => setCreateStep('search')}>← Voltar</Button>
-                      <div className="flex gap-2">
-                        <Button variant="outline" onClick={() => { setDialogOpen(false); resetCreateDialog(); }}>Cancelar</Button>
-                        <Button onClick={handleSalvar}>Salvar</Button>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
-
-        {/* Filter Bar */}
-        <div style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid rgba(142,95,207,0.15)', padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-          <div style={{ position: 'relative', flex: '1', minWidth: '240px' }}>
-            <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', width: '16px', height: '16px', color: '#9CA3AF' }} />
-            <input
-              placeholder="Buscar por nome, código ou categoria..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              style={{ width: '100%', paddingLeft: '38px', paddingRight: '12px', paddingTop: '9px', paddingBottom: '9px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.8)', fontFamily: 'Gilroy', fontSize: '0.875rem', color: '#374151', outline: 'none', transition: 'all 0.2s', boxSizing: 'border-box' }}
-              onFocus={e => { e.target.style.borderColor = '#8E5FCF'; e.target.style.boxShadow = '0 0 0 3px rgba(142,95,207,0.1)'; }}
-              onBlur={e => { e.target.style.borderColor = 'rgba(142,95,207,0.2)'; e.target.style.boxShadow = 'none'; }}
-            />
-          </div>
-          <Select value={filterCategoria} onValueChange={setFilterCategoria}>
-            <SelectTrigger className="w-[150px]">
-              <Tag className="h-4 w-4 mr-2" />
-              <SelectValue placeholder="Categoria" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Categoria</SelectItem>
-              {categoriasUnicas.sort().map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={filterAtivo} onValueChange={setFilterAtivo}>
-            <SelectTrigger className="w-[130px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Status</SelectItem>
-              <SelectItem value="active">Ativos</SelectItem>
-              <SelectItem value="inativo">Inativos</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={filterFornecedor} onValueChange={setFilterFornecedor}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Fornecedor" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Fornecedor</SelectItem>
-              {fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Ordenar por" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="nome_asc">Nome (A → Z)</SelectItem>
-              <SelectItem value="nome_desc">Nome (Z → A)</SelectItem>
-              <SelectItem value="codigo_asc">Código (menor → maior)</SelectItem>
-              <SelectItem value="codigo_desc">Código (maior → menor)</SelectItem>
-              <SelectItem value="preco_asc">Preço (menor → maior)</SelectItem>
-              <SelectItem value="preco_desc">Preço (maior → menor)</SelectItem>
-              <SelectItem value="estoque_desc">Estoque (maior → menor)</SelectItem>
-              <SelectItem value="estoque_asc">Estoque (menor → maior)</SelectItem>
-              <SelectItem value="recentes">Mais recentes</SelectItem>
-              <SelectItem value="antigos">Mais antigos</SelectItem>
-            </SelectContent>
-          </Select>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Switch id="filter-estoque" checked={filterComEstoque} onCheckedChange={setFilterComEstoque} />
-            <Label htmlFor="filter-estoque" className="text-sm whitespace-nowrap cursor-pointer">Com estoque</Label>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto', flexWrap: 'wrap' }}>
-            {pode('produtos', 'edit') && (
-              <button
-                onClick={() => setCategoriasDialogOpen(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
-              >
-                <Settings2 style={{ width: '14px', height: '14px' }} />
-                Categorias
-              </button>
-            )}
-            <button
-              onClick={() => setChartDialogOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
-            >
-              <BarChart3 style={{ width: '14px', height: '14px' }} />
-              Relatório
+              <DropdownMenuItem onClick={() => { setEtiquetaDe(null); setModalEtiqueta(true); }}>
+                <Tag className="h-4 w-4 mr-2" /> Gerar etiquetas da lista
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setChartDialogOpen(true)}>
+                <BarChart3 className="h-4 w-4 mr-2" /> Relatório por fornecedor
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {pode('produtos', 'edit') && (
+            <button type="button" className="ot-btn" onClick={() => setCategoriasDialogOpen(true)}>
+              <FolderPlus aria-hidden="true" />
+              Categorias
             </button>
-            {pode('produtos', 'create') && pode('produtos', 'edit') && (
-              <button
-                onClick={() => setXmlImportDialogOpen(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
-              >
-                <FileCode style={{ width: '14px', height: '14px' }} />
-                XML
-              </button>
-            )}
-            {pode('produtos', 'create') && pode('produtos', 'edit') && (
-              <button
-                onClick={() => setImportDialogOpen(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '10px', border: '1.5px solid rgba(142,95,207,0.2)', background: 'rgba(255,255,255,0.6)', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.4)'; e.currentTarget.style.color = '#47118F'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(142,95,207,0.2)'; e.currentTarget.style.color = '#6B7280'; }}
-              >
-                <FileSpreadsheet style={{ width: '14px', height: '14px' }} />
-                Excel/CSV
-              </button>
-            )}
-          </div>
+          )}
+          {pode('produtos', 'create') && (
+            <button type="button" className="ot-btn ot-btn-pri" onClick={() => { resetCreateDialog(); setDialogOpen(true); }}>
+              <Plus aria-hidden="true" />
+              Novo produto
+            </button>
+          )}
+        </>
+      }
+    >
+      {!loading && produtosSemEstoque > 0 && (
+        <FaixaAviso tom="erro" icone={AlertCircle} ativo={avisoAtivo} onClick={alternarAviso} rotulo="Filtrar a lista: produtos sem estoque e abaixo do mínimo">
+          <b>{plural(produtosSemEstoque, 'produto sem estoque', 'produtos sem estoque')}</b>
+          {produtosEstoqueBaixo > 0 && ` e ${produtosEstoqueBaixo} abaixo do mínimo`}
+        </FaixaAviso>
+      )}
+      {!loading && produtosSemEstoque === 0 && produtosEstoqueBaixo > 0 && (
+        <FaixaAviso tom="sol" icone={AlertTriangle} ativo={avisoAtivo} onClick={alternarAviso} rotulo="Filtrar a lista: produtos abaixo do estoque mínimo">
+          <b>{plural(produtosEstoqueBaixo, 'produto abaixo do mínimo', 'produtos abaixo do mínimo')}</b> de estoque
+        </FaixaAviso>
+      )}
+
+      <section className="ot-cartao" aria-label="Lista de produtos">
+        <div className="ot-barra-lista">
+          <CampoBusca valor={searchTerm} onChange={setSearchTerm} placeholder="Buscar por ID ou nome de produto..." rotulo="Buscar produto" />
+          <BotaoFiltros ativos={filtrosAtivos} onLimpar={limparFiltros}>
+            <GrupoFiltro titulo="Situação do estoque" marcados={filtroEstoque} onChange={setFiltroEstoque}
+              opcoes={[{ valor: 'zerado', rotulo: 'Sem estoque' }, { valor: 'baixo', rotulo: 'Abaixo do mínimo' }, { valor: 'ok', rotulo: 'Em estoque' }]} />
+            <GrupoFiltro titulo="Ativo ou inativo" marcados={filtroAtivo} onChange={setFiltroAtivo}
+              opcoes={[{ valor: 'ativo', rotulo: 'Ativos' }, { valor: 'inativo', rotulo: 'Inativos' }]} />
+            <GrupoFiltro titulo="Fornecedor" marcados={filtroFornecedores} onChange={setFiltroFornecedores}
+              opcoes={[{ valor: '', rotulo: 'Sem fornecedor' }, ...fornecedores.map(f => ({ valor: f.id, rotulo: f.name }))]} />
+            <GrupoFiltro titulo="Categoria" marcados={filtroCategorias} onChange={setFiltroCategorias}
+              opcoes={categoriasUnicas.map(c => ({ valor: c, rotulo: c }))} />
+          </BotaoFiltros>
+          <span className="ot-contagem">{plural(filteredProdutos.length, 'produto', 'produtos')}</span>
         </div>
-
-        {/* KPI Cards */}
-        <motion.div
-          className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
-          variants={staggerContainer}
-          initial="initial"
-          animate="animate"
-        >
-          {[
-            { label: 'Produtos Ativos', value: produtosAtivos, icon: Package, color: '#8E5FCF', bg: 'var(--acao)' },
-            { label: 'Sem Estoque', value: produtosSemEstoque, icon: AlertCircle, color: '#EF4444', bg: 'var(--erro)' },
-            { label: 'Estoque Baixo', value: produtosEstoqueBaixo, icon: AlertTriangle, color: '#F59E0B', bg: 'var(--aviso)' },
-            { label: 'Margem Média', value: margens.length > 0 ? `${(margemMedia * 100).toFixed(1)}%` : '—', icon: TrendingUp, color: '#10B981', bg: 'var(--sucesso)' },
-          ].map((kpi, i) => {
-            const KpiIcon = kpi.icon;
-            return (
-              <motion.div key={i} variants={staggerItem}>
-                <div
-                  style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid hsl(var(--border))', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', transition: 'all 0.3s ease', cursor: 'default' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: kpi.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <KpiIcon style={{ width: '20px', height: '20px', color: 'white' }} />
-                    </div>
-                    <div>
-                      <p style={{ fontSize: '0.75rem', color: '#6B7280', fontFamily: 'Gilroy', fontWeight: 500, margin: 0 }}>{kpi.label}</p>
-                      <p style={{ fontSize: '1.5rem', fontFamily: 'Gilroy', fontWeight: 800, color: '#1F2937', margin: 0, lineHeight: 1.2 }}>{kpi.value}</p>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-
-        {/* Lista de Produtos */}
-        <div style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)', borderRadius: '20px', border: '1px solid rgba(142,95,207,0.1)', overflow: 'hidden' }}>
-          <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(142,95,207,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ fontFamily: 'Gilroy', fontWeight: 700, fontSize: '1rem', color: '#1F2937', margin: 0 }}>Produtos</h2>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <Badge variant="outline">{filteredProdutos.length} produtos</Badge>
-              <Badge variant="outline" className="text-primary">{formatCurrency(valorEstoque)} em estoque</Badge>
-            </div>
+        {loading ? (
+          <div className="ot-rolagem"><TableSkeleton columns={7} rows={5} /></div>
+        ) : filteredProdutos.length === 0 ? (
+          <div className="ot-vazio">
+            <strong>{produtos.length === 0 ? 'Nenhum produto cadastrado' : 'Nenhum produto encontrado'}</strong>
+            {produtos.length === 0 ? 'Cadastre o primeiro produto ou importe o XML de uma nota.' : 'Tente ajustar a busca ou os filtros.'}
           </div>
-          <div style={{ padding: '16px 24px' }}>
-            {loading ? <TableSkeleton columns={5} rows={5} /> : <div className="space-y-3">
-              {filteredProdutos.map(produto => {
-                const margem = calcMargem(Number(produto.preco), Number(produto.custo));
-                const estoqueStatus = getEstoqueStatus(estoqueDe(produto), produto.minimum_stock);
-                const ultimaVenda = ultimasVendas[produto.id];
-
-                return (
-                  <div key={produto.id} className={cn("group flex items-center justify-between p-4 rounded-lg transition-all duration-200", !produto.active && "opacity-60")} style={{ border: '1px solid rgba(142,95,207,0.06)', background: 'transparent', cursor: 'default' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(142,95,207,0.04)'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.15)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(142,95,207,0.06)'; }}>
-                    <div className="flex items-center gap-4">
-                      <div className="h-10 w-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${getCategoriaColor(produto.categoria)}20` }}>
-                        <Package className="h-5 w-5" style={{ color: getCategoriaColor(produto.categoria) }} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium">{produto.name}</p>
-                          {produto.code && (
-                            <Badge variant="secondary" className="text-xs font-mono">{produto.code}</Badge>
-                          )}
+        ) : (
+          <div className="ot-rolagem">
+            <table className="ot-tabela" style={{ minWidth: 820 }}>
+              <thead>
+                <tr>
+                  <Th coluna="ativo" ordem={ordem} alternar={alternar} alinhar="centro" largura={52} rotulo="ativo ou inativo" soIcone />
+                  <Th coluna="codigo" ordem={ordem} alternar={alternar} largura={90}>ID</Th>
+                  <Th coluna="nome" ordem={ordem} alternar={alternar}>Produto</Th>
+                  <Th coluna="fornecedor" ordem={ordem} alternar={alternar} largura={190}>Fornecedor</Th>
+                  <Th coluna="categoria" ordem={ordem} alternar={alternar} largura={120}>Categoria</Th>
+                  <Th coluna="estoque" ordem={ordem} alternar={alternar} alinhar="dir" largura={120}>Estoque</Th>
+                  <Th coluna="preco" ordem={ordem} alternar={alternar} alinhar="dir" largura={110}>Preço</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordenados.map(produto => {
+                  const qtd = estoqueDe(produto);
+                  const situacao = getEstoqueStatus(qtd, produto.minimum_stock);
+                  const fornecedor = nomeFornecedor(produto);
+                  const clicavel = pode('produtos', 'edit');
+                  return (
+                    <tr
+                      key={produto.id}
+                      {...(clicavel ? linhaClicavel(() => handleEdit(produto), `Abrir ${produto.name}`) : {})}
+                      className={cn(clicavel && 'clicavel', situacao === 'zerado' && 'zero', situacao === 'baixo' && 'baixa')}
+                    >
+                      <td className="centro"><Bolinha ativo={!!produto.active} /></td>
+                      <td><span className="ot-codigo">{produto.code || '—'}</span></td>
+                      <th scope="row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="ot-nome">{produto.name}</span>
+                          {produto.has_variants && <span className="ot-etiqueta"><Layers aria-hidden="true" />Variações</span>}
                         </div>
-                        <p className="text-sm text-muted-foreground">
-                          {produto.fornecedores?.name || 'Sem fornecedor'}
-                        </p>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                          <span className={cn(
-                            estoqueStatus === 'zerado' && 'text-red-500 font-medium',
-                            estoqueStatus === 'baixo' && 'text-amber-500 font-medium'
-                          )}>
-                            Estoque: {estoqueDe(produto)}
-                            {(produto.minimum_stock ?? 0) > 0 && ` (mín: ${produto.minimum_stock})`}
-                          </span>
-                          {produto.custo && <span>Custo: {formatCurrency(Number(produto.custo))}</span>}
-                          {ultimaVenda && (
-                            <span className="flex items-center gap-1">
-                              <ShoppingCart className="h-3 w-3" />
-                              Últ. venda: {new Date(ultimaVenda + 'T00:00:00').toLocaleDateString('pt-BR')}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {/* Margem badge */}
-                      {margem && (
-                        <Badge variant="outline" className={cn("text-xs", getMargemBg(margem.percentual))}>
-                          {(margem.percentual * 100).toFixed(0)}%
-                        </Badge>
-                      )}
-                      {produto.has_variants && (
-                        <Badge variant="outline" className="bg-violet-500/10 border-transparent text-violet-600 gap-1">
-                          <Layers className="h-3 w-3" />
-                          Variações
-                        </Badge>
-                      )}
-                      <Badge variant="outline" style={{
-                        backgroundColor: `${getCategoriaColor(produto.categoria)}20`,
-                        borderColor: 'transparent',
-                        color: getCategoriaColor(produto.categoria)
-                      }}>
-                        {produto.categoria || 'Outros'}
-                      </Badge>
-                      <Badge variant="outline" className={cn(
-                        estoqueStatus === 'ok' && "bg-blue-500/10 border-transparent text-blue-500",
-                        estoqueStatus === 'baixo' && "bg-amber-500/10 border-transparent text-amber-500",
-                        estoqueStatus === 'zerado' && "bg-destructive/10 border-transparent text-destructive",
-                      )}>
-                        {estoqueStatus === 'ok' && 'Em estoque'}
-                        {estoqueStatus === 'baixo' && 'Estoque baixo'}
-                        {estoqueStatus === 'zerado' && 'Sem estoque'}
-                      </Badge>
-                      <p className="font-bold text-foreground min-w-[100px] text-right">
-                        {formatCurrency(Number(produto.preco))}
-                      </p>
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                        {pode('produtos', 'create') && (
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDuplicar(produto)} title="Duplicar">
-                            <Copy className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {pode('produtos', 'edit') && (
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(produto)} title="Editar">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {pode('produtos', 'delete') && (
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setProdutoToDelete(produto.id)} title="Excluir">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-              {filteredProdutos.length === 0 && !loading && (
-                <div style={{ textAlign: 'center', padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: '64px', height: '64px', borderRadius: '20px', background: 'var(--acao)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Package style={{ width: '28px', height: '28px', color: 'white' }} />
-                  </div>
-                  <p style={{ fontFamily: 'Gilroy', fontWeight: 600, color: '#374151', margin: 0 }}>Nenhum produto encontrado</p>
-                  <p style={{ fontFamily: 'Gilroy', color: '#9CA3AF', fontSize: '0.875rem', margin: 0 }}>Tente ajustar os filtros ou cadastre um novo produto</p>
-                </div>
-              )}
-            </div>}
+                      </th>
+                      <td>
+                        {fornecedor
+                          ? <span className="ot-celula suave">{fornecedor}</span>
+                          : <span className="ot-celula ot-txt-sol">Sem fornecedor</span>}
+                      </td>
+                      <td><span className="ot-celula">{produto.categoria || '—'}</span></td>
+                      <td className="dir">
+                        <span className={cn('ot-num', situacao === 'zerado' && 'ot-txt-vermelho', situacao === 'baixo' && 'ot-txt-sol')} style={{ fontWeight: situacao === 'ok' ? 600 : 700 }}>
+                          {qtd}
+                        </span>
+                        {(produto.minimum_stock ?? 0) > 0 && <span className="ot-de"> / mín. {produto.minimum_stock}</span>}
+                      </td>
+                      <td className="dir"><span className="ot-valor">{formatCurrency(Number(produto.preco))}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        </div>
-      </div>
-    </div>
+        )}
+      </section>
 
-      {/* Dialog de Edição */}
-      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto">
+      {/* Passo 1 do cadastro: procurar pelo EAN ou nome antes de criar um repetido. */}
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetCreateDialog(); }}>
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Editar Produto</DialogTitle>
+            <DialogTitle>Buscar antes de cadastrar</DialogTitle>
           </DialogHeader>
-          <Tabs value={editTab} onValueChange={setEditTab} className="w-full">
-            <TabsList className="w-full mb-2">
-              <TabsTrigger value="informacoes" className="flex-1">Informações</TabsTrigger>
-              <TabsTrigger value="variacoes" className="flex-1">Variações</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="variacoes" className="mt-0">
-              {editingProduto && !editingProduto.has_variants ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center gap-4">
-                  <Layers className="h-12 w-12 text-muted-foreground/40" />
-                  <div>
-                    <p className="font-medium text-foreground">Este produto não usa variações</p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Ative variações para gerenciar tamanhos, cores ou numeração individualmente.
-                    </p>
-                  </div>
-                  <Button onClick={() => editingProduto && handleAtivarVariacoes(editingProduto)}>
-                    Ativar variações para este produto
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-2">
+              <Label htmlFor="ean-search">Código de barras (EAN)</Label>
+              <Input id="ean-search" placeholder="Leia ou digite o EAN" value={eanSearch} onChange={e => setEanSearch(e.target.value.replace(/\D/g, ''))} onKeyDown={e => { if (e.key === 'Enter') handleBuscarProduto(); }} autoFocus />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="name-search">ou nome do produto</Label>
+              <Input id="name-search" placeholder="Ex.: Vestido floral" value={novoProduto.name} onChange={e => setNovoProduto({ ...novoProduto, name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') handleBuscarProduto(); }} />
+            </div>
+            {produtoEncontrado && (
+              <div className="rounded-md border border-primary/30 bg-primary/5 p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                  <span className="font-medium">Produto já cadastrado!</span>
+                </div>
+                <div className="text-sm space-y-1">
+                  <p><span className="text-muted-foreground">Nome:</span> {produtoEncontrado.name}</p>
+                  <p><span className="text-muted-foreground">Código:</span> {produtoEncontrado.code}</p>
+                  <p><span className="text-muted-foreground">Preço:</span> {formatCurrency(produtoEncontrado.preco)}</p>
+                  <p><span className="text-muted-foreground">Estoque:</span> {estoqueDe(produtoEncontrado)}</p>
+                </div>
+                {pode('produtos', 'edit') && (
+                  <Button size="sm" variant="outline" className="mt-2" onClick={() => { const p = produtoEncontrado; setDialogOpen(false); resetCreateDialog(); handleEdit(p); }}>
+                    <Edit className="h-4 w-4 mr-2" />
+                    Editar produto
                   </Button>
-                </div>
-              ) : editingProduto ? (
-                <GradeVariacoes
-                  productId={editingProduto.id}
-                  precoBase={editingProduto.preco}
-                  precoCustoBase={editingProduto.custo ?? 0}
-                  onAlterado={fetchProdutos}
-                />
-              ) : null}
-            </TabsContent>
-
-            <TabsContent value="informacoes" className="mt-0">
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-3 gap-4">
-              <div className="grid gap-2 col-span-2">
-                <Label htmlFor="edit-name">Nome do Produto *</Label>
-                <Input id="edit-name" placeholder="Ex: Vestido Floral" value={editProduto.name} onChange={e => setEditProduto({ ...editProduto, name: e.target.value })} />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="edit-code">Código</Label>
-                <Input id="edit-code" placeholder="Auto" value={editProduto.code} onChange={e => setEditProduto({ ...editProduto, code: e.target.value.toUpperCase() })} />
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-ean">EAN (código de barras)</Label>
-              <Input id="edit-ean" inputMode="numeric" placeholder="Ex: 7891234567890" value={editProduto.ean} onChange={e => setEditProduto({ ...editProduto, ean: e.target.value.replace(/\D/g, '') })} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-fornecedor">Fornecedor</Label>
-              <Select value={editProduto.supplier_id} onValueChange={value => setEditProduto({ ...editProduto, supplier_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Selecione o fornecedor" /></SelectTrigger>
-                <SelectContent>
-                  {fornecedores.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="edit-preco">Preço de Venda *</Label>
-                <Input id="edit-preco" type="text" inputMode="numeric" placeholder="0,00" value={editProduto.preco ? editProduto.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00'} onChange={e => {
-                  const onlyNumbers = e.target.value.replace(/\D/g, '');
-                  const numericValue = parseInt(onlyNumbers || '0', 10) / 100;
-                  setEditProduto({ ...editProduto, preco: numericValue });
-                }} />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="edit-custo">Custo</Label>
-                <Input id="edit-custo" type="text" inputMode="numeric" placeholder="0,00" value={editProduto.custo ? editProduto.custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00'} onChange={e => {
-                  const onlyNumbers = e.target.value.replace(/\D/g, '');
-                  const numericValue = parseInt(onlyNumbers || '0', 10) / 100;
-                  setEditProduto({ ...editProduto, custo: numericValue });
-                }} />
-              </div>
-            </div>
-            {/* Preview de margem no form de edição */}
-            {editProduto.preco > 0 && editProduto.custo > 0 && (() => {
-              const m = calcMargem(editProduto.preco, editProduto.custo);
-              if (!m) return null;
-              return (
-                <div className={cn("flex items-center gap-2 px-3 py-2 rounded-md border text-sm", getMargemBg(m.percentual))}>
-                  <TrendingUp className="h-4 w-4" />
-                  <span>Margem: {formatCurrency(m.valor)} ({(m.percentual * 100).toFixed(1)}%)</span>
-                </div>
-              );
-            })()}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="edit-estoque">Estoque</Label>
-                {editingProduto?.has_variants ? (
-                  <>
-                    <Input id="edit-estoque" type="number" value={estoqueDe(editingProduto)} disabled aria-describedby="edit-estoque-ajuda" />
-                    <p id="edit-estoque-ajuda" className="text-xs text-muted-foreground">Soma das variações. Altere na aba Variações.</p>
-                  </>
-                ) : (
-                  <Input id="edit-estoque" type="number" placeholder="0" value={editProduto.estoque || ''} onChange={e => setEditProduto({ ...editProduto, estoque: parseInt(e.target.value) || 0 })} />
                 )}
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="edit-estoque-minimo">Estoque Mínimo</Label>
-                <Input id="edit-estoque-minimo" type="number" placeholder="0" value={editProduto.minimum_stock || ''} onChange={e => setEditProduto({ ...editProduto, minimum_stock: parseInt(e.target.value) || 0 })} />
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label>Categoria</Label>
-              <Select value={editProduto.categoria} onValueChange={value => setEditProduto({ ...editProduto, categoria: value })}>
-                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                <SelectContent>
-                  {categoriasDB.filter(c => c.active || c.name === editProduto.categoria).map(c => (
-                    <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Campos Fiscais */}
-            <div className="border-t pt-4 mt-2">
-              <p className="text-sm font-medium text-muted-foreground mb-3">Dados Fiscais (NFC-e)</p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-ncm">NCM</Label>
-                  <Input id="edit-ncm" placeholder="00000000" maxLength={8} value={editProduto.ncm} onChange={e => setEditProduto({ ...editProduto, ncm: e.target.value.replace(/\D/g, '') })} />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-cfop">CFOP</Label>
-                  <Select value={editProduto.cfop} onValueChange={value => setEditProduto({ ...editProduto, cfop: value })}>
-                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="5102">5102 - Venda merc. adquirida</SelectItem>
-                      <SelectItem value="5101">5101 - Venda prod. próprio</SelectItem>
-                      <SelectItem value="5405">5405 - Venda merc. ST</SelectItem>
-                      <SelectItem value="5403">5403 - Venda prod. ST</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4 mt-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-origem">Origem</Label>
-                  <Select value={editProduto.origem} onValueChange={value => setEditProduto({ ...editProduto, origem: value })}>
-                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="0">0 - Nacional</SelectItem>
-                      <SelectItem value="1">1 - Estrangeira (importação direta)</SelectItem>
-                      <SelectItem value="2">2 - Estrangeira (adquirida no mercado interno)</SelectItem>
-                      <SelectItem value="3">3 - Nacional (mais de 40% conteúdo estrangeiro)</SelectItem>
-                      <SelectItem value="5">5 - Nacional (conteúdo importado inferior a 40%)</SelectItem>
-                      <SelectItem value="8">8 - Nacional (conteúdo importado superior a 70%)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-unidade">Unidade</Label>
-                  <Select value={editProduto.commercial_unit} onValueChange={value => setEditProduto({ ...editProduto, commercial_unit: value })}>
-                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="UN">UN - Unidade</SelectItem>
-                      <SelectItem value="PC">PC - Peça</SelectItem>
-                      <SelectItem value="CX">CX - Caixa</SelectItem>
-                      <SelectItem value="KG">KG - Quilograma</SelectItem>
-                      <SelectItem value="M">M - Metro</SelectItem>
-                      <SelectItem value="PAR">PAR - Par</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Switch id="edit-active" checked={editProduto.active} onCheckedChange={checked => setEditProduto({ ...editProduto, active: checked })} />
-              <Label htmlFor="edit-active">Produto ativo</Label>
+            )}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button variant="ghost" onClick={irParaCadastro}>Pular busca</Button>
+              <Button variant="outline" onClick={() => { setDialogOpen(false); resetCreateDialog(); }}>Cancelar</Button>
+              <Button onClick={handleBuscarProduto} disabled={eanSearching || (!eanSearch.trim() && !novoProduto.name.trim())}>
+                <Search className="h-4 w-4 mr-2" />
+                {eanSearching ? 'Buscando...' : 'Buscar'}
+              </Button>
             </div>
           </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSalvarEdicao}>Salvar</Button>
-          </div>
-            </TabsContent>
-          </Tabs>
         </DialogContent>
       </Dialog>
+
+      {/* Cadastro e edição: modal largo com o essencial no topo e duas abas. */}
+      <ModalCadastro
+        open={formAberto}
+        onOpenChange={(v) => { if (!v) fecharForm(); }}
+        titulo={editando ? 'Editar produto' : 'Cadastrar produto'}
+        largura={1320}
+      >
+        <form onSubmit={(e) => { e.preventDefault(); if (editando) handleSalvarEdicao(); else handleSalvar(); }}>
+          <div className="ot-modal-corpo">
+            <label className="ot-campo">
+              <span>Nome do produto <b className="ot-obrig" aria-hidden="true">*</b></span>
+              <input className="ot-in" required placeholder="Ex.: Vestido floral" value={form.name} onChange={e => setForm({ name: e.target.value })} />
+            </label>
+            <div className="ot-g2" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,2fr)' }}>
+              <CampoCodigo
+                id="prod-codigo"
+                automatico={codigoAuto}
+                onAutomatico={(v) => { setCodigoAuto(v); if (v && !proximoCodigo) gerarProximoCodigo().then(setProximoCodigo); }}
+                valor={form.code}
+                onChange={(v) => setForm({ code: v })}
+                proximo={proximoCodigo || 'Gerado ao salvar'}
+              />
+              <label className="ot-campo">
+                <span>EAN (código de barras)</span>
+                <input className="ot-in" inputMode="numeric" placeholder="Ex.: 7891234567890" value={form.ean} onChange={e => setForm({ ean: e.target.value.replace(/\D/g, '') })} />
+              </label>
+            </div>
+            <div className="ot-g-auto">
+              <div className="ot-campo">
+                <label htmlFor="prod-fornecedor" className="ot-rotulo">Fornecedor</label>
+                <SelectNativo id="prod-fornecedor" value={form.supplier_id} onChange={(v) => setForm({ supplier_id: v })}>
+                  <option value="">Selecione o fornecedor</option>
+                  {fornecedores.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </SelectNativo>
+              </div>
+              <div className="ot-campo">
+                <label htmlFor="prod-categoria" className="ot-rotulo">Categoria</label>
+                <SelectNativo id="prod-categoria" value={form.categoria} onChange={(v) => setForm({ categoria: v })}>
+                  <option value="">Selecione</option>
+                  {categoriasDB.filter(c => c.active || c.name === form.categoria).map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                </SelectNativo>
+              </div>
+              <Chave checked={form.active} onChange={(v) => setForm({ active: v })}>Ativo</Chave>
+            </div>
+          </div>
+
+          <Abas
+            rotulo="Mais informações do produto"
+            abas={[{ id: 'preco', rotulo: 'Preço e estoque' }, { id: 'fiscal', rotulo: 'Dados fiscais (NFC-e)' }]}
+            atual={aba}
+            onChange={(id) => setAba(id as 'preco' | 'fiscal')}
+          />
+          <div role="tabpanel" className="ot-painel-aba">
+            {aba === 'preco' && (
+              <>
+                <div className="ot-separa">
+                  <Chave
+                    checked={comVariacoes}
+                    disabled={editando && !!editingProduto?.has_variants}
+                    title={editando && editingProduto?.has_variants ? 'Este produto já tem a grade de variações' : undefined}
+                    onChange={(v) => {
+                      if (editando) { if (v && editingProduto) handleAtivarVariacoes(editingProduto); }
+                      else setNovoComVariacoes(v);
+                    }}
+                  >
+                    Este produto tem variações
+                  </Chave>
+                </div>
+                <div className="ot-g-auto topo">
+                  <div className="ot-campo">
+                    <label htmlFor="prod-preco" className="ot-rotulo">
+                      {comVariacoes ? 'Preço de venda base' : 'Preço de venda'} <b className="ot-obrig" aria-hidden="true">*</b>
+                    </label>
+                    <CampoReais id="prod-preco" valor={form.preco} onChange={(v) => setForm({ preco: v })} rotulo="Preço de venda em reais" />
+                  </div>
+                  <div className="ot-campo">
+                    <label htmlFor="prod-custo" className="ot-rotulo">{comVariacoes ? 'Custo base' : 'Custo'}</label>
+                    <CampoReais id="prod-custo" valor={form.custo} onChange={(v) => setForm({ custo: v })} rotulo="Custo em reais" />
+                  </div>
+                  {!comVariacoes && (
+                    <>
+                      <label className="ot-campo">
+                        <span>Estoque</span>
+                        <input className="ot-in" type="number" inputMode="numeric" placeholder="0" value={form.estoque || ''} onChange={e => setForm({ estoque: parseInt(e.target.value) || 0 })} />
+                      </label>
+                      <label className="ot-campo">
+                        <span>Estoque mínimo</span>
+                        <input className="ot-in" type="number" inputMode="numeric" placeholder="0" value={form.minimum_stock || ''} onChange={e => setForm({ minimum_stock: parseInt(e.target.value) || 0 })} />
+                      </label>
+                    </>
+                  )}
+                </div>
+                {!comVariacoes && (
+                  <div role="status" className="ot-resumo" style={{ marginTop: 20 }}>
+                    <div><small>Margem</small><strong>{margemForm ? `${(margemForm.percentual * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—'}</strong></div>
+                    <div><small>Lucro por unidade</small><strong>{margemForm ? formatCurrency(margemForm.valor) : '—'}</strong></div>
+                    {!margemForm && <p className="ot-dica">Calculados quando você preencher preço e custo.</p>}
+                  </div>
+                )}
+                {comVariacoes && (
+                  <div className="ot-caixa-tracejada" style={{ marginTop: 20 }}>
+                    {editando && editingProduto ? (
+                      <GradeVariacoes
+                        productId={editingProduto.id}
+                        precoBase={editingProduto.preco}
+                        precoCustoBase={editingProduto.custo ?? 0}
+                        onAlterado={fetchProdutos}
+                      />
+                    ) : (
+                      <p className="ot-dica" style={{ fontSize: 15 }}>
+                        <b style={{ color: 'var(--ot-forte)' }}>Salve o produto para montar a grade.</b> Cada variação ganha código, preço, custo, estoque e estoque mínimo. Preço e custo começam iguais aos de cima, e o estoque do produto passa a ser a soma das variações.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+            {aba === 'fiscal' && (
+              <div className="ot-g-auto topo">
+                <label className="ot-campo">
+                  <span>NCM</span>
+                  <input className="ot-in" inputMode="numeric" placeholder="00000000" maxLength={8} value={form.ncm} onChange={e => setForm({ ncm: e.target.value.replace(/\D/g, '') })} />
+                </label>
+                <div className="ot-campo">
+                  <label htmlFor="prod-cfop" className="ot-rotulo">CFOP</label>
+                  <SelectNativo id="prod-cfop" value={form.cfop} onChange={(v) => setForm({ cfop: v })}>
+                    <option value="5102">5102 · Venda de mercadoria adquirida</option>
+                    <option value="5101">5101 · Venda de produção própria</option>
+                    <option value="5405">5405 · Venda de mercadoria com ST</option>
+                    <option value="5403">5403 · Venda de produção com ST</option>
+                  </SelectNativo>
+                </div>
+                <div className="ot-campo">
+                  <label htmlFor="prod-origem" className="ot-rotulo">Origem</label>
+                  <SelectNativo id="prod-origem" value={form.origem} onChange={(v) => setForm({ origem: v })}>
+                    <option value="0">0 · Nacional</option>
+                    <option value="1">1 · Estrangeira, importação direta</option>
+                    <option value="2">2 · Estrangeira, mercado interno</option>
+                    <option value="3">3 · Nacional, mais de 40% de conteúdo estrangeiro</option>
+                    <option value="5">5 · Nacional, menos de 40% de conteúdo importado</option>
+                    <option value="8">8 · Nacional, mais de 70% de conteúdo importado</option>
+                  </SelectNativo>
+                </div>
+                <div className="ot-campo">
+                  <label htmlFor="prod-unidade" className="ot-rotulo">Unidade</label>
+                  <SelectNativo id="prod-unidade" value={form.commercial_unit} onChange={(v) => setForm({ commercial_unit: v })}>
+                    <option value="UN">UN · Unidade</option>
+                    <option value="PC">PC · Peça</option>
+                    <option value="CX">CX · Caixa</option>
+                    <option value="KG">KG · Quilo</option>
+                    <option value="M">M · Metro</option>
+                    <option value="PAR">PAR · Par</option>
+                  </SelectNativo>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <footer className="ot-modal-rodape">
+            <div>
+              {!editando && (
+                <button type="button" className="ot-btn ot-btn-fantasma" onClick={() => { setFormAberto(false); setDialogOpen(true); }}>
+                  <ArrowLeft aria-hidden="true" /> Voltar
+                </button>
+              )}
+              {editando && editingProduto && (
+                <>
+                  {pode('produtos', 'create') && (
+                    <button type="button" className="ot-btn ot-btn-fantasma" onClick={() => { const p = editingProduto; fecharForm(); handleDuplicar(p); }}>
+                      <Copy aria-hidden="true" /> Duplicar
+                    </button>
+                  )}
+                  <button type="button" className="ot-btn ot-btn-fantasma" onClick={() => { setEtiquetaDe([editingProduto]); setModalEtiqueta(true); }}>
+                    <Tag aria-hidden="true" /> Gerar etiqueta
+                  </button>
+                  {pode('produtos', 'delete') && (
+                    <button type="button" className="ot-btn ot-btn-fantasma ot-txt-vermelho" onClick={() => { const id = editingProduto.id; fecharForm(); setProdutoToDelete(id); }}>
+                      <Trash2 aria-hidden="true" /> Excluir
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+            <div>
+              <button type="button" className="ot-btn" onClick={fecharForm}>Cancelar</button>
+              <button type="submit" className="ot-btn ot-btn-pri" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button>
+            </div>
+          </footer>
+        </form>
+      </ModalCadastro>
 
       {/* Dialog de Relatório/Gráfico */}
       <Dialog open={chartDialogOpen} onOpenChange={setChartDialogOpen}>
@@ -1618,7 +1350,7 @@ const Produtos = () => {
     <ModalEtiquetas
       open={modalEtiqueta}
       onOpenChange={setModalEtiqueta}
-      produtos={filteredProdutos}
+      produtos={etiquetaDe ?? filteredProdutos}
     />
 
     {/* Confirmação de exclusão de produto */}
@@ -1640,7 +1372,7 @@ const Produtos = () => {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  </div>
+    </TelaPagina>
   );
 };
 export default Produtos;
